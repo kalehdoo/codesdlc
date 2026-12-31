@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+Makes the web application answer "what is next?", and adds a Help page.
+
 ### Added
 
 - Web application: the change request list shows each change's current stage and how much is left, and a change's progress suggests the next step with the command to run.

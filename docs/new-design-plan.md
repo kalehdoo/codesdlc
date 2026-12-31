@@ -17,7 +17,6 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package has been published to npm since 0.1.0; recording the pilot's remaining limitations is left.
 - **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
-- **Phase 7 — Read-only insights:** In progress. The web application stays read-only; next steps, progress in lists, linked IDs, and task details are done. Requirement coverage and open review findings remain.
 - **Test suite:** 138/138 passing on macOS as of 2026-12-31 (`npm test`).
 
 ---
@@ -254,6 +253,8 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 
 ## Phase 6 — Read-only local web application
 
+The web application stays read-only (owner decision, 2026-12-31). Editing belongs in an IDE and the CLI, and approvals are recorded only by a person in a terminal.
+
 ### Server and frontend
 
 - [x] Add Fastify and React/Vite/TypeScript around shared core services.
@@ -267,7 +268,7 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 
 - [x] Project dashboard: open, active, blocked, and approval-pending work.
 - [x] Change requests: list, filter, detail, status, and associated artifacts.
-- [x] Artifact explorer: browse, search, inspect metadata/relationships, and open original files. (The original is shown as read-only source; it is not opened in an editor.)
+- [x] Artifact explorer: browse, search, inspect metadata/relationships, and open original files. (The original is shown as read-only source, with a link that opens it in VS Code.)
 - [x] Change detail: artifact hierarchy and missing/pending items. `describeChange` applies the requirements validation enforces on closed changes to changes in any status. High-impact additional controls are not checked, and the page says so.
 - [x] Project decisions: PDRs and related CDRs.
 - [x] Configuration: settings, path validation, and detected project-file mappings.
@@ -284,22 +285,6 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [x] Keep the initial UI read-only; do not add editing or approval actions in this phase.
 
 **Exit criteria — met:** Users can browse and search without the CLI, external changes appear in the UI, and project files remain authoritative.
-
----
-
-## Phase 7 — Read-only insights
-
-The web application stays read-only (owner decision, 2026-12-31). Editing belongs in an IDE and the CLI, and approvals are recorded only by a person in a terminal. This phase answers "what is next, and what is missing?" from data the artifacts already hold.
-
-- [x] Show each change's current stage and how much is left in the change request list.
-- [x] Suggest the next step for a change, with the command to run (`src/core/next-step.ts`). A test runs every suggested command until a change closes. Commands contain only fixed text and IDs, never project text, because people paste them into a shell.
-- [x] Link artifact IDs mentioned in documents, and offer "Copy path" and "Open in VS Code" on every artifact.
-- [x] Show priority and assignee.
-- [x] Add a Help page with every command (read from the CLI definitions) and every agent skill (read from the skill files).
-- [ ] Requirement coverage for each change: every requirement, the test cases that cover it, and the tasks that implement it. IDs are written in document text, in more than one layout, so say "not found" rather than claim something is uncovered.
-- [ ] Open review findings and their severity on the change.
-
-**Dropped:** creating and editing artifacts in the browser, recording approvals in the browser, version comparison (git and IDEs do it better), and multiple reviewers and audit exports, unless users ask for them.
 
 ---
 

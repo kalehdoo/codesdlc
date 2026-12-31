@@ -72,7 +72,30 @@ Not every change needs the same level of ceremony. A typo correction should not 
 
 ## Web application
 
-`codesdlc serve` starts a read-only view of the project. Open the address it prints in your browser.
+A read-only view of your project in the browser. It is part of the `codesdlc` package, so there is nothing else to install and no login.
+
+### Set it up
+
+In a new project, install codesdlc, set up the project, and start the web application:
+
+```sh
+npm install --global codesdlc
+cd your-project
+codesdlc init --interface web
+codesdlc serve
+```
+
+Then open http://127.0.0.1:4317 in your browser. Press Ctrl+C in the terminal to stop.
+
+If the project already uses codesdlc, you only need `codesdlc serve`. The web application was added in 0.3.0; to update an older version, run `npm install --global codesdlc@latest`.
+
+| To | Run |
+|---|---|
+| Use another port, if 4317 is taken | `codesdlc serve --port 5000` |
+| Open a project in another folder | `codesdlc serve --directory path/to/project` |
+| Run it without installing codesdlc | `npx codesdlc serve` |
+
+### What it shows
 
 ![A change request in the web application, showing which lifecycle stages are done and what is still needed](docs/images/change-progress.png)
 
@@ -82,7 +105,7 @@ Not every change needs the same level of ceremony. A typo correction should not 
 - **Validation and configuration:** the same checks as `codesdlc validate`, and the project's settings.
 - **Help:** every command and agent skill, briefly explained.
 
-Pages update when project files change. The server runs only on your computer, never changes project files, and has no login, so other users and programs on the same computer can read the project while it runs. Use `--port` to choose another port.
+Pages update when project files change. The server runs only on your computer, never changes project files, and has no login, so other users and programs on the same computer can read the project while it runs.
 
 ## Using the command line
 
