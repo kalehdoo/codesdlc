@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { parse } from "yaml";
 import { initializeProject } from "../dist/installer/init.js";
 import { validateArtifacts } from "../dist/validation/artifacts.js";
 import { createDecisionRecord } from "../dist/decisions/create.js";
@@ -511,6 +512,35 @@ test("creates PDRs and CDRs from configured templates with sequential IDs", () =
     assert.match(readFileSync(join(projectRoot, cdr.filePath), "utf8"), /change_request: CR-0001/);
     const validation = validateArtifacts(projectRoot, { artifacts: { root: "sdlc", directories: { change_requests: "registry/change-requests", agent_backlog: "registry/agent-backlog", specifications: "specifications", plans: "plans", tasks: "tasks", test_plans: "test-plans", reviews: "reviews", approvals: "approvals", reports: "reports", change_decisions: "decisions" }, decisions: { project: { root: "docs/decisions" }, change: { root: "decisions" } } } });
     assert.equal(validation.valid, true, JSON.stringify(validation.issues));
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
+test("never reuses decision-record IDs after their files are deleted", () => {
+  const projectRoot = createProject();
+  try {
+    writeValidConfig(projectRoot);
+    writeChangeRequest(projectRoot);
+    writeChangeRequestIndex(projectRoot);
+    const input = {
+      title: "Export behavior",
+      createdBy: "Project owner",
+      context: "The export needs a stable format.",
+      decision: "Use CSV.",
+      consequences: "The client can consume a simple file."
+    };
+    const firstPdr = createDecisionRecord(projectRoot, "pdr", input);
+    const firstCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
+    rmSync(join(projectRoot, firstPdr.filePath));
+    rmSync(join(projectRoot, firstCdr.filePath));
+    const secondPdr = createDecisionRecord(projectRoot, "pdr", input);
+    const secondCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
+    assert.equal(secondPdr.id, "PDR-0002");
+    assert.equal(secondCdr.id, "CDR-0002");
+    const ledger = parse(readFileSync(join(projectRoot, ".codesdlc/internal/id-ledger.yml"), "utf8"));
+    assert.deepEqual(ledger.reserved.PDR, ["PDR-0001", "PDR-0002"]);
+    assert.deepEqual(ledger.reserved.CDR, ["CDR-0001", "CDR-0002"]);
   } finally {
     cleanup(projectRoot);
   }
@@ -1370,6 +1400,18 @@ test("new codesdlc initialization creates a config accepted by validation", () =
     const generatedConfig = readFileSync(join(projectRoot, "sdlc/config/codesdlc.yml"), "utf8");
     assert.match(generatedConfig, /readme: docs\/Existing-README.md/);
     assert.match(generatedConfig, /codex: AGENTS.md/);
+    const generatedGit = parse(generatedConfig).git;
+    assert.deepEqual(generatedGit, {
+      branching: {
+        strategy: "per_change_request",
+        base_branch: "main",
+        branch_name: "codesdlc/{change_request_id}",
+        create: "require_approval"
+      }
+    });
+    const installedAgentRules = readFileSync(join(projectRoot, "sdlc/AGENT_RULES.md"), "utf8");
+    assert.match(installedAgentRules, /## \d+\. Git branching/);
+    assert.match(installedAgentRules, /Never switch to any other branch, commit, or push without authorization/);
     const result = runCli(projectRoot, ["validate"]);
 
     assert.equal(result.status, 0, result.output);

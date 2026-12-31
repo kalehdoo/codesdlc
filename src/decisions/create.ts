@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
-import { artifactSequence, nextArtifactId } from "../core/artifact-ids.js";
+import { artifactSequence } from "../core/artifact-ids.js";
+import { reserveNextArtifactId } from "../core/id-ledger.js";
 import { findProjectConfigPath, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
 import { getFrameworkRoot } from "../utils/paths.js";
 
@@ -40,7 +41,8 @@ function allocateId(projectDirectory: string, prefix: string): string {
     const match = /^id:\s*["']?([A-Z][A-Z0-9-]*-\d+)["']?\s*$/m.exec(readFileSync(file, "utf8"));
     return match && artifactSequence(match[1], prefix) !== null ? [match[1]] : [];
   });
-  return nextArtifactId(prefix, ids);
+  // Reserve through the shared ledger so an ID stays used even after its file is deleted.
+  return reserveNextArtifactId(projectDirectory, prefix, ids);
 }
 
 function yamlString(value: string): string {

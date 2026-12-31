@@ -340,3 +340,45 @@ test("refuses a concurrent creation lock without writing a request", () => {
     cleanup(projectRoot);
   }
 });
+
+test("never reuses a change-request ID after its file and index entry are deleted", () => {
+  const projectRoot = createProject();
+
+  try {
+    const first = runCreate(projectRoot);
+    assert.equal(first.status, 0, first.output);
+    assert.match(first.output, /Created CR-0001/);
+
+    const registryDirectory = join(projectRoot, "sdlc/registry/change-requests");
+    rmSync(join(registryDirectory, String(new Date().getFullYear())), { recursive: true, force: true });
+    writeFileSync(join(registryDirectory, "index.yml"), "version: 1\nyears: []\n");
+
+    const second = runCreate(projectRoot);
+    assert.equal(second.status, 0, second.output);
+    assert.match(second.output, /Created CR-0002/);
+
+    const ledger = parse(readFileSync(join(projectRoot, ".codesdlc/internal/id-ledger.yml"), "utf8"));
+    assert.deepEqual(ledger.reserved.CR, ["CR-0001", "CR-0002"]);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
+test("refuses change-request creation while the shared ID ledger is locked", () => {
+  const projectRoot = createProject();
+
+  try {
+    mkdirSync(join(projectRoot, ".codesdlc/internal/.id-ledger.lock"), { recursive: true });
+
+    const result = runCreate(projectRoot);
+    const registryDirectory = join(projectRoot, "sdlc/registry/change-requests");
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.output, /Another artifact ID allocation is active/);
+    assert.equal(readFileSync(join(registryDirectory, "index.yml"), "utf8"), "version: 1\nyears: []\n");
+    assert.equal(existsSync(join(registryDirectory, ".create-change-request.lock")), false);
+    assert.equal(existsSync(join(registryDirectory, String(new Date().getFullYear()))), false);
+  } finally {
+    cleanup(projectRoot);
+  }
+});

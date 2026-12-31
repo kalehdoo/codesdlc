@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import test from "node:test";
-import { validateProjectConfigPaths } from "../dist/core/config.js";
+import { resolveArtifactDirectoryPath, resolveProjectRelativePath, validateProjectConfigPaths } from "../dist/core/config.js";
 import { validateArtifacts } from "../dist/validation/artifacts.js";
 
 function withProject(run) {
@@ -60,4 +60,28 @@ test("rejects paths that escape through a symlink", () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+});
+
+test("resolved paths stay under a project directory reached through a symlink", () => {
+  const realProject = mkdtempSync(join(tmpdir(), "codesdlc-real-project-"));
+  const linkParent = mkdtempSync(join(tmpdir(), "codesdlc-link-parent-"));
+  try {
+    const linkedProject = join(linkParent, "project");
+    symlinkSync(realProject, linkedProject, "dir");
+
+    const decisions = resolveProjectRelativePath(linkedProject, "docs/decisions");
+    assert.equal(relative(linkedProject, decisions), join("docs", "decisions"));
+
+    const requests = resolveArtifactDirectoryPath(linkedProject, "sdlc", "registry/change-requests");
+    assert.equal(relative(linkedProject, requests), join("sdlc", "registry", "change-requests"));
+
+    const result = validateArtifacts(linkedProject, {
+      artifacts: { root: "custom-artifacts", directories: { change_requests: "requests" } }
+    });
+    assert.ok(result.issues.some((issue) => issue.file === "custom-artifacts/requests/index.yml"));
+    assert.ok(!result.issues.some((issue) => issue.file?.startsWith("..")));
+  } finally {
+    rmSync(linkParent, { recursive: true, force: true });
+    rmSync(realProject, { recursive: true, force: true });
+  }
 });

@@ -129,7 +129,29 @@ Decision records remain under:
 
 The CLI must respect configured paths.
 
-## 7. Configuration precedence
+## 7. Git branching
+
+Branching is a project-wide setting, not a contributor preference. The `git.branching` section defines it:
+
+```yaml
+git:
+  branching:
+    strategy: per_change_request
+    base_branch: main
+    branch_name: "codesdlc/{change_request_id}"
+    create: require_approval # require_approval | automatic
+```
+
+- `strategy`: `per_change_request` gives each change request its own branch.
+- `base_branch`: the branch new change-request branches are created from. Set it to the project's actual default branch.
+- `branch_name`: the naming pattern. `{change_request_id}` is replaced with the CR ID, so CR-0012 uses `codesdlc/CR-0012`.
+- `create`: `require_approval` means an agent asks a human before creating the branch; `automatic` lets an agent create and switch to it, provided no uncommitted work is affected.
+
+Under either setting, agents check the current branch and working tree before changing code, preserve uncommitted work, and never switch to another branch, commit, or push without authorization. The contributor pushes the branch and opens a pull request.
+
+The CLI validates these fields against the schema but does not yet create branches or enforce the policy. Agents apply it through `sdlc/AGENT_RULES.md`.
+
+## 8. Configuration precedence
 
 Configuration and governance instructions may exist at multiple levels.
 
@@ -147,7 +169,7 @@ Configuration must not override a higher-priority restriction.
 
 When two approved instructions conflict, surface the conflict and request human clarification.
 
-## 8. Configuration changes
+## 9. Configuration changes
 
 Changes to configuration should be treated as controlled project changes.
 
@@ -160,7 +182,7 @@ The CLI must:
 - Preserve the previous configuration.
 - Require authorization for changes that weaken mandatory controls.
 
-## 9. Version compatibility and migration
+## 10. Version compatibility and migration
 
 The current JSON Schema supports configuration version `1`. Validation rejects any unsupported version; it does not guess, rewrite, or downgrade configuration data.
 
@@ -170,7 +192,7 @@ Initialization is not a migration command. When the legacy config is the active 
 
 To migrate manually, make a backup, copy the legacy settings to `sdlc/config/codesdlc.yml`, update names and paths deliberately, validate the new file, and keep or remove the old file only through a separately reviewed project change. A future automated migration must show the proposed diff, preserve unknown project-specific data, and require explicit confirmation before writing.
 
-## 10. Future extensions
+## 11. Future extensions
 
 Potential configuration capabilities include:
 

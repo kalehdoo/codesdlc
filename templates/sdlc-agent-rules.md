@@ -77,7 +77,17 @@ These rules govern how agents participate in the project's software development 
 - Include changed files, tests, review findings, deviations, limitations, and deferred work.
 - Distinguish implementation completion from human validation and final approval.
 
-## 11. Conflicting instructions
+## 11. Git branching
+
+- Follow the `git.branching` policy in `codesdlc.yml`. It is a project-wide setting, not a contributor preference.
+- Before changing code, check the current branch and the working tree status.
+- Preserve existing uncommitted work. Do not stash, reset, discard, or overwrite changes you did not make.
+- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name` (for example, `codesdlc/CR-0012`).
+- With `create: require_approval`, request human approval before creating the branch. With `create: automatic`, you may create and switch to the change request's branch without asking, provided no uncommitted work is affected.
+- Never switch to any other branch, commit, or push without authorization.
+- If no branching policy is configured, or the project is not a Git repository, do not create branches; ask the human how to proceed.
+
+## 12. Conflicting instructions
 
 When instructions conflict:
 
