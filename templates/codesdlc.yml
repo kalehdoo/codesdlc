@@ -109,3 +109,10 @@ skills:
 catalog:
   enabled: true
   path: .codesdlc/internal/artifact-catalog.yml
+
+git:
+  branching:
+    strategy: per_change_request
+    base_branch: main
+    branch_name: "codesdlc/{change_request_id}"
+    create: require_approval # require_approval | automatic

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { parse } from "yaml";
 import { initializeProject } from "../dist/installer/init.js";
 import { validateArtifacts } from "../dist/validation/artifacts.js";
 import { createDecisionRecord } from "../dist/decisions/create.js";
@@ -1370,6 +1371,18 @@ test("new codesdlc initialization creates a config accepted by validation", () =
     const generatedConfig = readFileSync(join(projectRoot, "sdlc/config/codesdlc.yml"), "utf8");
     assert.match(generatedConfig, /readme: docs\/Existing-README.md/);
     assert.match(generatedConfig, /codex: AGENTS.md/);
+    const generatedGit = parse(generatedConfig).git;
+    assert.deepEqual(generatedGit, {
+      branching: {
+        strategy: "per_change_request",
+        base_branch: "main",
+        branch_name: "codesdlc/{change_request_id}",
+        create: "require_approval"
+      }
+    });
+    const installedAgentRules = readFileSync(join(projectRoot, "sdlc/AGENT_RULES.md"), "utf8");
+    assert.match(installedAgentRules, /## \d+\. Git branching/);
+    assert.match(installedAgentRules, /Never switch to any other branch, commit, or push without authorization/);
     const result = runCli(projectRoot, ["validate"]);
 
     assert.equal(result.status, 0, result.output);

@@ -11,9 +11,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented; broader allocator, validation, and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: Git policy in the config template, workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented; broader allocator, validation, and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
-- **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; Git-policy agent rules and the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
+- **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
 - **Test suite:** 72/72 passing on macOS as of 2026-12-30 (`npm test`).
@@ -74,7 +74,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 - [x] Set `sdlc/config/codesdlc.yml` as the new-project default.
 - [x] Align the schema with the template’s project-file mappings, catalog settings, and decision locations.
-- [ ] Add the `git.branching` section (design §20: `strategy`, `base_branch`, `branch_name`, `create`) to `templates/codesdlc.yml` and the sample-project config. The schema defines these fields, but neither config includes them.
+- [x] Add the `git.branching` section (design §20: `strategy`, `base_branch`, `branch_name`, `create`) to `templates/codesdlc.yml` and the sample-project config, and document it in `docs/configuration.md` §7. Initialization tests check the generated section.
+- [ ] Decide whether brownfield `init` should detect the repository's default branch for `base_branch` instead of defaulting to `main`.
+- [ ] Enforce the Git policy in the CLI (for example, branch checks in `status` or a branch-creation helper). Today agents apply it only through the agent rules, as design §20 anticipates.
 - [x] Keep legacy v1 configuration shapes accepted where needed for compatibility.
 - [x] Treat project paths as project-root-relative by default in the config template.
 - [x] Keep existing `sdlc/config/nodeweave.yml` readable as a fallback without silently moving or rewriting it.
@@ -164,7 +166,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 - [ ] Maintain canonical methodology and focused skills in the codesdlc repository.
   - [ ] Add the skills design §9.3 lists that do not exist yet: requirements clarification, human validation preparation, and decision record preparation. Also decide whether project discovery should be separate from `change-discovery`. Ten skills exist today, and `ticket-generation` covers task generation.
-- [ ] Add the Git branching rules from design §20 to the canonical agent rules and installed instruction templates. Agents must check the current branch and working tree before changing code, follow the configured branching policy, request approval before creating a branch when required, preserve uncommitted work, and never switch branches, commit, or push without authorization. The current rules only forbid *claiming* a commit happened.
+- [x] Add the Git branching rules from design §20 to the canonical agent rules (`sdlc/AGENT_RULES.md`) and the installed template (`templates/sdlc-agent-rules.md`, §11). Agents must check the current branch and working tree before changing code, follow the configured branching policy, request approval before creating a branch when required, preserve uncommitted work, and never switch branches, commit, or push without authorization. Initialization tests check that the installed rules include them.
+- [ ] Reference the Git branching rules from the `implementation` skill so agents meet them at the point of changing code.
 - [x] Define each skill’s purpose, use conditions, inputs, outputs, constraints, and applicable references; a structural regression test checks all canonical skills.
 - [x] Add Codex and Claude Code adapter definitions for their instruction entry points and skill install paths; test each adapter’s installation layout.
 - [x] Install and reinitialize managed adapter/skill files using content hashes; preserve user-modified or untracked files and report conflicts.

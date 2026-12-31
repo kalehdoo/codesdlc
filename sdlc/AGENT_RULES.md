@@ -137,6 +137,7 @@ Before changing code:
 
 - Confirm the specification and required readiness approvals.
 - Confirm the task is authorized and not blocked.
+- Check the current branch and working tree, and follow the Git branching policy below.
 - Read the relevant code, tests, and project rules.
 - Understand the expected behavior and acceptance criteria.
 
@@ -151,6 +152,19 @@ During implementation:
 - Do not run destructive operations or modify production systems without explicit authorization.
 
 If the approved specification cannot be implemented as written, stop the affected work and request a decision. Do not quietly substitute a different solution.
+
+## Git branching
+
+Branching is a project-wide setting defined by `git.branching` in `sdlc/config/codesdlc.yml`, not a contributor preference.
+
+- Before changing code, check the current branch and the working tree status.
+- Preserve existing uncommitted work. Do not stash, reset, discard, or overwrite changes you did not make.
+- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name`. For example, `codesdlc/{change_request_id}` gives `codesdlc/CR-0012` for CR-0012.
+- With `create: require_approval`, request human approval before creating the branch. With `create: automatic`, you may create and switch to the change request's branch without asking, provided no uncommitted work is affected.
+- Never switch to any other branch, commit, or push without authorization. Contributors push the branch and open pull requests themselves unless they authorize the agent to do so.
+- If no branching policy is configured, or the project is not a Git repository, do not create branches; ask the human how to proceed.
+
+The CLI does not yet enforce this policy; agents apply it by following these rules.
 
 ## Testing and verification
 
