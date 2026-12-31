@@ -51,7 +51,7 @@ Record the human's answer durably and trace it to the affected artifact:
 
 - When the answer is a decision about this change, record it as a change decision record.
 - When the answer changes a draft artifact, update that artifact and reference the clarification.
-- When the answer changes an approved artifact, increment its version and request a new approval; do not edit an approved version in place.
+- When the answer changes an approved artifact, start a new version with `codesdlc bump-version` and request a new approval; do not edit an approved version in place.
 
 ### 6. Confirm and continue
 
@@ -61,7 +61,7 @@ Summarize the recorded answer, the artifacts updated, and any follow-up needed, 
 
 - Find existing answers: `codesdlc search "<keywords>"` and `codesdlc show <ID> --related`.
 - Record a decision about the change: `codesdlc create-decision-record --type cdr` (the human or agent supplies the title, the change request ID, context, decision, and consequences).
-- After revising an approved artifact to a new version, set it back for review with `codesdlc set-status <ID> in_review` and request a new approval with `codesdlc create-artifact --type APPROVAL --title "Approve <ID> version <n>" --reference artifact_id=<ID>`. Never run `codesdlc record-approval` yourself.
+- After revising an approved specification, plan, or test plan, start a new version with `codesdlc bump-version <ID> --reason "<the clarification>" --status in_review` and request a new approval with `codesdlc create-artifact --type APPROVAL --title "Approve <ID> version <n>" --reference artifact_id=<ID>`. Never run `codesdlc record-approval` yourself.
 - Check your work: `codesdlc validate`.
 
 ## Expected output

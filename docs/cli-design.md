@@ -87,6 +87,19 @@ Changes an artifact's status and, for change requests and backlog items, its reg
 - `--resolution completed|rejected|deferred|cancelled` records why a change request was closed. Reopening a change request clears its resolution.
 - Refused: setting `approved` on a SPEC, PLAN, or TEST-PLAN, and any change to an APPROVAL. Those come only from a recorded human decision (`record-approval`).
 
+#### `codesdlc bump-version <id> --reason <text>`
+
+Starts a new version of a SPEC, PLAN, or TEST-PLAN after a material change.
+
+    codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --author "Dev Agent" --status in_review
+
+- Increments `version`, sets the status to `draft` (or `in_review` with `--status in_review`), and sets `updated_at`.
+- Adds a row (version, date, `--author`, `--reason`) to the artifact's Version history table, adding the section if the artifact has none.
+- Lists earlier approvals of the artifact, which stay as history. The new version is not approved; the command prints how to request a new approval.
+- Refused: other artifact types, `superseded` or `rejected` artifacts, a missing `--reason`, and a pending approval request for the current version (have the approver decide it, or delete the unneeded draft, first).
+
+The previous content remains in version control; the version history table and approval records trace each version.
+
 #### `codesdlc record-approval <approval-id> --decision approved|rejected|changes_requested`
 
 Records a human decision on a pending APPROVAL draft.

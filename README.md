@@ -89,6 +89,12 @@ codesdlc record-approval APPROVAL-0005 --decision approved --comments "Scope app
 
 The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.
 
+After a material change to an approved specification, plan, or test plan, start a new version, which then needs its own approval:
+
+```sh
+codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --status in_review
+```
+
 ## Design goals
 
 - **Agent-agnostic:** Keep the core methodology and artifact formats independent of any particular AI coding agent.

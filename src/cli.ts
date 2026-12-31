@@ -15,6 +15,7 @@ import { registerCreateArtifactCommand } from "./commands/create-artifact.js";
 import { registerCatalogCommand } from "./commands/catalog.js";
 import { registerRecordApprovalCommand } from "./commands/record-approval.js";
 import { registerSetStatusCommand } from "./commands/set-status.js";
+import { registerBumpVersionCommand } from "./commands/bump-version.js";
 import { legacyConfigWarning } from "./core/config.js";
 import { resolve } from "node:path";
 
@@ -51,5 +52,6 @@ registerCreateArtifactCommand(program);
 registerCatalogCommand(program);
 registerRecordApprovalCommand(program);
 registerSetStatusCommand(program);
+registerBumpVersionCommand(program);
 
 program.parse(process.argv);
