@@ -58,6 +58,17 @@ function isWithin(root: string, candidate: string): boolean {
     (!relativePath.startsWith(`..${sep}`) && relativePath !== ".." && !isAbsolute(relativePath));
 }
 
+/**
+ * Containment checks run on real (symlink-resolved) paths, but callers compute
+ * display and stored paths with `relative(projectDirectory, result)`. Express the
+ * verified path under the caller's own project directory so that a project
+ * reached through a symlink (e.g. macOS `/var` -> `/private/var`) does not yield
+ * `../../private/...` paths.
+ */
+function toCallerPath(projectDirectory: string, projectRoot: string, candidate: string): string {
+  return resolve(projectDirectory, relative(projectRoot, candidate));
+}
+
 function resolveWithin(root: string, base: string, configuredPath: unknown): string {
   if (typeof configuredPath !== "string" || !configuredPath.trim()) {
     throw new Error("path must be a non-empty string");
@@ -82,7 +93,7 @@ export function resolveSelectedProjectPath(
   if (!isWithin(projectRoot, candidate)) {
     throw new Error("selected path resolves outside the project directory (including through a symlink)");
   }
-  return candidate;
+  return toCallerPath(projectDirectory, projectRoot, candidate);
 }
 
 export function resolveProjectRelativePath(
@@ -90,7 +101,7 @@ export function resolveProjectRelativePath(
   configuredPath: unknown
 ): string {
   const projectRoot = realpathSync(projectDirectory);
-  return resolveWithin(projectRoot, projectRoot, configuredPath);
+  return toCallerPath(projectDirectory, projectRoot, resolveWithin(projectRoot, projectRoot, configuredPath));
 }
 
 export function resolveArtifactDirectoryPath(
@@ -117,7 +128,7 @@ export function resolveArtifactDirectoryPath(
   if (!isWithin(projectRoot, candidate) || !isWithin(artifactRoot, candidate)) {
     throw new Error("resolved artifact directory escapes artifacts.root or the selected project (including through a symlink)");
   }
-  return candidate;
+  return toCallerPath(projectDirectory, projectRoot, candidate);
 }
 
 export function validateProjectConfigPaths(

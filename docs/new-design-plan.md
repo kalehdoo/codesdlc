@@ -11,11 +11,12 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented; broader allocator, validation, and compatibility tasks remain.
+- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented; broader allocator, validation, and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: Git policy in the config template, workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
-- **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; cross-agent consistency testing remains intentionally deferred.
+- **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; Git-policy agent rules and the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
+- **Test suite:** 72/72 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -54,6 +55,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Update in-repository documentation, templates, tests, and internal references to use codesdlc naming.
 - [ ] Complete the GitHub repository rename and update hosted URLs/badges after the repository is renamed.
 - [ ] Decide whether any old executable/package aliases are needed during a compatibility period.
+- [ ] Fix structural issues in `new-design.md`: the mis-nested §7.2 directory tree (superseded by `phase-0-decisions.md` §1), §20/§21 lacking headings, and §10.2 not listing the implemented `create-decision-record` and `catalog rebuild` commands.
 
 ### Establish the shared core boundary
 
@@ -65,16 +67,20 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Validate known relationship fields against target artifact types; missing references continue to be rejected.
 - [x] Add workflow-gate validation using project workflow configuration and exact-version approval evidence, including readiness requirements before active task work.
 - [ ] Ensure all CLI commands call shared core services rather than duplicating business logic.
+  - [ ] Move business logic still outside core into core services: `src/validation/artifacts.ts` (~1,060 lines), `src/change-requests/create.ts` (~700 lines), and the inline rebuild logic in `src/commands/catalog.ts`.
+  - [ ] Resolve the project artifact-template directory from configuration; `create-artifact` currently hardcodes `sdlc/templates/artifacts`.
 
 ### Finalize and implement configuration
 
 - [x] Set `sdlc/config/codesdlc.yml` as the new-project default.
-- [x] Align the schema with the template’s project-file mappings, catalog settings, decision locations, and proposed Git branching fields.
+- [x] Align the schema with the template’s project-file mappings, catalog settings, and decision locations.
+- [ ] Add the `git.branching` section (design §20: `strategy`, `base_branch`, `branch_name`, `create`) to `templates/codesdlc.yml` and the sample-project config. The schema defines these fields, but neither config includes them.
 - [x] Keep legacy v1 configuration shapes accepted where needed for compatibility.
 - [x] Treat project paths as project-root-relative by default in the config template.
 - [x] Keep existing `sdlc/config/nodeweave.yml` readable as a fallback without silently moving or rewriting it.
 - [ ] Complete validation for every config field and all configured paths before artifact operations.
   - [x] Reject absolute paths, traversal outside the project/artifact roots, and symlink-resolved escapes for supported configured paths; guard selected config paths before reading them.
+  - [x] Return resolved paths under the caller's project directory when the project itself is reached through a symlink (for example macOS `/var` → `/private/var`); previously, generated config mappings, decision paths, and validation messages became `../../private/...`. Regression-tested with an explicitly symlinked project.
   - [x] Apply validated custom artifact-directory mappings to artifact scanning and registry-index validation, including configured project/change decision locations.
   - [x] Apply custom artifact-directory mappings consistently across existing CLI operations.
     - [x] Change-request creation resolves its configured registry directory; regression-tested with a non-default location.
@@ -82,6 +88,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
     - [x] PDR/CDR creation honors configured decision locations, covered by non-default path tests.
     - [ ] Any future artifact-creation commands must use the shared configured-path resolvers.
 - [x] Finalize schema/version migration behavior and document it: version 1 only, reject unsupported versions, canonical config precedence, and read-only legacy fallback with no implicit migration.
+- [ ] Emit a deprecation warning when the legacy `sdlc/config/nodeweave.yml` fallback is used, as required before 1.0 by `phase-0-decisions.md` §4.
 
 ### Define artifact schemas and relationships
 
@@ -94,6 +101,15 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] CR allocation checks indexed/filed IDs across years; PDR/CDR allocation scans project Markdown before exclusive creation. Regression coverage includes an archived ID outside the configured decision folder.
   - [ ] Add controlled allocators for the remaining artifact types and define deleted-artifact tombstone behavior.
 - [x] Tie approval records to the exact artifact version approved and validate the evidence (target type, ID, current version, human approver, decision, date/time, and timezone).
+- [ ] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5).
+- [ ] Validate that test cases inside test plans have stable IDs that are unique within each plan (design §7.5; the template uses `TC-001`, but nothing checks it).
+- [ ] Detect unauthorized changes to protected artifacts: original CR request text and accepted/approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2). There is no implementation or validation yet.
+
+### Enforce workflow profiles
+
+- [ ] Load `policies/workflow-profiles.yml` and apply profile-specific requirements (`trivial`, `standard`, `high_impact`) in workflow-gate validation and `status`. Nothing in `src/` reads the policy file yet.
+- [ ] Require human approval evidence for any per-change profile override, and reject an agent-selected weaker profile (design §6.2; `phase-0-decisions.md` §3).
+- [ ] For `high_impact`, check for risk assessment and an independent review.
 
 ### Complete templates and decision records
 
@@ -147,6 +163,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Phase 3 — Agent integration
 
 - [ ] Maintain canonical methodology and focused skills in the codesdlc repository.
+  - [ ] Add the skills design §9.3 lists that do not exist yet: requirements clarification, human validation preparation, and decision record preparation. Also decide whether project discovery should be separate from `change-discovery`. Ten skills exist today, and `ticket-generation` covers task generation.
+- [ ] Add the Git branching rules from design §20 to the canonical agent rules and installed instruction templates. Agents must check the current branch and working tree before changing code, follow the configured branching policy, request approval before creating a branch when required, preserve uncommitted work, and never switch branches, commit, or push without authorization. The current rules only forbid *claiming* a commit happened.
 - [x] Define each skill’s purpose, use conditions, inputs, outputs, constraints, and applicable references; a structural regression test checks all canonical skills.
 - [x] Add Codex and Claude Code adapter definitions for their instruction entry points and skill install paths; test each adapter’s installation layout.
 - [x] Install and reinitialize managed adapter/skill files using content hashes; preserve user-modified or untracked files and report conflicts.
@@ -171,6 +189,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [ ] Build a rebuildable catalog for IDs, types, titles, statuses, versions, paths, relationships, and cross-references.
   - [x] Build an in-memory catalog from configured directories with IDs, types, titles, statuses, versions, paths, and metadata relationships.
   - [x] Add `codesdlc catalog rebuild` to atomically persist a YAML catalog at the configured path (or safe default), and include artifact IDs referenced in Markdown bodies.
+- [ ] Add approval management (design roadmap Phase 3): a command for a human to record an approval decision on a pending APPROVAL draft, with approver identity and exact-version evidence. Today `create-artifact` creates only pending drafts.
 - [x] Apply shared workflow readiness and exact-version approval checks in validation and `status`; status reports blockers using the full catalog even when artifact counts are type-filtered. Keep deferred work separate from approved scope.
 - [ ] Improve migration/recovery diagnostics and support rebuilding generated indexes without modifying source artifacts.
 
@@ -183,6 +202,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [ ] Run the complete workflow in the Nodeberries brownfield project, including initialization, related artifacts, validation, approvals, and reporting.
 - [ ] Fix pilot gaps, prioritize safe preservation and traceability, and record remaining limitations.
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
+  - [ ] Add `CHANGELOG.md` and either create `adapters/` or remove it from `package.json` `files`; both are listed but neither exists.
 - [ ] Publish only after the Phase 1 exit criteria are met.
 
 ---
@@ -192,6 +212,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ### Server and frontend
 
 - [ ] Add Fastify and React/Vite/TypeScript around shared core services.
+- [ ] Add the `codesdlc serve` command, and enable `init --interface web` once the UI exists.
 - [ ] Bind to `127.0.0.1`, default port `4317`.
 - [ ] Restrict filesystem operations to the selected project and validate paths, including symlinks.
 
