@@ -81,9 +81,16 @@ Choose one outcome:
 
 A review outcome is not human approval. Do not approve the specification, authorize scope changes, waive a gate, or mark the change complete.
 
+## CLI commands
+
+- Gather the baseline: `codesdlc show <CR-ID> --related` lists the specification, plan, tasks, test plan, and approvals with their versions.
+- Record the review as described below; when it is complete, `codesdlc set-status <REVIEW-ID> completed`.
+- If findings require changes, move affected tasks back with `codesdlc set-status <TASK-ID> in_progress` and describe the findings in the review.
+- Check the record: `codesdlc validate`.
+
 ## Review record
 
-Create or update a `REVIEW` artifact containing:
+Create a `REVIEW` artifact with `codesdlc create-artifact --type REVIEW --title "<title>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID> --reference plan=<PLAN-ID>`, set `reviewer` to your agent or session, and record:
 
 - Review ID and date.
 - Change request, specification, plan, task, and test-plan references with versions.

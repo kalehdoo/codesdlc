@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,5 +30,28 @@ test("canonical skills declare a complete, explicit activity contract", () => {
     assert.match(content, inputSection, `${skillName} declares required inputs`);
     assert.match(content, outputSection, `${skillName} declares outputs`);
     assert.match(content, constraintSection, `${skillName} declares governance or safety constraints`);
+    assert.match(content, /^## CLI commands$/m, `${skillName} lists the codesdlc commands for its activity`);
+  }
+});
+
+test("agent-facing instructions only name codesdlc commands that exist", () => {
+  const help = spawnSync(process.execPath, [resolve(testDirectory, "../dist/cli.js"), "--help"], { encoding: "utf8" }).stdout;
+  const commands = new Set([...help.matchAll(/^  ([a-z][a-z-]*)\b/gm)].map((match) => match[1]));
+  assert.ok(commands.has("create-artifact") && commands.has("record-approval"), `parsed commands: ${[...commands].join(", ")}`);
+
+  const repositoryRoot = resolve(testDirectory, "..");
+  const files = [
+    ...readdirSync(skillsDirectory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => join("skills", entry.name, "SKILL.md")),
+    "templates/AGENTS.md",
+    "templates/sdlc-agent-rules.md",
+    "sdlc/AGENT_RULES.md"
+  ];
+  for (const file of files) {
+    const content = readFileSync(join(repositoryRoot, file), "utf8");
+    for (const [, name] of content.matchAll(/`codesdlc ([a-z][a-z-]*)/g)) {
+      assert.ok(commands.has(name), `${file} names \`codesdlc ${name}\`, which is not a codesdlc command`);
+    }
   }
 });

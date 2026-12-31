@@ -35,16 +35,23 @@ If an input or required approval is missing, inconsistent, or obsolete, stop bef
 
 ## Working procedure
 
-1. Confirm the authorized scope and the task's dependencies.
+1. Confirm the authorized scope and the task's dependencies. Run `codesdlc status`: it must report no blocking gate issues for the task.
 2. Inspect the relevant code and tests before proposing or making changes.
-3. Identify existing local modifications. Do not overwrite, discard, or reformat unrelated user work.
+3. Check the current branch and working tree, and follow the project's Git branching policy (`git.branching` in `sdlc/config/codesdlc.yml`, and the Git branching rules in `sdlc/AGENT_RULES.md`). Identify existing local modifications. Do not overwrite, discard, or reformat unrelated user work.
 4. Implement one task at a time, in dependency order.
 5. Keep changes limited to the approved specification and task acceptance criteria.
 6. Follow project rules, architecture, coding standards, and accepted PDRs.
 7. Add or update tests as required by the approved test plan.
 8. Run the relevant checks and record the exact commands and outcomes.
-9. Update task status and implementation notes with evidence.
+9. Update task status with `codesdlc set-status` and record implementation notes with evidence in the task.
 10. Move completed work to review. Do not mark a task complete unless its acceptance criteria are met and required tests have passed.
+
+## CLI commands
+
+- Before starting: `codesdlc status` must report no blocking gate issues, and `codesdlc show <TASK-ID> --related` should show the approved specification, plan, and test plan.
+- Track the task: `codesdlc set-status <TASK-ID> in_progress`, then `blocked`, `in_review`, or `completed` as the work moves. Record the reason for `blocked` in the task.
+- Record out-of-scope findings instead of implementing them: `codesdlc create-artifact --type AB --title "<finding>" --reference source_change_request=<CR-ID>`.
+- After changing artifacts: `codesdlc validate`.
 
 ## Scope control
 

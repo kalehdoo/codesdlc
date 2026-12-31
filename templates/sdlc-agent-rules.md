@@ -37,8 +37,9 @@ These rules govern how agents participate in the project's software development 
 
 ## 5. Task management
 
+- Create artifacts and change statuses with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`), not by hand. Do not assign IDs or edit registry indexes yourself, and run `codesdlc validate` after changing artifacts.
 - Every implementation task must have a clear objective and acceptance criteria.
-- Update task status as work progresses.
+- Update task status as work progresses with `codesdlc set-status`.
 - Do not mark a task completed until its acceptance criteria are met and required tests pass.
 - Record blockers explicitly.
 - Do not silently abandon or close incomplete tasks.

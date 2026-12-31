@@ -79,9 +79,9 @@ Formal independent review belongs to `spec-review`, not this skill.
 
 ### 10. Save as a draft
 
-Create the specification using the configured ID mechanism and template. Set the appropriate draft or review status. Do not mark it approved.
+Create the specification with `codesdlc create-artifact --type SPEC --title "<title>" --reference change_request=<CR-ID>`, then write its content. When the draft is ready for review, run `codesdlc set-status <SPEC-ID> in_review`. Do not mark it approved: `set-status` refuses, and approval comes only from a recorded human decision.
 
-If an approved specification already exists, do not overwrite it. Follow the project's version/change-control convention and preserve the previous version and approval evidence.
+If an approved specification already exists, do not overwrite it. For a material change, increment its `version`, set its status back with `codesdlc set-status <SPEC-ID> in_review`, and request a new approval. The earlier approval stays as history and does not cover the new version.
 
 ### 11. Report the result
 
@@ -105,6 +105,13 @@ Follow the repository's template. If none exists, include the relevant sections 
 13. Traceability references.
 
 Omit irrelevant sections rather than filling them with generic text.
+
+## CLI commands
+
+- Find the request and related work: `codesdlc show <CR-ID> --related`, `codesdlc search "<keywords>"`.
+- Create the draft: `codesdlc create-artifact --type SPEC --title "<title>" --reference change_request=<CR-ID>`. The CLI allocates the ID and applies the project template; never choose an ID yourself.
+- Ready for review: `codesdlc set-status <SPEC-ID> in_review`.
+- Check your work: `codesdlc validate`. Fix reported problems or report them; do not hide them.
 
 ## Governance
 

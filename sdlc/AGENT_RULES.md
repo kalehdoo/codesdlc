@@ -80,9 +80,10 @@ For trivial changes, the configured lightweight workflow may reduce discovery an
 
 - Follow `docs/artifact-standards.md` and the configured artifact locations when available.
 - Use the correct artifact type, identifier, filename, status, and metadata.
+- Create artifacts and change statuses with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`). It allocates IDs, applies templates, checks links, and keeps registry indexes in step. Do not assign IDs or edit registry indexes by hand.
 - Never reuse an identifier.
 - Preserve artifact history and references.
-- Update indexes when creating, renaming, or changing the status of indexed artifacts.
+- Run `codesdlc validate` after changing artifacts.
 - Keep references between requests, specifications, plans, tasks, test plans, reviews, approvals, and reports accurate.
 - Do not fabricate dates, approvers, approval comments, test evidence, or review findings.
 - If the required artifact standard is missing or unclear, report the gap and propose a consistent approach rather than inventing conflicting conventions.

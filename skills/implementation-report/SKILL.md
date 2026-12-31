@@ -37,7 +37,7 @@ If Git or test evidence is unavailable, state that limitation explicitly.
 
 ## Report contents
 
-Create a `REPORT` artifact with these sections:
+Create a `REPORT` artifact with `codesdlc create-artifact --type REPORT --title "<title>" --reference related_artifacts=<CR-ID> --reference change_request=<CR-ID> --reference specification=<SPEC-ID>` (see CLI commands), with these sections:
 
 1. **Summary**
    - Change request and approved scope.
@@ -91,6 +91,13 @@ Create a `REPORT` artifact with these sections:
 - Do not claim a review passed when material findings remain open.
 - Do not infer approval from artifact status, silence, or the report itself.
 - Keep the report factual and concise. Link to detailed logs and artifacts instead of copying large outputs.
+
+## CLI commands
+
+- Gather evidence: `codesdlc show <CR-ID> --related` and `codesdlc status`.
+- Create the report as described above; when it is complete and accurate, `codesdlc set-status <REPORT-ID> final`.
+- Request human validation of the change: `codesdlc create-artifact --type APPROVAL --title "Validate <CR-ID>" --reference artifact_id=<CR-ID> --stage human_validation`, and ask the human to run `codesdlc record-approval`. Never run `codesdlc record-approval` yourself, work around its interactive-terminal check, or edit an approval record: the approver records the decision.
+- Close the change request only after the required human validation is recorded: `codesdlc set-status <CR-ID> closed --resolution completed`. Then run `codesdlc validate`, which checks that everything the change's workflow profile requires is present.
 
 ## Final handoff
 

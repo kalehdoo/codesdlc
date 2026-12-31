@@ -137,11 +137,11 @@ Do not solve unresolved architectural decisions by embedding an arbitrary choice
 
 ### 8. Create task artifacts
 
-Use the project's task template and identifier-generation mechanism. Create one artifact per task when required by the configured workflow.
+Create each task with `codesdlc create-artifact --type TASK --title "<title>" --reference specification=<SPEC-ID> --reference plan=<PLAN-ID> --reference change_request=<CR-ID>`. The CLI allocates the ID and applies the project's task template.
 
 Set initial status to the configured not-started value, normally `todo`. Do not mark tasks as approved or in progress merely because they have been generated.
 
-Update the task index and artifact references when required.
+Record dependencies between tasks in their content. Do not edit registry indexes by hand; the CLI maintains them.
 
 ### 9. Summarize the task set
 
@@ -165,6 +165,12 @@ Follow the project's task template. If none exists, include:
 7. Task acceptance criteria.
 8. Verification expectations.
 9. Risks, assumptions, and open questions.
+
+## CLI commands
+
+- Create tasks: `codesdlc create-artifact --type TASK --title "<title>" --reference specification=<SPEC-ID> --reference plan=<PLAN-ID> --reference change_request=<CR-ID>`. New tasks start as `todo`.
+- Review the set: `codesdlc list --type TASK` and `codesdlc show <PLAN-ID> --related`.
+- Check your work: `codesdlc validate`.
 
 ## Governance
 

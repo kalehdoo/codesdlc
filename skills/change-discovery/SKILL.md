@@ -147,7 +147,7 @@ Establish:
 - what should happen when an edge case occurs;
 - what work should be deferred.
 
-If a useful improvement is outside the agreed scope, record it as a candidate for the agent backlog rather than silently adding it.
+If a useful improvement is outside the agreed scope, record it as an agent backlog item (see CLI commands) rather than silently adding it.
 
 ### 7. Define success
 
@@ -193,6 +193,14 @@ The output should preserve:
 - deferred work candidates.
 
 Do not create an approved specification as part of this skill. A specification is a separate artifact produced by the specification activity and remains subject to its own review and approval.
+
+## CLI commands
+
+- Look for existing and related work before asking the human: `codesdlc show <CR-ID> --related`, `codesdlc search "<keywords>"`, and `codesdlc list --type AB` for related backlog items.
+- If the human asks you to capture a new request, run `codesdlc create-change-request` with the human as the creator and their words, unchanged, as the request text.
+- When discovery starts on an open request, run `codesdlc set-status <CR-ID> in_progress`.
+- Record a useful out-of-scope idea as a backlog item: `codesdlc create-artifact --type AB --title "<idea>" --reference source_change_request=<CR-ID>`.
+- You may recommend a workflow profile. Setting the CR's `workflow_profile` to a stricter profile than the project default needs no approval; a weaker one counts only after a human approves it. Request that decision with `codesdlc create-artifact --type APPROVAL --title "Use the <profile> profile for <CR-ID>" --reference artifact_id=<CR-ID> --stage workflow_profile`. Never run `codesdlc record-approval` yourself, work around its interactive-terminal check, or edit an approval record: the approver records the decision.
 
 ## Governance
 
