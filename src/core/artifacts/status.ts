@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ARTIFACT_DEFINITIONS } from "../core/artifact-definitions.js";
-import { buildArtifactCatalog } from "../core/catalog.js";
-import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../core/config.js";
-import { updateFrontmatter } from "../core/frontmatter.js";
-import { restoreRegistryTextFile, upsertRegistryIndexEntry, writeRegistryTextFile } from "../core/registry.js";
-import { CHANGE_REQUEST_RESOLUTIONS } from "../core/workflow-gates.js";
+import { ARTIFACT_DEFINITIONS } from "../artifact-definitions.js";
+import { loadProjectCatalog } from "../project.js";
+import { findArtifact } from "../queries.js";
+import { updateFrontmatter } from "../frontmatter.js";
+import { restoreRegistryTextFile, upsertRegistryIndexEntry, writeRegistryTextFile } from "../registry.js";
+import { CHANGE_REQUEST_RESOLUTIONS } from "../workflow-gates.js";
 
 /** Artifact types whose `approved` status must come from a recorded human approval. */
 const APPROVAL_GATED = ["SPEC", "PLAN", "TEST-PLAN"];
@@ -40,14 +40,8 @@ function localDate(now: Date): string {
  * refused: those come from `record-approval`.
  */
 export function setArtifactStatus(projectDirectory: string, input: SetStatusInput): StatusChange {
-  const configPath = resolveSelectedProjectPath(projectDirectory, findProjectConfigPath(projectDirectory));
-  if (!existsSync(configPath)) throw new Error("Initialize codesdlc before changing an artifact status.");
-  const catalog = buildArtifactCatalog(projectDirectory, readProjectConfig(configPath));
-
-  const matches = catalog.filter((item) => item.id === input.id);
-  if (matches.length === 0) throw new Error(`Artifact ${input.id} was not found in the configured artifact directories.`);
-  if (matches.length > 1) throw new Error(`Artifact ID ${input.id} is used by more than one file: ${matches.map((item) => item.path).join(", ")}.`);
-  const artifact = matches[0];
+  const { catalog } = loadProjectCatalog(projectDirectory, { requireConfig: "changing an artifact status" });
+  const artifact = findArtifact(catalog, input.id);
   const definition = ARTIFACT_DEFINITIONS.find((item) => item.prefix === artifact.prefix);
 
   if (artifact.prefix === "APPROVAL") {

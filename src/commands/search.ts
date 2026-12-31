@@ -1,9 +1,7 @@
 import { Command } from "commander";
-import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildArtifactCatalog } from "../core/catalog.js";
-import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../core/config.js";
-import { validateConfig } from "../validation/config.js";
+import { loadProjectCatalog } from "../core/project.js";
+import { searchArtifacts } from "../core/queries.js";
 
 export function registerSearchCommand(program: Command): void {
   program
@@ -15,25 +13,8 @@ export function registerSearchCommand(program: Command): void {
     .action((query: string, options: { directory: string; type?: string; status?: string }) => {
       const projectDirectory = resolve(options.directory);
       try {
-        const configPath = findProjectConfigPath(projectDirectory);
-        let projectConfig: unknown;
-        if (existsSync(configPath)) {
-          resolveSelectedProjectPath(projectDirectory, configPath);
-          const validation = validateConfig(configPath, projectDirectory);
-          if (!validation.valid) {
-            throw new Error(`Invalid config: ${validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
-          }
-          projectConfig = readProjectConfig(configPath);
-        }
-        const needle = query.toLocaleLowerCase();
-        const normalizedType = options.type?.toLocaleLowerCase();
-        const matches = buildArtifactCatalog(projectDirectory, projectConfig).filter((item) => {
-          if (normalizedType && item.prefix.toLocaleLowerCase() !== normalizedType && item.type.toLocaleLowerCase() !== normalizedType) return false;
-          if (options.status && item.status !== options.status) return false;
-          const searchable = [item.id, item.type, item.title, item.status, item.path, ...item.references.map((reference) => reference.id)].join("\n");
-          if (searchable.toLocaleLowerCase().includes(needle)) return true;
-          return readFileSync(resolve(projectDirectory, item.path), "utf8").toLocaleLowerCase().includes(needle);
-        });
+        const { catalog } = loadProjectCatalog(projectDirectory, { validate: true });
+        const matches = searchArtifacts(projectDirectory, catalog, query, { type: options.type, status: options.status });
 
         console.log(`\nSearch results (${matches.length})\n`);
         if (matches.length === 0) {

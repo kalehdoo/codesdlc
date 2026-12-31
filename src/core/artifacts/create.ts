@@ -1,20 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse, stringify } from "yaml";
-import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN } from "../core/artifact-definitions.js";
-import { reserveNextArtifactId } from "../core/id-ledger.js";
-import { upsertRegistryIndexEntry } from "../core/registry.js";
-import { buildArtifactCatalog } from "../core/catalog.js";
-import { findArtifactTemplate, findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
-import { getFrameworkRoot } from "../utils/paths.js";
+import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN } from "../artifact-definitions.js";
+import { reserveNextArtifactId } from "../id-ledger.js";
+import { upsertRegistryIndexEntry } from "../registry.js";
+import { buildArtifactCatalog } from "../catalog.js";
+import { findArtifactTemplate, findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../config.js";
+import { resolveArtifactDirectory } from "../artifact-locations.js";
+import { getFrameworkRoot } from "../paths.js";
 
 const TEMPLATE_BY_PREFIX: Record<string, string> = {
   AB: "agent-backlog-item.md", SPEC: "specification.md", PLAN: "implementation-plan.md", TASK: "task.md",
   "TEST-PLAN": "test-plan.md", REVIEW: "review.md", APPROVAL: "approval.md", REPORT: "implementation-report.md"
-};
-const DIRECTORY_KEY: Record<string, string> = {
-  AB: "agent_backlog", SPEC: "specifications", PLAN: "plans", TASK: "tasks", "TEST-PLAN": "test_plans",
-  REVIEW: "reviews", APPROVAL: "approvals", REPORT: "reports"
 };
 
 function record(value: unknown): Record<string, any> {
@@ -47,12 +44,7 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   const configPath = resolveSelectedProjectPath(projectDirectory, findProjectConfigPath(projectDirectory));
   if (!existsSync(configPath)) throw new Error("Initialize codesdlc before creating an artifact.");
   const config = record(readProjectConfig(configPath));
-  const artifacts = record(config.artifacts);
-  const directories = record(artifacts.directories);
-  const configuredDirectory = directories[DIRECTORY_KEY[definition.prefix]];
-  const directory = configuredDirectory !== undefined
-    ? resolveArtifactDirectoryPath(projectDirectory, artifacts.root ?? "sdlc", configuredDirectory)
-    : resolveProjectRelativePath(projectDirectory, definition.directory);
+  const directory = resolveArtifactDirectory(projectDirectory, config, definition.prefix);
   const catalog = buildArtifactCatalog(projectDirectory, config);
   const prefix = definition.prefix;
   const existingIds = existsSync(directory)

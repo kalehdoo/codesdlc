@@ -7,6 +7,11 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 ### Added
 
 - `codesdlc bump-version <ID> --reason` starts a new version of a specification, plan, or test plan after a material change, records a version history row, and keeps earlier approvals as history.
+- A core API as the package's main export (`import { loadProjectCatalog, validateProject } from "codesdlc"`), with TypeScript types. It exposes the services the CLI uses: loading a project, catalog queries, creation, status, versions, validation, and initialization. Recording an approval decision stays CLI-only.
+
+### Changed
+
+- The CLI commands now call shared core services; artifact folders are resolved in one place, so the catalog, validation, and creation always agree.
 
 ## [0.1.0] - Unreleased
 

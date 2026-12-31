@@ -5,11 +5,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse } from "yaml";
-import { createArtifact } from "../dist/artifacts/create.js";
-import { setArtifactStatus } from "../dist/artifacts/status.js";
-import { createChangeRequest } from "../dist/change-requests/create.js";
+import { createArtifact } from "../dist/core/artifacts/create.js";
+import { setArtifactStatus } from "../dist/core/artifacts/status.js";
+import { createChangeRequest } from "../dist/core/change-requests/create.js";
 import { readProjectConfig } from "../dist/core/config.js";
-import { validateArtifacts } from "../dist/validation/artifacts.js";
+import { validateArtifacts } from "../dist/core/validation/artifacts.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 

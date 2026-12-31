@@ -10,21 +10,21 @@ import {
 
 import { join, resolve } from "node:path";
 import { parse, stringify } from "yaml";
-import { getFrameworkRoot } from "../utils/paths.js";
+import { getFrameworkRoot } from "../paths.js";
 import {
   DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY,
   findProjectConfigPath,
   resolveArtifactTemplateDirectory
-} from "../core/config.js";
+} from "../config.js";
 import {
   artifactSequence,
   assertArtifactId
-} from "../core/artifact-ids.js";
-import { reserveNextArtifactId } from "../core/id-ledger.js";
+} from "../artifact-ids.js";
+import { reserveNextArtifactId } from "../id-ledger.js";
 import {
   resolveArtifactDirectoryPath,
   resolveSelectedProjectPath
-} from "../core/config.js";
+} from "../config.js";
 import {
   createRootRegistry,
   createYearRegistry,
@@ -35,7 +35,7 @@ import {
   type YearRegistry,
   writeRegistryFile,
   writeRegistryTextFile
-} from "../core/registry.js";
+} from "../registry.js";
 
 export interface ChangeRequestInput {
   title: string;

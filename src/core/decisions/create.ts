@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
-import { artifactSequence } from "../core/artifact-ids.js";
-import { reserveNextArtifactId } from "../core/id-ledger.js";
-import { findArtifactTemplate, findProjectConfigPath, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
-import { getFrameworkRoot } from "../utils/paths.js";
+import { artifactSequence } from "../artifact-ids.js";
+import { reserveNextArtifactId } from "../id-ledger.js";
+import { findArtifactTemplate, findProjectConfigPath, resolveSelectedProjectPath } from "../config.js";
+import { resolveArtifactDirectory } from "../artifact-locations.js";
+import { getFrameworkRoot } from "../paths.js";
 
 export type DecisionRecordType = "pdr" | "cdr";
 
@@ -68,19 +69,13 @@ export function createDecisionRecord(
   const key = type === "pdr" ? "project" : "change";
   const location = isRecord(locations[key]) ? locations[key] : {};
   const prefix = typeof location.prefix === "string" ? location.prefix : type === "pdr" ? "PDR" : "CDR";
-  const directory = type === "pdr"
-    ? resolveProjectRelativePath(projectDirectory, location.root ?? "docs/decisions")
-    : resolveArtifactDirectoryPath(projectDirectory, artifacts.root ?? "sdlc", location.root ?? artifacts.directories?.change_decisions ?? "decisions");
+  const directory = resolveArtifactDirectory(projectDirectory, config, type === "pdr" ? "PDR" : "CDR");
 
   if (type === "cdr" && !/^CR-\d{4,}$/.test(input.changeRequest ?? "")) {
     throw new Error("A CDR must reference a change request ID in CR-NNNN format.");
   }
   if (type === "cdr") {
-    const changeRequestDirectory = resolveArtifactDirectoryPath(
-      projectDirectory,
-      artifacts.root ?? "sdlc",
-      artifacts.directories?.change_requests ?? "registry/change-requests"
-    );
+    const changeRequestDirectory = resolveArtifactDirectory(projectDirectory, config, "CR");
     const changeRequestExists = listMarkdownFiles(changeRequestDirectory).some((file) => {
       const match = /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(readFileSync(file, "utf8"));
       return match?.[1] === input.changeRequest;

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { appendVersionHistoryRow, bumpArtifactVersion } from "../dist/artifacts/version.js";
+import { appendVersionHistoryRow, bumpArtifactVersion } from "../dist/core/artifacts/version.js";
 
 const testDirectory = fileURLToPath(new URL(".", import.meta.url));
 const sampleProject = resolve(testDirectory, "../examples/sample-project");

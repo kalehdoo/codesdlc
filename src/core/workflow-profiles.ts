@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { getFrameworkRoot } from "../utils/paths.js";
+import { getFrameworkRoot } from "./paths.js";
 
 /** Profiles from weakest to strictest. */
 export const WORKFLOW_PROFILES = ["trivial", "standard", "high_impact"] as const;

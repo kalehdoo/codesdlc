@@ -151,7 +151,7 @@ codesdlc/
 ├── LICENSE
 ├── CHANGELOG.md
 ├── docs/                  # Framework documentation
-├── src/                   # CLI and core services (TypeScript; agent adapters in src/installer)
+├── src/                   # CLI commands (src/commands) and shared core services (src/core)
 ├── templates/             # Project and SDLC artifact templates
 ├── skills/                # Canonical, agent-independent skills
 ├── policies/              # Workflow profile definitions

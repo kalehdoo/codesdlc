@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ArtifactCatalogItem } from "./catalog.js";
+import type { ArtifactReference } from "./relationships.js";
+import { validateWorkflowGates, type WorkflowArtifact, type WorkflowGateIssue } from "./workflow-gates.js";
+
+export interface ArtifactFilter {
+  /** Artifact type (for example `specification`) or ID prefix (for example `SPEC`), case-insensitive. */
+  type?: string;
+  /** Exact status. */
+  status?: string;
+}
+
+function matchesType(item: ArtifactCatalogItem, type: string | undefined): boolean {
+  if (!type) return true;
+  const normalized = type.toLocaleLowerCase();
+  return item.prefix.toLocaleLowerCase() === normalized || item.type.toLocaleLowerCase() === normalized;
+}
+
+/** Catalog items matching a type and status filter. */
+export function filterArtifacts(catalog: ArtifactCatalogItem[], filter: ArtifactFilter = {}): ArtifactCatalogItem[] {
+  return catalog.filter((item) => matchesType(item, filter.type) && (!filter.status || item.status === filter.status));
+}
+
+/**
+ * The one catalog item with this ID. Throws when it is missing or when the ID
+ * is used by more than one file. `label` names the artifact in messages.
+ */
+export function findArtifact(catalog: ArtifactCatalogItem[], id: string, label = "Artifact"): ArtifactCatalogItem {
+  const matches = catalog.filter((item) => item.id === id);
+  if (matches.length === 0) throw new Error(`${label} ${id} was not found in the configured artifact directories.`);
+  if (matches.length > 1) throw new Error(`${label} ID ${id} is used by more than one file: ${matches.map((item) => item.path).join(", ")}.`);
+  return matches[0];
+}
+
+export interface ArtifactRelationships {
+  /** References this artifact makes, one per field and target, with the target when it exists. */
+  outgoing: { reference: ArtifactReference; target?: ArtifactCatalogItem }[];
+  /** Artifacts that reference this one. */
+  incoming: ArtifactCatalogItem[];
+}
+
+/** Artifacts an artifact references, and artifacts that reference it. */
+export function getArtifactRelationships(catalog: ArtifactCatalogItem[], artifact: ArtifactCatalogItem): ArtifactRelationships {
+  const byId = new Map(catalog.map((item) => [item.id, item]));
+  const unique = new Map(
+    artifact.references
+      .filter((reference) => reference.id !== artifact.id)
+      .map((reference) => [`${reference.id}:${reference.field}`, reference])
+  );
+  return {
+    outgoing: [...unique.values()].map((reference) => ({ reference, target: byId.get(reference.id) })),
+    incoming: catalog.filter((item) => item.id !== artifact.id && item.references.some((reference) => reference.id === artifact.id))
+  };
+}
+
+/** Artifacts whose metadata or file contents contain the query, case-insensitive. */
+export function searchArtifacts(projectDirectory: string, catalog: ArtifactCatalogItem[], query: string, filter: ArtifactFilter = {}): ArtifactCatalogItem[] {
+  const needle = query.toLocaleLowerCase();
+  return filterArtifacts(catalog, filter).filter((item) => {
+    const searchable = [item.id, item.type, item.title, item.status, item.path, ...item.references.map((reference) => reference.id)].join("\n");
+    if (searchable.toLocaleLowerCase().includes(needle)) return true;
+    return readFileSync(join(projectDirectory, item.path), "utf8").toLocaleLowerCase().includes(needle);
+  });
+}
+
+/** Catalog items in the shape the workflow gates evaluate. */
+export function toWorkflowArtifacts(catalog: ArtifactCatalogItem[]): WorkflowArtifact[] {
+  return catalog.map((item) => ({
+    id: item.id,
+    prefix: item.prefix,
+    status: item.status,
+    version: item.version,
+    file: item.path,
+    artifactId: item.artifactId,
+    artifactVersion: item.artifactVersion,
+    approvalStage: item.approvalStage,
+    workflowProfile: item.workflowProfile,
+    resolution: item.resolution,
+    references: item.references
+  }));
+}
+
+export interface StatusSummary {
+  /** Number of artifacts matching the filter. */
+  total: number;
+  /** Count per status, sorted by status name. */
+  counts: { status: string; count: number }[];
+  /** Workflow gate issues across the whole project, whatever the filter. */
+  gateIssues: WorkflowGateIssue[];
+}
+
+/** Status counts for the filtered artifacts, and the project's blocking workflow gate issues. */
+export function summarizeStatus(catalog: ArtifactCatalogItem[], projectConfig: unknown, filter: ArtifactFilter = {}): StatusSummary {
+  const items = filterArtifacts(catalog, { type: filter.type });
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
+  return {
+    total: items.length,
+    counts: [...counts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([status, count]) => ({ status, count })),
+    gateIssues: validateWorkflowGates(toWorkflowArtifacts(catalog), projectConfig)
+  };
+}
