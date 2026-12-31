@@ -979,7 +979,7 @@ The immediate development sequence should be:
 7. Improve catalog generation and navigation.
 8. Complete artifact validation and test coverage.
 9. Complete Codex and Claude Code integration.
-10. Validate the complete workflow in the Nodeberries brownfield project.
+10. Validate the complete workflow end to end on the reference sample project (`examples/sample-project/`), which also serves as the codesdlc demo.
 11. Begin the read-only local web application.
 
 # 19. Long-Term Direction

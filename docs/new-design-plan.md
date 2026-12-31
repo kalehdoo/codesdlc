@@ -207,10 +207,15 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 ---
 
-## Phase 5 — Brownfield end-to-end validation and release
+## Phase 5 — End-to-end pilot on the sample project and release
 
-- [ ] Run the complete workflow in the Nodeberries brownfield project, including initialization, related artifacts, validation, approvals, and reporting.
-- [ ] Fix pilot gaps, prioritize safe preservation and traceability, and record remaining limitations.
+The pilot uses the existing reference project, `examples/sample-project/`, in place of a separate brownfield project (design §18 item 10 named the Nodeberries project). The same project then serves as the codesdlc demo. The committed project remains the regression fixture, and its contents are asserted by the tests, so demo runs work on a copy and never change it.
+
+- [ ] Add a repeatable demo that copies `examples/sample-project/` to a scratch directory and runs the complete workflow there with the CLI. `CR-0001` already shows a finished change; the demo takes a second change request from intake to closure: create the CR, its SPEC, PLAN, TASK, TEST-PLAN, REVIEW, approvals, and REPORT, and run `validate` and `status` at each stage.
+- [ ] Include re-initialization: run `codesdlc init` on the copy and show that the existing config, artifacts, and edited files are preserved.
+- [ ] Show governance working: a missing approval blocking the gate, readiness blocking task work, and a weaker per-change `workflow_profile` rejected until a human approves it.
+- [ ] Run the demo in the automated test suite so it cannot silently break, and document how to run it in `examples/sample-project/README.md`.
+- [ ] Fix pilot gaps, prioritize safe preservation and traceability, and record remaining limitations. Recording approvals still means editing APPROVAL files by hand; the Phase 4 approval command would make the demo smoother.
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
   - [ ] Add `CHANGELOG.md` and either create `adapters/` or remove it from `package.json` `files`; both are listed but neither exists.
 - [ ] Publish only after the Phase 1 exit criteria are met.
