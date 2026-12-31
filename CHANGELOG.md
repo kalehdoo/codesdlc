@@ -6,7 +6,7 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ### Added
 
-- `codesdlc serve` starts a read-only JSON API for the project on `127.0.0.1:4317`: status, validation, configuration, and artifact search and details. It follows file changes and refuses requests from other websites. The web UI will be built on it.
+- `codesdlc serve` starts a read-only web application for the project on `127.0.0.1:4317`, with a dashboard, change requests, artifacts with search and links, decisions, validation, and configuration. It follows file changes and refuses requests from other websites.
 - Core API: `ProjectStore`, an in-memory project view that follows file changes, and `summarizeWork`.
 
 ## [0.2.0] - 2026-12-30

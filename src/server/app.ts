@@ -9,6 +9,7 @@ import {
   summarizeStatus,
   summarizeWork
 } from "../core/index.js";
+import { loadWebFiles } from "./web-files.js";
 
 /** The server only ever listens on the loopback interface; this is not configurable. */
 export const SERVER_HOST = "127.0.0.1";
@@ -48,8 +49,8 @@ const artifactQuery = {
 };
 
 /**
- * The read-only HTTP API for one project. It has no write routes, and answers
- * from the same core services as the CLI.
+ * The web application and its read-only HTTP API for one project. There are no
+ * write routes, and the API answers from the same core services as the CLI.
  */
 export function createServer(projectDirectory: string): FastifyInstance {
   const store = new ProjectStore(projectDirectory);
@@ -142,6 +143,10 @@ export function createServer(projectDirectory: string): FastifyInstance {
       content: readArtifactFile(projectDirectory, artifact)
     });
   });
+
+  for (const [path, { contentType, body }] of loadWebFiles()) {
+    app.get(path, (_request, reply) => reply.type(contentType).send(body));
+  }
 
   return app;
 }

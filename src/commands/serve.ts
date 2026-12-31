@@ -12,7 +12,7 @@ function parsePort(value: string): number {
 export function registerServeCommand(program: Command): void {
   program
     .command("serve")
-    .description("Serve a read-only JSON API for the project on this computer")
+    .description("Browse the project in a read-only web application on this computer")
     .option("-d, --directory <path>", "Project directory", process.cwd())
     .option("-p, --port <port>", "Port to listen on; 0 picks a free one", parsePort, DEFAULT_SERVER_PORT)
     .action(async (options: { directory: string; port: number }) => {
@@ -24,7 +24,7 @@ export function registerServeCommand(program: Command): void {
         const app = createServer(directory);
         const address = await app.listen({ host: SERVER_HOST, port: options.port });
         console.log(`\nServing ${directory} (read-only)`);
-        console.log(`API: ${address}/api/project`);
+        console.log(`Open ${address}`);
         console.log("Press Ctrl+C to stop.");
         for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => void app.close());
       } catch (error) {

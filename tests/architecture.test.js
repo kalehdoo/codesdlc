@@ -11,7 +11,7 @@ function typeScriptFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return typeScriptFiles(path);
-    return entry.name.endsWith(".ts") ? [path] : [];
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
   });
 }
 
@@ -31,8 +31,18 @@ test("CLI commands leave file and YAML handling to core services", () => {
   }
 });
 
+test("the web application shares only types with the rest of the code", () => {
+  for (const file of typeScriptFiles(join(repositoryRoot, "web/src"))) {
+    for (const [statement, specifier] of readFileSync(file, "utf8").matchAll(/^import[\s\S]*?from\s+"([^"]+)";/gm)) {
+      if (specifier.includes("/src/")) assert.match(statement, /^import type /, `${relative(repositoryRoot, file)} imports ${specifier}`);
+    }
+  }
+});
+
 test("the server reaches project files only through the core API", () => {
   for (const file of typeScriptFiles(join(source, "server"))) {
+    // Reads only the web application bundled in the package.
+    if (file.endsWith("web-files.ts")) continue;
     for (const specifier of importsOf(file)) {
       assert.ok(["../core/index.js", "fastify", "node:path"].includes(specifier) || specifier.startsWith("./"), `${relative(repositoryRoot, file)} imports ${specifier}`);
     }

@@ -44,6 +44,7 @@ test("the npm package contains what the CLI needs at runtime and nothing it shou
   for (const required of [
     "dist/cli.js",
     "dist/core/index.js",
+    "dist/web/index.html",
     "dist/core/index.d.ts",
     "policies/workflow-profiles.yml",
     "schemas/codesdlc.schema.json",
@@ -60,6 +61,6 @@ test("the npm package contains what the CLI needs at runtime and nothing it shou
     assert.ok(files.has(required), `package includes ${required}`);
   }
   for (const file of files) {
-    assert.doesNotMatch(file, /^(src|tests|docs|sdlc|node_modules)\/|\.map$|\.DS_Store$/, `package excludes ${file}`);
+    assert.doesNotMatch(file, /^(src|web|tests|docs|sdlc|node_modules)\/|\.map$|\.DS_Store$/, `package excludes ${file}`);
   }
 });
