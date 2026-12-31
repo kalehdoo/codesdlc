@@ -41,6 +41,8 @@ export function registerStatusCommand(program: Command): void {
           artifactId: item.artifactId,
           artifactVersion: item.artifactVersion,
           approvalStage: item.approvalStage,
+          workflowProfile: item.workflowProfile,
+          resolution: item.resolution,
           references: item.references
         })), projectConfig);
 

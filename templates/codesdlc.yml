@@ -10,34 +10,14 @@ framework:
 
 workflow:
   profile: standard
-  discovery:
-    require_alignment: true
-    review_project_context: true
-  specification:
-    required: true
-    require_agent_review: true
-    require_human_approval: true
-  implementation_plan:
-    required: true
-    require_agent_review: true
-    require_human_approval: true
-  task_generation:
-    required: true
-  test_plan:
-    required: true
-    require_agent_review: true
-    require_human_approval: true
-  implementation:
-    require_approved_readiness: true
-    require_ticket_tracking: true
-    require_tests: true
-  code_review:
-    required: true
-    prefer_independent_reviewer: true
-  human_validation:
-    required: true
-  implementation_report:
-    required: true
+  # Stage requirements come from the selected profile (trivial | standard |
+  # high_impact), defined in the codesdlc package's policies/workflow-profiles.yml.
+  # A change request may use another profile through its workflow_profile field;
+  # a weaker one needs an approved workflow_profile approval for that CR.
+  # Stage settings added here make that stage stricter for every change. They
+  # cannot relax a profile requirement. For example:
+  #   code_review:
+  #     prefer_independent_reviewer: true
 
 agents:
   primary: ""

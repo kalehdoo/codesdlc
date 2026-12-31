@@ -18,6 +18,7 @@ related_artifacts:
     - APPROVAL-0001
     - APPROVAL-0002
     - APPROVAL-0003
+    - APPROVAL-0004
 ---
 
 # REPORT-0001: Customer CSV export
@@ -32,7 +33,7 @@ Added the customer CSV export described by SPEC-0001 and implemented under PLAN-
 - Customer-list integration tests: passed.
 - Authorization regression tests: passed.
 - Independent review: REVIEW-0001 completed with no blocking findings.
-- Human validation: approved by the product owner against the acceptance criteria.
+- Human validation: approved by the product owner against the acceptance criteria (APPROVAL-0004).
 
 ## Deviations and deferred work
 

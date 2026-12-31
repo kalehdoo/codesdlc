@@ -238,6 +238,18 @@ comments: "Scope and acceptance criteria approved."
 
 An approval applies to the exact artifact version recorded. If that version changes materially, the project must determine whether renewed approval is required. The agent must not infer approval from a status label, conversation silence, or an informal comment that does not clearly authorize the decision.
 
+Validation recognizes these approval stages (`approval_stage` in the approval template):
+
+| Stage | Approved artifact | Meaning |
+|---|---|---|
+| `specification` | SPEC | The specification is the implementation baseline. |
+| `implementation_plan` | PLAN | The plan is approved for implementation. |
+| `test_plan` | TEST-PLAN | The test plan is approved for implementation readiness. |
+| `workflow_profile` | CR | A human accepts a weaker `workflow_profile` for this change request. |
+| `human_validation` | CR | A human validated the delivered change against its acceptance criteria. |
+
+Which stages are required depends on the change's workflow profile; see [`workflow-policies.md`](workflow-policies.md).
+
 ## 10. Relationships and traceability
 
 Use explicit references between related artifacts.
@@ -288,6 +300,13 @@ The requestor's original request, preserved in their words.
 ```
 
 Keep the metadata and request body concise. `related_artifacts` may be added as an optional list of artifact IDs when links already exist; it is not required to create a CR. Do not require priority, background, impact, scope, constraints, or open questions at intake. Agents can identify and record those during discovery without editing the original request.
+
+Two optional metadata fields are added later in the lifecycle, never at intake:
+
+| Field | Values | Purpose |
+|---|---|---|
+| `workflow_profile` | `trivial`, `standard`, `high_impact` | Use a profile other than the project default for this change. A weaker profile applies only with an approved `workflow_profile` approval of this CR version. |
+| `resolution` | `completed`, `rejected`, `deferred`, `cancelled` | Why a `closed` CR was closed. Completion checks skip CRs closed as `rejected`, `deferred`, or `cancelled`. A closed CR without a resolution is treated as `completed`. |
 
 Suggested request types include:
 

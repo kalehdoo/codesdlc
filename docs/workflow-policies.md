@@ -24,6 +24,11 @@ An agent must not downgrade a workflow profile merely to avoid reviews, document
 
 If new information reveals higher risk, the agent must recommend reassessment.
 
+The project default is `workflow.profile` in `codesdlc.yml`. To use a different profile for one change, set `workflow_profile` in the change request's metadata:
+
+- A stricter profile takes effect immediately.
+- A weaker profile takes effect only when an approved APPROVAL record with `approval_stage: workflow_profile` targets that exact CR version. Until then, validation reports an error and the project default applies.
+
 ## 3. Trivial profile
 
 The trivial profile is intended for narrowly scoped, low-risk changes.
@@ -119,7 +124,15 @@ A project may not use configuration to silently override a mandatory control.
 
 Changes to workflow requirements must be documented and authorized.
 
-When configured, artifact validation enforces human approvals for approved specifications, implementation plans, and test plans. Approval evidence must target the exact artifact ID and version and use the matching approval stage. If `workflow.implementation.require_approved_readiness` is enabled, active or completed tasks must reference approved specifications and plans, and an approved test plan must exist before task work proceeds.
+Each requirement applies when either the change's profile or the project's `workflow` stage settings enable it. Stage settings can therefore make a profile stricter, but setting a requirement to `false` cannot relax it.
+
+Artifact validation and `codesdlc status` apply these requirements to each change separately. An artifact belongs to the change request it links to through `change_request`, its specification or plan, or its approval target; an artifact linked to no change request is checked against the project default profile. Where required:
+
+- Approved specifications, implementation plans, and test plans need human approval evidence that targets the exact artifact ID and version and uses the matching approval stage.
+- With implementation readiness required, active or completed tasks must reference an approved specification and plan, and an approved test plan must exist for the task's specification.
+- A closed change request must have the artifacts its profile requires: an approved specification, plan, and test plan; at least one completed task and no unfinished ones; a completed review; a `human_validation` approval of the CR; and a final implementation report. These checks are skipped when the CR's `resolution` is `rejected`, `deferred`, or `cancelled`.
+
+The `additional_controls` of the high-impact profile (security review, impact analysis, rollback plan, release authorization) are not yet checked by validation.
 
 ## 8. Reassessment
 
@@ -141,6 +154,6 @@ The authoritative default profile definitions are maintained in:
 
     policies/workflow-profiles.yml
 
-The CLI and validation engine must interpret these policies consistently.
+The CLI and validation engine must interpret these policies consistently. Validation always reads the copy shipped with the installed codesdlc package, so a project cannot weaken a profile by editing a local copy; projects tailor behavior only through stricter stage settings.
 
 Do not duplicate profile definitions in CLI command implementations.

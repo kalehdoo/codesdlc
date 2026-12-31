@@ -239,6 +239,8 @@ A lightweight path may reduce the number of artifacts or reviews, but it does no
 
 If the change grows beyond the selected profile, pause and recommend moving to the appropriate workflow.
 
+A change uses the project's default profile unless its change request sets `workflow_profile`. You may recommend a profile, but a human decides. Never set a weaker profile than the project default without a recorded human approval (`approval_stage: workflow_profile`) for that change request version.
+
 ## Rule maintenance
 
 These rules are human-governed. Agents may propose improvements, identify ambiguity, and prepare revised text. They must not silently alter the approved rules.

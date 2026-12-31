@@ -8,7 +8,7 @@ This deliberately small brownfield example shows a complete change from intake t
 - `sdlc/registry/change-requests/` — the minimal, human-owned CR and its year indexes.
 - `sdlc/decisions/` and `docs/decisions/` — change and project decision records.
 - `sdlc/specifications/`, `plans/`, `tasks/`, and `test-plans/` — the approved implementation baseline and work breakdown.
-- `sdlc/reviews/`, `approvals/`, and `reports/` — review, human approval evidence, and delivery report.
+- `sdlc/reviews/`, `approvals/`, and `reports/` — review, human approval evidence (including the human validation of the closed CR), and delivery report.
 
 From the repository root, validate the fixture with:
 

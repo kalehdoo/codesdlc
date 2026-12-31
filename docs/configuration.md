@@ -30,7 +30,7 @@ The configuration is stored in:
 
 ## 3. Workflow profiles
 
-codesdlc supports three workflow profiles.
+codesdlc supports three workflow profiles. `workflow.profile` sets the project default; the stage requirements of each profile are defined in the codesdlc package's `policies/workflow-profiles.yml`. Stage settings under `workflow` make a stage stricter for every change but cannot relax a profile requirement. A change request can use another profile through its `workflow_profile` field; see [`workflow-policies.md`](workflow-policies.md).
 
 ### Trivial
 

@@ -17,6 +17,8 @@ export interface ArtifactCatalogItem {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  workflowProfile?: unknown;
+  resolution?: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -50,6 +52,8 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
       artifactId: typeof metadata.artifact_id === "string" ? metadata.artifact_id : undefined,
       artifactVersion: typeof metadata.artifact_version === "number" ? metadata.artifact_version : undefined,
       approvalStage: typeof metadata.approval_stage === "string" ? metadata.approval_stage : undefined,
+      workflowProfile: metadata.workflow_profile,
+      resolution: metadata.resolution,
       references: [
         ...extractArtifactReferences(metadata),
         ...[...content.slice(match[0].length).matchAll(new RegExp(ARTIFACT_REFERENCE_PATTERN.source, "g"))]
