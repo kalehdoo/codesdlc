@@ -11,11 +11,11 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** Complete (exit criteria met; owner decision 2026-12-30). Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger. The remaining unchecked Phase 1 items are post-release improvements and do not block publishing. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
-- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite; release tasks remain.
+- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
 - **Phases 6–7:** Not started.
 - **Test suite:** 113/113 passing on macOS as of 2026-12-30 (`npm test`).
 
@@ -140,7 +140,14 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] Closed CRs are checked for missing required artifacts and unfinished tasks, according to their workflow profile.
 - [ ] Add comprehensive automated coverage for valid and invalid configurations, artifacts, and relationships.
 
-**Exit criteria:** A brownfield project can initialize; users can create CRs and related artifacts; configuration supports alternate layouts; and artifact relationships validate through agent-independent core services.
+**Exit criteria — met (2026-12-30, owner decision):** A brownfield project can initialize; users can create CRs and related artifacts; configuration supports alternate layouts; and artifact relationships validate through agent-independent core services.
+
+- Brownfield initialization: `init --template brownfield` is covered by tests that preserve existing files and directories, and was verified from the packed tarball.
+- Creating CRs and related artifacts: `create-change-request`, `create-decision-record`, and `create-artifact` cover every artifact type, with IDs from the shared ledger; the demo exercises all of them.
+- Alternate layouts: configured artifact directories and template folder are honored by every command and tested with non-default paths.
+- Relationship validation: `validate` checks references, required links, registry indexes, approvals, and workflow gates without depending on any agent. The code lives partly outside `src/core`; relocating it is tracked below and planned before Phase 6.
+
+**Post-release follow-up.** The unchecked items above do not block publishing. Open-ended items ("validate all artifact metadata…", "detect missing files…", "comprehensive automated coverage") are ongoing quality work rather than release gates. The concrete follow-ups are: high-impact additional controls; evidence for agent review, ticket tracking, and `require_tests`; test-case ID validation; CLI enforcement of the Git policy and default-branch detection for `base_branch`; moving business logic into core; the `new-design.md` structural fixes; the decision on old executable/package aliases; and the GitHub repository rename.
 
 ---
 
@@ -235,7 +242,7 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
   - [x] Fix `init` installing a hardcoded list of 10 skills; it now installs every canonical skill, so the four skills added later reach projects. A test checks every agent's skill folder.
   - [x] Add installation instructions to the README, refresh its status and repository structure, and add a maintainer release checklist (`docs/development/releasing.md`).
   - [ ] Update the repository URLs in `package.json` after the GitHub repository rename.
-- [ ] Publish only after the Phase 1 exit criteria are met.
+- [ ] Publish only after the Phase 1 exit criteria are met. (Met 2026-12-30; publishing is an owner action following `docs/development/releasing.md`.)
 
 ---
 
