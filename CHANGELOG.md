@@ -4,6 +4,11 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `codesdlc serve` starts a read-only JSON API for the project on `127.0.0.1:4317`: status, validation, configuration, and artifact search and details. It follows file changes and refuses requests from other websites. The web UI will be built on it.
+- Core API: `ProjectStore`, an in-memory project view that follows file changes, and `summarizeWork`.
+
 ## [0.2.0] - 2026-12-30
 
 First release under the codesdlc name throughout. The CLI, configuration, and documentation in 0.1.0 still used the earlier name, NodeWeave.

@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
 import type { ArtifactReference } from "./relationships.js";
 import { validateWorkflowGates, type WorkflowArtifact, type WorkflowGateIssue } from "./workflow-gates.js";
@@ -60,7 +59,7 @@ export function searchArtifacts(projectDirectory: string, catalog: ArtifactCatal
   return filterArtifacts(catalog, filter).filter((item) => {
     const searchable = [item.id, item.type, item.title, item.status, item.path, ...item.references.map((reference) => reference.id)].join("\n");
     if (searchable.toLocaleLowerCase().includes(needle)) return true;
-    return readFileSync(join(projectDirectory, item.path), "utf8").toLocaleLowerCase().includes(needle);
+    return readArtifactFile(projectDirectory, item).toLocaleLowerCase().includes(needle);
   });
 }
 
@@ -79,6 +78,29 @@ export function toWorkflowArtifacts(catalog: ArtifactCatalogItem[]): WorkflowArt
     resolution: item.resolution,
     references: item.references
   }));
+}
+
+export interface WorkSummary {
+  /** Change requests not started yet. */
+  open: ArtifactCatalogItem[];
+  /** Change requests and tasks in progress, including tasks in review. */
+  active: ArtifactCatalogItem[];
+  /** Tasks marked blocked. Work held up by a workflow gate is in `StatusSummary.gateIssues`. */
+  blocked: ArtifactCatalogItem[];
+  /** Approval requests waiting for a human decision. */
+  pendingApprovals: ArtifactCatalogItem[];
+}
+
+/** The work that needs attention, grouped for a project overview. */
+export function summarizeWork(catalog: ArtifactCatalogItem[]): WorkSummary {
+  const select = (prefix: string, ...statuses: string[]) =>
+    catalog.filter((item) => item.prefix === prefix && statuses.includes(item.status));
+  return {
+    open: select("CR", "open"),
+    active: [...select("CR", "in_progress"), ...select("TASK", "in_progress", "in_review")],
+    blocked: select("TASK", "blocked"),
+    pendingApprovals: select("APPROVAL", "pending")
+  };
 }
 
 export interface StatusSummary {

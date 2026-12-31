@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { createServer } from "../dist/server/app.js";
+
+const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
+const cliPath = join(repositoryRoot, "dist/cli.js");
+const specPath = "sdlc/specifications/SPEC-0001.md";
+
+async function withServer(run) {
+  const root = mkdtempSync(join(tmpdir(), "codesdlc-server-"));
+  const project = join(root, "project");
+  cpSync(join(repositoryRoot, "examples/sample-project"), project, { recursive: true });
+  const app = createServer(project);
+  try {
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const { port, address } = app.server.address();
+    const send = (path, { method = "GET", headers = {} } = {}) => new Promise((done, fail) => {
+      const outgoing = request({ host: "127.0.0.1", port, path, method, headers }, (response) => {
+        let text = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => { text += chunk; });
+        response.on("end", () => done({ status: response.statusCode, headers: response.headers, body: text ? JSON.parse(text) : undefined }));
+      });
+      outgoing.on("error", fail);
+      outgoing.end();
+    });
+    await run({ root, project, port, address, send });
+  } finally {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("the API describes the project, its status, validation, and configuration", () => withServer(async ({ address, send }) => {
+  assert.equal(address, "127.0.0.1");
+  const project = await send("/api/project");
+  assert.equal(project.status, 200);
+  assert.equal(project.body.valid, true);
+  assert.equal(project.body.configPath, "sdlc/config/codesdlc.yml");
+
+  const status = (await send("/api/status")).body;
+  assert.deepEqual(status.gateIssues, []);
+  assert.deepEqual(Object.keys(status.work), ["open", "active", "blocked", "pendingApprovals"]);
+  assert.deepEqual((await send("/api/validation")).body.artifactIssues, []);
+  assert.equal((await send("/api/config")).body.config.version, 1);
+}));
+
+test("artifacts can be filtered, searched, and read with their relationships", () => withServer(async ({ project, send }) => {
+  const specs = (await send("/api/artifacts?type=SPEC")).body.artifacts;
+  assert.deepEqual(specs.map((item) => item.id), ["SPEC-0001"]);
+  assert.deepEqual((await send("/api/artifacts?type=SPEC&q=csv")).body.artifacts.map((item) => item.id), ["SPEC-0001"]);
+  assert.deepEqual((await send("/api/artifacts?q=no-such-text")).body.artifacts, []);
+  assert.equal((await send("/api/artifacts?q=a&q=b")).status, 400);
+
+  const detail = (await send("/api/artifacts/SPEC-0001")).body;
+  assert.equal(detail.content, readFileSync(join(project, specPath), "utf8"));
+  assert.ok(detail.outgoing.some(({ target }) => target?.id === "CR-0001"));
+  assert.ok(detail.incoming.some((item) => item.id === "PLAN-0001"));
+
+  assert.equal((await send("/api/artifacts/SPEC-9999")).status, 404);
+  assert.equal((await send("/api/artifacts/..%2F..%2Fpackage.json")).status, 404);
+  assert.equal((await send("/nowhere")).status, 404);
+}));
+
+test("changes made outside the server appear in the next response", () => withServer(async ({ project, send }) => {
+  const revision = async () => (await send("/api/project")).body.revision;
+  assert.equal(await revision(), 1);
+  assert.equal(await revision(), 1, "an unchanged project is not rescanned");
+
+  const file = join(project, specPath);
+  const original = readFileSync(file, "utf8");
+  writeFileSync(file, original.replace(/^title: .*$/m, "title: Changed elsewhere"));
+  assert.equal(await revision(), 2);
+  assert.equal((await send("/api/artifacts/SPEC-0001")).body.artifact.title, "Changed elsewhere");
+
+  writeFileSync(join(project, "sdlc/specifications/SPEC-0002.md"), original);
+  const duplicate = await send("/api/artifacts/SPEC-0001");
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.paths.length, 2);
+  rmSync(join(project, "sdlc/specifications/SPEC-0002.md"));
+
+  rmSync(file);
+  assert.equal((await send("/api/artifacts/SPEC-0001")).status, 404);
+  assert.equal((await send("/api/project")).body.valid, false);
+}));
+
+test("changing or breaking the configuration is picked up and explained", () => withServer(async ({ project, send }) => {
+  await send("/api/project");
+  const config = join(project, "sdlc/config/codesdlc.yml");
+  const original = readFileSync(config, "utf8");
+
+  renameSync(join(project, "sdlc/tasks"), join(project, "sdlc/work"));
+  writeFileSync(config, original.replace("tasks: tasks", "tasks: work"));
+  assert.equal((await send("/api/artifacts/TASK-0001")).body.artifact.path, "sdlc/work/TASK-0001.md");
+
+  writeFileSync(config, original.replace("version: 1", "version: 99"));
+  const broken = (await send("/api/config")).body;
+  assert.ok(broken.issues.some((issue) => issue.path === "/version"));
+  assert.equal(broken.config, undefined);
+  assert.equal((await send("/api/project")).body.valid, false);
+}));
+
+test("requests from other sites are refused, including reads through DNS rebinding", () => withServer(async ({ port, send }) => {
+  assert.equal((await send("/api/project", { headers: { host: `localhost:${port}` } })).status, 200);
+  assert.equal((await send("/api/project", { headers: { origin: `http://127.0.0.1:${port}` } })).status, 200);
+
+  for (const headers of [
+    { host: `attacker.example:${port}` },
+    { host: "127.0.0.1:1" },
+    { origin: "https://attacker.example" },
+    { origin: `http://127.0.0.1:${port}.attacker.example` },
+    { origin: "null" }
+  ]) {
+    const response = await send("/api/project", { headers });
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.equal(response.body.directory, undefined);
+    assert.equal((await send("/nowhere", { headers })).status, 403);
+  }
+
+  const allowed = await send("/api/project");
+  assert.equal(allowed.headers["access-control-allow-origin"], undefined);
+  assert.equal(allowed.headers["x-content-type-options"], "nosniff");
+  assert.match(allowed.headers["content-security-policy"], /default-src 'self'/);
+}));
+
+test("the server is read-only", () => withServer(async ({ send }) => {
+  for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+    for (const path of ["/api/project", "/api/artifacts/SPEC-0001", "/nowhere"]) {
+      assert.equal((await send(path, { method })).status, 405, `${method} ${path}`);
+    }
+  }
+}));
+
+test("files outside the project are never served through symlinks", () => withServer(async ({ root, project, send }) => {
+  await send("/api/project");
+  const outside = join(root, "outside");
+  mkdirSync(outside);
+  const secret = readFileSync(join(project, specPath), "utf8").replace(/^title: .*$/m, "title: Outside secret");
+  writeFileSync(join(outside, "SPEC-0001.md"), secret);
+
+  rmSync(join(project, specPath));
+  symlinkSync(join(outside, "SPEC-0001.md"), join(project, specPath));
+  assert.equal((await send("/api/artifacts/SPEC-0001")).status, 404, "a linked file is not an artifact");
+
+  rmSync(join(project, "sdlc/specifications"), { recursive: true });
+  symlinkSync(outside, join(project, "sdlc/specifications"));
+  for (const path of ["/api/artifacts/SPEC-0001", "/api/artifacts?q=secret", "/api/validation"]) {
+    assert.doesNotMatch(JSON.stringify((await send(path)).body), /Outside secret/, path);
+  }
+}));
+
+test("serve starts, reports a port conflict, and stops cleanly", { skip: process.platform === "win32" }, async () => {
+  const sample = join(repositoryRoot, "examples/sample-project");
+  const child = spawn(process.execPath, [cliPath, "serve", "--directory", sample, "--port", "0"]);
+  try {
+    const url = await new Promise((done, fail) => {
+      let output = "";
+      child.stdout.on("data", (chunk) => {
+        output += chunk;
+        const match = output.match(/API: (http:\S+)[\s\S]*Ctrl\+C/);
+        if (match) done(match[1]);
+      });
+      child.on("exit", () => fail(new Error(`serve exited early: ${output}`)));
+    });
+    assert.equal((await fetch(url)).status, 200);
+
+    const conflict = spawnSync(process.execPath, [cliPath, "serve", "--directory", sample, "--port", new URL(url).port], { encoding: "utf8" });
+    assert.equal(conflict.status, 1);
+    assert.match(conflict.stderr, /already in use/);
+
+    child.removeAllListeners("exit");
+    const exited = new Promise((done) => child.on("exit", (code, signal) => done({ code, signal })));
+    child.kill("SIGTERM");
+    assert.deepEqual(await exited, { code: 0, signal: null });
+  } finally {
+    child.kill("SIGKILL");
+  }
+});
+
+test("serve refuses an uninitialized project and an invalid port", () => {
+  const empty = mkdtempSync(join(tmpdir(), "codesdlc-serve-empty-"));
+  try {
+    const uninitialized = spawnSync(process.execPath, [cliPath, "serve", "--directory", empty, "--port", "0"], { encoding: "utf8" });
+    assert.equal(uninitialized.status, 1);
+    assert.match(uninitialized.stderr, /Initialize codesdlc before starting the server/);
+    for (const port of ["70000", "abc", "-1"]) {
+      assert.equal(spawnSync(process.execPath, [cliPath, "serve", `--port=${port}`], { encoding: "utf8" }).status, 1, port);
+    }
+  } finally {
+    rmSync(empty, { recursive: true, force: true });
+  }
+});

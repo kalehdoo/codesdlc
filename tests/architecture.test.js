@@ -24,8 +24,17 @@ test("CLI commands leave file and YAML handling to core services", () => {
     for (const specifier of importsOf(file)) {
       assert.ok(!["node:fs", "fs", "yaml", "ajv"].includes(specifier), `${relative(repositoryRoot, file)} imports ${specifier}; move that logic into src/core`);
       if (specifier.startsWith(".")) {
-        assert.ok(specifier.startsWith("../core/"), `${relative(repositoryRoot, file)} imports ${specifier}; commands depend only on core`);
+        const allowed = specifier.startsWith("../core/") || (file.endsWith("serve.ts") && specifier === "../server/app.js");
+        assert.ok(allowed, `${relative(repositoryRoot, file)} imports ${specifier}; commands depend only on core`);
       }
+    }
+  }
+});
+
+test("the server reaches project files only through the core API", () => {
+  for (const file of typeScriptFiles(join(source, "server"))) {
+    for (const specifier of importsOf(file)) {
+      assert.ok(["../core/index.js", "fastify", "node:path"].includes(specifier) || specifier.startsWith("./"), `${relative(repositoryRoot, file)} imports ${specifier}`);
     }
   }
 });
@@ -35,7 +44,7 @@ test("core services never prompt, print, exit, or depend on the CLI", () => {
     const name = relative(repositoryRoot, file);
     for (const specifier of importsOf(file)) {
       assert.ok(!["commander", "node:readline", "node:readline/promises", "node:child_process"].includes(specifier), `${name} imports ${specifier}`);
-      assert.ok(!specifier.includes("/commands/") && !specifier.endsWith("cli.js"), `${name} imports CLI code (${specifier})`);
+      assert.ok(!specifier.includes("/commands/") && !specifier.includes("/server/") && !specifier.endsWith("cli.js"), `${name} imports CLI code (${specifier})`);
     }
     const content = readFileSync(file, "utf8");
     assert.doesNotMatch(content, /\bconsole\.(log|error|warn)\(|process\.(stdout|stdin|exit|exitCode)\b/, `${name} prints or exits; return results instead`);

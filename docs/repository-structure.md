@@ -26,12 +26,14 @@ codesdlc/
 ├── src/
 │   ├── cli.ts                 # Registers the commands
 │   ├── commands/              # One file per command: options, prompts, output
+│   ├── server/                # Read-only local HTTP API (codesdlc serve)
 │   └── core/                  # Project services shared by every interface
 │       ├── index.ts           # Public API (import from "codesdlc")
 │       ├── project.ts         # Loading and validating a project's configuration
 │       ├── config.ts          # Configuration paths and safe path resolution
 │       ├── artifact-definitions.ts, artifact-locations.ts
 │       ├── catalog.ts, catalog-file.ts, queries.ts
+│       ├── project-store.ts   # In-memory view that follows file changes
 │       ├── id-ledger.ts, registry.ts, frontmatter.ts, relationships.ts
 │       ├── workflow-profiles.ts, workflow-gates.ts
 │       ├── artifacts/         # Create, read, set status, bump version
@@ -54,6 +56,7 @@ codesdlc/
 | `skills/` | Canonical, agent-independent skills |
 | `examples/` | The sample project and the end-to-end demo |
 | `src/commands/` | The CLI: parse options, prompt, and print; no file or YAML handling |
+| `src/server/` | The local HTTP API: routing and request checks; project data comes only from the core API |
 | `src/core/` | Project services: configuration, catalog, queries, creation, status, versions, approvals, validation, workflow gates, and initialization |
 | `tests/` | Automated tests for the CLI and framework |
 

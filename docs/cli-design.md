@@ -134,6 +134,21 @@ Searches artifact metadata and full Markdown content. Filter with `--type` and `
 
 Counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
 
+#### `codesdlc serve`
+
+Serves a read-only JSON API for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. The web UI will be built on this API; there are no pages yet.
+
+| Endpoint | Returns |
+|---|---|
+| `/api/project` | Project name, type, configuration path, and whether validation passes |
+| `/api/status` | Artifact counts by status, workflow gate issues, and open, active, blocked, and approval-pending work |
+| `/api/validation` | The issues `codesdlc validate` reports |
+| `/api/config` | The configuration and its issues |
+| `/api/artifacts?type=&status=&q=` | Artifacts, filtered and searched like `list` and `search` |
+| `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source |
+
+Every response reflects the files as they are at that moment, and its `revision` increases when they change. The server listens only on this computer, has no write operations, and refuses requests from other websites. It has no login, so other users and programs on the same computer can read the project through it while it runs.
+
 ### Validation
 
 #### `codesdlc validate`
@@ -186,7 +201,7 @@ Commands exit with `0` on success and `1` on any failure, including validation f
 
 These are designed but not implemented yet:
 
-- `codesdlc serve`: start the local read-only web UI on `127.0.0.1:4317` (plan Phase 6).
+- The web UI for `codesdlc serve`, which currently provides only the JSON API (plan Phase 6).
 - `codesdlc doctor`: check the installation and environment (configuration, directories, installed skills, agent entrypoints, templates) and report errors, warnings, and information separately.
 - `codesdlc update`: update installed framework files to a new version, preserving customizations and showing a summary before applying changes.
 - More specific exit codes (for example, separate codes for invalid arguments, configuration errors, validation failures, and conflicts) and machine-readable validation reports for CI.
