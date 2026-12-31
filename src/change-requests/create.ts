@@ -11,7 +11,11 @@ import {
 import { join, resolve } from "node:path";
 import { parse, stringify } from "yaml";
 import { getFrameworkRoot } from "../utils/paths.js";
-import { findProjectConfigPath } from "../core/config.js";
+import {
+  DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY,
+  findProjectConfigPath,
+  resolveArtifactTemplateDirectory
+} from "../core/config.js";
 import {
   artifactSequence,
   assertArtifactId
@@ -76,6 +80,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function getRegistryConfig(projectDirectory: string): {
   directory: string;
   prefix: string;
+  templateDirectory: string;
 } {
   const configPath = resolveSelectedProjectPath(
     projectDirectory,
@@ -85,7 +90,8 @@ function getRegistryConfig(projectDirectory: string): {
   if (!existsSync(configPath)) {
     return {
       directory: join(projectDirectory, "sdlc/registry/change-requests"),
-      prefix: "CR"
+      prefix: "CR",
+      templateDirectory: join(projectDirectory, DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY)
     };
   }
 
@@ -140,7 +146,8 @@ function getRegistryConfig(projectDirectory: string): {
 
   return {
     directory: configuredPath,
-    prefix
+    prefix,
+    templateDirectory: resolveArtifactTemplateDirectory(projectDirectory, config)
   };
 }
 
@@ -184,11 +191,8 @@ function hasTemplatePlaceholders(template: string): boolean {
   );
 }
 
-function loadTemplate(projectDirectory: string): string {
-  const projectTemplate = join(
-    projectDirectory,
-    "sdlc/templates/artifacts/change-request.md"
-  );
+function loadTemplate(templateDirectory: string): string {
+  const projectTemplate = join(templateDirectory, "change-request.md");
 
   if (existsSync(projectTemplate)) {
     const localTemplate = readFileSync(projectTemplate, "utf8");
@@ -575,9 +579,9 @@ export function createChangeRequest(
   }
 
   const projectRoot = resolve(projectDirectory);
-  const { directory: registryDirectory, prefix } =
+  const { directory: registryDirectory, prefix, templateDirectory } =
     getRegistryConfig(projectRoot);
-  const template = loadTemplate(projectRoot);
+  const template = loadTemplate(templateDirectory);
   const date = localDate(now);
   const year = now.getFullYear();
 

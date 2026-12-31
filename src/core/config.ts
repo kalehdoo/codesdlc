@@ -1,8 +1,10 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse } from "yaml";
 
 export const DEFAULT_CONFIG_PATH = "sdlc/config/codesdlc.yml";
+export const LEGACY_CONFIG_PATH = "sdlc/config/nodeweave.yml";
+export const DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY = "sdlc/templates/artifacts";
 
 export function resolveProjectConfigPath(
   projectDirectory: string,
@@ -16,9 +18,21 @@ export function findProjectConfigPath(projectDirectory: string): string {
   if (existsSync(canonical)) return canonical;
 
   // Keep existing installations usable; never move or rewrite their config.
-  const legacy = resolve(projectDirectory, "sdlc/config/nodeweave.yml");
+  const legacy = resolve(projectDirectory, LEGACY_CONFIG_PATH);
   if (existsSync(legacy)) return legacy;
   return canonical;
+}
+
+/**
+ * The deprecation warning to show when a project still relies on the legacy
+ * config, or undefined when the canonical config is in use (or none exists).
+ */
+export function legacyConfigWarning(projectDirectory: string): string | undefined {
+  if (existsSync(resolveProjectConfigPath(projectDirectory))) return undefined;
+  if (!existsSync(resolve(projectDirectory, LEGACY_CONFIG_PATH))) return undefined;
+  return `Warning: this project uses the legacy configuration file ${LEGACY_CONFIG_PATH}. ` +
+    `Support for it is deprecated and will be removed in a future breaking release, announced in advance. ` +
+    `Move its settings to ${DEFAULT_CONFIG_PATH}; see "Version compatibility and migration" in docs/configuration.md.`;
 }
 
 export function readProjectConfig(configPath: string): unknown {
@@ -131,6 +145,29 @@ export function resolveArtifactDirectoryPath(
   return toCallerPath(projectDirectory, projectRoot, candidate);
 }
 
+/**
+ * The project's artifact-template directory: `artifacts.templates` when set,
+ * otherwise the default. Project-root-relative and checked like other paths.
+ */
+export function resolveArtifactTemplateDirectory(projectDirectory: string, config: unknown): string {
+  const artifacts = isRecord(config) && isRecord(config.artifacts) ? config.artifacts : {};
+  return resolveProjectRelativePath(
+    projectDirectory,
+    artifacts.templates ?? DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY
+  );
+}
+
+/** A project's own copy of an artifact template when present, otherwise the bundled one. */
+export function findArtifactTemplate(
+  projectDirectory: string,
+  config: unknown,
+  templateName: string,
+  frameworkRoot: string
+): string {
+  const projectTemplate = join(resolveArtifactTemplateDirectory(projectDirectory, config), templateName);
+  return existsSync(projectTemplate) ? projectTemplate : join(frameworkRoot, "templates", templateName);
+}
+
 export function validateProjectConfigPaths(
   projectDirectory: string,
   config: unknown
@@ -202,6 +239,8 @@ export function validateProjectConfigPaths(
         }
       }
     }
+
+    if ("templates" in artifacts) addProjectPath("/artifacts/templates", artifacts.templates);
 
     const decisions = artifacts.decisions;
     if (isRecord(decisions)) {

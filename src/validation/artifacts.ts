@@ -46,6 +46,8 @@ interface ArtifactMetadata {
   artifact_version?: number;
   approval_stage?: string;
   approver?: string;
+  workflow_profile?: unknown;
+  resolution?: unknown;
   change_request?: unknown;
   supersedes?: unknown;
 }
@@ -60,6 +62,8 @@ interface ArtifactRecord {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  workflowProfile?: unknown;
+  resolution?: unknown;
   approver?: string;
   createdAt?: string;
   prefix: string;
@@ -359,6 +363,8 @@ if (!validFilename) {
         typeof metadata.approval_stage === "string"
           ? metadata.approval_stage
           : undefined,
+      workflowProfile: metadata.workflow_profile,
+      resolution: metadata.resolution,
       approver:
         typeof metadata.approver === "string"
           ? metadata.approver

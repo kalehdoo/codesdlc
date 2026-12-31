@@ -11,12 +11,12 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
-- **Test suite:** 75/75 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 90/90 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -68,7 +68,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Add workflow-gate validation using project workflow configuration and exact-version approval evidence, including readiness requirements before active task work.
 - [ ] Ensure all CLI commands call shared core services rather than duplicating business logic.
   - [ ] Move business logic still outside core into core services: `src/validation/artifacts.ts` (~1,060 lines), `src/change-requests/create.ts` (~700 lines), and the inline rebuild logic in `src/commands/catalog.ts`.
-  - [ ] Resolve the project artifact-template directory from configuration; `create-artifact` currently hardcodes `sdlc/templates/artifacts`.
+  - [x] Resolve the project artifact-template directory from configuration: the new optional `artifacts.templates` (project-root-relative, default `sdlc/templates/artifacts`) is used by `init`, CR, PDR/CDR, and `create-artifact` creation through shared helpers in `src/core/config.ts`, and checked by config path validation.
 
 ### Finalize and implement configuration
 
@@ -90,7 +90,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
     - [x] PDR/CDR creation honors configured decision locations, covered by non-default path tests.
     - [ ] Any future artifact-creation commands must use the shared configured-path resolvers.
 - [x] Finalize schema/version migration behavior and document it: version 1 only, reject unsupported versions, canonical config precedence, and read-only legacy fallback with no implicit migration.
-- [ ] Emit a deprecation warning when the legacy `sdlc/config/nodeweave.yml` fallback is used, as required before 1.0 by `phase-0-decisions.md` §4.
+- [x] Emit a deprecation warning when the legacy `sdlc/config/nodeweave.yml` fallback is used, as required before 1.0 by `phase-0-decisions.md` §4. Every CLI command prints it to stderr (via a `preAction` hook and `legacyConfigWarning` in `src/core/config.ts`) without changing behavior; documented in `docs/configuration.md` §10 and covered by CLI tests.
 
 ### Define artifact schemas and relationships
 
@@ -105,13 +105,17 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Tie approval records to the exact artifact version approved and validate the evidence (target type, ID, current version, human approver, decision, date/time, and timezone).
 - [ ] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5).
 - [ ] Validate that test cases inside test plans have stable IDs that are unique within each plan (design §7.5; the template uses `TC-001`, but nothing checks it).
-- [ ] Detect unauthorized changes to protected artifacts: original CR request text and accepted/approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2). There is no implementation or validation yet.
+- ~~Detect unauthorized changes to protected artifacts~~ — **Dropped (2026-12-30, owner decision):** automated detection is not needed. Protection of the original CR request text and approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2) remains a rule that agents follow through the agent rules, with Git history as the record of changes.
 
 ### Enforce workflow profiles
 
-- [ ] Load `policies/workflow-profiles.yml` and apply profile-specific requirements (`trivial`, `standard`, `high_impact`) in workflow-gate validation and `status`. Nothing in `src/` reads the policy file yet.
-- [ ] Require human approval evidence for any per-change profile override, and reject an agent-selected weaker profile (design §6.2; `phase-0-decisions.md` §3).
-- [ ] For `high_impact`, check for risk assessment and an independent review.
+- [x] Load `policies/workflow-profiles.yml` from the installed package (`src/core/workflow-profiles.ts`) and apply each change's profile in workflow-gate validation and `status`. Project `workflow` stage settings can only add requirements, never remove them. Artifacts are traced to their CR through metadata links; artifacts with no CR use the project default.
+- [x] Support a per-change `workflow_profile` on the CR. A stricter profile applies directly; a weaker one only with an approved `workflow_profile` approval of the exact CR version, otherwise validation reports it and the project default applies (design §6.2; `phase-0-decisions.md` §3).
+- [x] Scope readiness to the task's own specification: an approved test plan elsewhere in the project no longer satisfies it.
+- [x] Check closed CRs for the artifacts their profile requires (approved SPEC, PLAN, and TEST-PLAN, completed tasks with none unfinished, completed REVIEW, `human_validation` approval of the CR, final REPORT). The new optional CR `resolution` field (`completed | rejected | deferred | cancelled`) exempts CRs closed without delivery.
+- [x] Reduce the config template's `workflow` block to the profile, since spelled-out standard stages would apply to every change and block lighter per-change profiles. The sample project gained a human-validation approval (APPROVAL-0004) and `resolution: completed`.
+- [ ] For `high_impact`, check risk assessment, independent review, and the policy's `additional_controls` (security review, impact analysis, rollback plan, release authorization). This first needs metadata conventions, for example an `independent` flag on REVIEW and required sections in PLAN.
+- [ ] Decide how agent review (`require_agent_review`), ticket tracking, and `require_tests` should be evidenced and checked; they are defined in the profiles but not yet validated.
 
 ### Complete templates and decision records
 
@@ -132,6 +136,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Align artifact-template date keys with validator conventions (`created_at` / `updated_at`; approval records retain their approval-specific fields).
 - [ ] Validate all artifact metadata, paths, IDs, statuses, and relationships.
 - [ ] Detect missing files, broken references, duplicate IDs, and inconsistent workflow state across artifact types.
+  - [x] Closed CRs are checked for missing required artifacts and unfinished tasks, according to their workflow profile.
 - [ ] Add comprehensive automated coverage for valid and invalid configurations, artifacts, and relationships.
 
 **Exit criteria:** A brownfield project can initialize; users can create CRs and related artifacts; configuration supports alternate layouts; and artifact relationships validate through agent-independent core services.
@@ -181,7 +186,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 - [ ] Preserve and improve `init`, `create-change-request`, `validate`, and `validate-artifacts` under the `codesdlc` executable.
 - [ ] Implement `create-artifact`, `list`, `show`, `search`, and `status` using shared core services.
-  - [x] Add shared artifact-catalog reading and `list` with type/status filters; tested against the 12-artifact reference project.
+  - [x] Add shared artifact-catalog reading and `list` with type/status filters; tested against the reference project (now 13 artifacts).
   - [x] Add `show <id>` to display the original artifact from the shared configured catalog; duplicate and missing IDs are reported.
   - [x] Add `create-artifact` for template-backed non-CR/non-decision artifact types. It uses configured paths and templates, safely allocates IDs, checks required parent references and supplied references, handles REPORT `related_artifacts`, and ties pending APPROVAL drafts to the current exact artifact version. Stale frontmatter references are removed and body example IDs become placeholders so they cannot be mistaken for live links.
   - [x] Add `search` across artifact metadata and full Markdown contents, with optional type and status filters.

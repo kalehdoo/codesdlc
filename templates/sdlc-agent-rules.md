@@ -25,6 +25,7 @@ These rules govern how agents participate in the project's software development 
 - Do not infer approval from silence, a status field, or an agent's own assessment.
 - Record approver, date and time, artifact ID, artifact version, decision, and comments.
 - Approval applies only to the exact artifact version identified in the approval record.
+- You may recommend a workflow profile for a change, but a human decides it. Never set a change request's `workflow_profile` to a weaker profile than the project default without a recorded human approval (`approval_stage: workflow_profile`).
 
 ## 4. Scope control
 

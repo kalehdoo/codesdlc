@@ -1202,7 +1202,7 @@ Implementation started before readiness approval.
     assert.equal(result.valid, false);
     const messages = result.issues.map((issue) => issue.message).join("\n");
     assert.match(messages, /requires TASK TASK-0001 to reference an approved specification/);
-    assert.match(messages, /requires an approved test plan before implementation starts/);
+    assert.match(messages, /requires an approved test plan for SPEC-0001 before TASK TASK-0001 starts/);
   } finally {
     cleanup(projectRoot);
   }
@@ -1353,6 +1353,38 @@ test("initialization preserves an active legacy config without shadowing it", ()
   }
 });
 
+test("commands warn on stderr when the legacy config is active", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-legacy-warning-"));
+  const legacyPath = join(projectRoot, "sdlc/config/nodeweave.yml");
+  const canonicalPath = join(projectRoot, "sdlc/config/codesdlc.yml");
+  const config = "version: 1\nartifacts:\n  root: sdlc\n";
+  try {
+    mkdirSync(join(projectRoot, "sdlc/config"), { recursive: true });
+    writeFileSync(legacyPath, config);
+
+    const legacy = runCli(projectRoot, ["list"]);
+    assert.match(legacy.stderr, /legacy configuration file sdlc\/config\/nodeweave\.yml/);
+    assert.match(legacy.stderr, /Move its settings to sdlc\/config\/codesdlc\.yml/);
+    assert.doesNotMatch(legacy.stdout, /legacy configuration/);
+    assert.equal(readFileSync(legacyPath, "utf8"), config);
+
+    writeFileSync(canonicalPath, config);
+    const canonical = runCli(projectRoot, ["list"]);
+    assert.doesNotMatch(canonical.output, /legacy configuration/);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
+test("commands do not warn when no config exists", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-no-config-"));
+  try {
+    assert.doesNotMatch(runCli(projectRoot, ["list"]).output, /legacy configuration/);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
 test("initialization uses existing custom artifact directories", () => {
   const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-custom-init-"));
   try {
@@ -1425,12 +1457,12 @@ test("new codesdlc initialization creates a config accepted by validation", () =
 test("artifact catalog and list command expose sample artifacts consistently", () => {
   const projectRoot = resolve(currentDir, "../examples/sample-project");
   const catalog = buildArtifactCatalog(projectRoot, readProjectConfig(join(projectRoot, "sdlc/config/codesdlc.yml")));
-  assert.equal(catalog.length, 12);
+  assert.equal(catalog.length, 13);
   assert.ok(catalog.some((item) => item.id === "CDR-0001" && item.references.some((reference) => reference.id === "CR-0001")));
 
   const result = runCli(projectRoot, ["list"]);
   assert.equal(result.status, 0, result.output);
-  assert.match(result.output, /Artifacts \(12\)/);
+  assert.match(result.output, /Artifacts \(13\)/);
   assert.match(result.output, /CR-0001/);
   assert.match(result.output, /CDR-0001/);
 });
@@ -1557,7 +1589,7 @@ test("search and status summarize the shared artifact catalog", () => {
 
   const status = runCli(projectRoot, ["status"]);
   assert.equal(status.status, 0, status.output);
-  assert.match(status.output, /Artifact status \(12 total\)/);
+  assert.match(status.output, /Artifact status \(13 total\)/);
   assert.match(status.output, /approved/);
 
   const filtered = runCli(projectRoot, ["status", "--type", "TASK"]);
@@ -1589,7 +1621,7 @@ test("reference sample project validates end to end", () => {
 
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /configuration is valid/i);
-  assert.match(result.output, /artifacts checked: 12/i);
+  assert.match(result.output, /artifacts checked: 13/i);
   assert.match(result.output, /codesdlc validation passed/i);
 });
 

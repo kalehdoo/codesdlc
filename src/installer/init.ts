@@ -11,7 +11,7 @@ import {
 import { createHash } from "node:crypto";
 import { basename, dirname, join, relative } from "node:path";
 import { parse, stringify } from "yaml";
-import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
+import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveArtifactTemplateDirectory, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
 import { getFrameworkRoot } from "../utils/paths.js";
 import { AGENT_ADAPTERS } from "./adapters.js";
 import {
@@ -42,7 +42,6 @@ export interface InitResult {
 
 const SDLC_DIRECTORIES = [
   "sdlc/config",
-  "sdlc/templates/artifacts",
   ".codesdlc/skills",
   ".codesdlc/internal",
   "docs/product",
@@ -297,6 +296,9 @@ export function initializeProject(
   for (const directory of Object.values(artifactLocations)) {
     mkdirSync(directory, { recursive: true });
   }
+  const templateDirectory = resolveArtifactTemplateDirectory(projectDirectory, configRecord);
+  mkdirSync(templateDirectory, { recursive: true });
+  const artifactTemplate = (name: string) => relative(projectDirectory, join(templateDirectory, name));
 
   const templateFiles: Array<[string, string]> = [
     ["PROJECT_RULES.md", "PROJECT_RULES.md"],
@@ -312,24 +314,24 @@ export function initializeProject(
     ],
     [
       "change-request.md",
-      "sdlc/templates/artifacts/change-request.md"
+      artifactTemplate("change-request.md")
     ],
     [
       "change-decision-record.md",
-      "sdlc/templates/artifacts/change-decision-record.md"
+      artifactTemplate("change-decision-record.md")
     ],
     [
       "project-decision-record.md",
-      "sdlc/templates/artifacts/project-decision-record.md"
+      artifactTemplate("project-decision-record.md")
     ],
-    ["agent-backlog-item.md", "sdlc/templates/artifacts/agent-backlog-item.md"],
-    ["specification.md", "sdlc/templates/artifacts/specification.md"],
-    ["implementation-plan.md", "sdlc/templates/artifacts/implementation-plan.md"],
-    ["task.md", "sdlc/templates/artifacts/task.md"],
-    ["test-plan.md", "sdlc/templates/artifacts/test-plan.md"],
-    ["review.md", "sdlc/templates/artifacts/review.md"],
-    ["approval.md", "sdlc/templates/artifacts/approval.md"],
-    ["implementation-report.md", "sdlc/templates/artifacts/implementation-report.md"]
+    ["agent-backlog-item.md", artifactTemplate("agent-backlog-item.md")],
+    ["specification.md", artifactTemplate("specification.md")],
+    ["implementation-plan.md", artifactTemplate("implementation-plan.md")],
+    ["task.md", artifactTemplate("task.md")],
+    ["test-plan.md", artifactTemplate("test-plan.md")],
+    ["review.md", artifactTemplate("review.md")],
+    ["approval.md", artifactTemplate("approval.md")],
+    ["implementation-report.md", artifactTemplate("implementation-report.md")]
   ];
 
 

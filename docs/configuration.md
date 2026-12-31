@@ -30,7 +30,7 @@ The configuration is stored in:
 
 ## 3. Workflow profiles
 
-codesdlc supports three workflow profiles.
+codesdlc supports three workflow profiles. `workflow.profile` sets the project default; the stage requirements of each profile are defined in the codesdlc package's `policies/workflow-profiles.yml`. Stage settings under `workflow` make a stage stricter for every change but cannot relax a profile requirement. A change request can use another profile through its `workflow_profile` field; see [`workflow-policies.md`](workflow-policies.md).
 
 ### Trivial
 
@@ -127,6 +127,8 @@ Decision records remain under:
 
     docs/decisions/
 
+Artifact templates live in `sdlc/templates/artifacts/` by default. Set `artifacts.templates` to a project-root-relative directory to keep them elsewhere. `init` installs templates there, and the creation commands read a template from it, falling back to the template bundled with codesdlc when the project has no copy.
+
 The CLI must respect configured paths.
 
 ## 7. Git branching
@@ -187,6 +189,8 @@ The CLI must:
 The current JSON Schema supports configuration version `1`. Validation rejects any unsupported version; it does not guess, rewrite, or downgrade configuration data.
 
 The canonical path for new projects is `sdlc/config/codesdlc.yml`. For compatibility, codesdlc reads `sdlc/config/nodeweave.yml` only when the canonical file is absent. If both exist, the canonical file takes precedence.
+
+Support for the legacy path is deprecated. While a project relies on it, every CLI command prints a deprecation warning to standard error and otherwise behaves normally. The fallback will be removed only in a later breaking release that is announced in advance.
 
 Initialization is not a migration command. When the legacy config is the active config, initialization preserves it, does not create a competing canonical config, and uses its configured artifact locations where available. It never silently renames, rewrites, or deletes the legacy file.
 

@@ -6,6 +6,7 @@ version: 1
 created_by: Product owner
 type: feature
 status: closed
+resolution: completed
 related_artifacts:
   - CDR-0001
   - SPEC-0001
