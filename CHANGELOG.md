@@ -8,7 +8,8 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 - Web application: the change request list shows each change's current stage and how much is left, and a change's progress suggests the next step with the command to run.
 - Web application: artifact IDs in documents are links, every artifact offers "Copy path" and "Open in VS Code", and priority and assignee are shown.
-- Core API: `describeChanges`, and `remaining` and `nextStep` in change overviews. Catalog entries include `priority` and `assignedTo`.
+- Web application: a Help page lists every command, with an example and its options, and every agent skill.
+- Core API: `describeChanges`, `listSkills`, and `remaining` and `nextStep` in change overviews. Catalog entries include `priority` and `assignedTo`.
 
 ### Fixed
 

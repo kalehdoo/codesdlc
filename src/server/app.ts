@@ -5,12 +5,14 @@ import {
   describeChanges,
   filterArtifacts,
   getArtifactRelationships,
+  listSkills,
   ProjectStore,
   readArtifactFile,
   recentArtifacts,
   searchArtifacts,
   summarizeStatus,
-  summarizeWork
+  summarizeWork,
+  type CommandHelp
 } from "../core/index.js";
 import { loadWebFiles, webBuildId } from "./web-files.js";
 
@@ -57,7 +59,7 @@ const artifactQuery = {
  * The web application and its read-only HTTP API for one project. There are no
  * write routes, and the API answers from the same core services as the CLI.
  */
-export function createServer(projectDirectory: string): FastifyInstance {
+export function createServer(projectDirectory: string, { commands = [] }: { commands?: CommandHelp[] } = {}): FastifyInstance {
   const store = new ProjectStore(projectDirectory);
   const webFiles = loadWebFiles();
   const build = webBuildId(webFiles);
@@ -122,6 +124,8 @@ export function createServer(projectDirectory: string): FastifyInstance {
       projectFiles
     };
   });
+
+  app.get("/api/help", () => ({ commands, skills: listSkills() }));
 
   app.get("/api/changes", () => {
     const { revision, catalog, validation } = store.read();

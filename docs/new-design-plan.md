@@ -295,6 +295,7 @@ The web application stays read-only (owner decision, 2026-12-31). Editing belong
 - [x] Suggest the next step for a change, with the command to run (`src/core/next-step.ts`). A test runs every suggested command until a change closes. Commands contain only fixed text and IDs, never project text, because people paste them into a shell.
 - [x] Link artifact IDs mentioned in documents, and offer "Copy path" and "Open in VS Code" on every artifact.
 - [x] Show priority and assignee.
+- [x] Add a Help page with every command (read from the CLI definitions) and every agent skill (read from the skill files).
 - [ ] Requirement coverage for each change: every requirement, the test cases that cover it, and the tasks that implement it. IDs are written in document text, in more than one layout, so say "not found" rather than claim something is uncovered.
 - [ ] Open review findings and their severity on the change.
 

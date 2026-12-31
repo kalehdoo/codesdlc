@@ -80,6 +80,7 @@ Not every change needs the same level of ceremony. A typo correction should not 
 - **Change requests:** each change's artifacts by lifecycle stage, their approvals, what is missing before it can be closed, and the next step with the command to run.
 - **Artifacts and decisions:** search, filter, read, and follow the links between them.
 - **Validation and configuration:** the same checks as `codesdlc validate`, and the project's settings.
+- **Help:** every command and agent skill, briefly explained.
 
 Pages update when project files change. The server runs only on your computer, never changes project files, and has no login, so other users and programs on the same computer can read the project while it runs. Use `--port` to choose another port.
 

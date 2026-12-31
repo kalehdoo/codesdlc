@@ -1,6 +1,7 @@
 import { Command, InvalidArgumentError } from "commander";
 import { resolve } from "node:path";
 import { loadProject } from "../core/project.js";
+import { describeCommands } from "./describe.js";
 import { createServer, DEFAULT_SERVER_PORT, SERVER_HOST } from "../server/app.js";
 
 function parsePort(value: string): number {
@@ -21,7 +22,7 @@ export function registerServeCommand(program: Command): void {
         // An invalid configuration is allowed: the API reports what is wrong with it.
         loadProject(directory, { requireConfig: "starting the server" });
 
-        const app = createServer(directory);
+        const app = createServer(directory, { commands: describeCommands(program) });
         const address = await app.listen({ host: SERVER_HOST, port: options.port });
         console.log(`\nServing ${directory} (read-only)`);
         console.log(`Open ${address}`);

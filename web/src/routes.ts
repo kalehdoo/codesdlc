@@ -16,7 +16,8 @@ export const NAVIGATION = [
   { path: "artifacts", label: "Artifacts", icon: "artifacts" },
   { path: "decisions", label: "Decisions", icon: "decisions" },
   { path: "validation", label: "Validation", icon: "validation" },
-  { path: "configuration", label: "Configuration", icon: "configuration" }
+  { path: "configuration", label: "Configuration", icon: "configuration" },
+  { path: "help", label: "Help", icon: "help" }
 ] as const;
 
 function decode(segment: string): string {

@@ -138,7 +138,7 @@ Counts artifacts by status (optionally `--type`) and reports workflow-gate block
 
 Serves a read-only web application for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. There is no login.
 
-The pages are the dashboard, change requests, artifacts, decisions, validation, and configuration. A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed, and the next step with a command to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
+The pages are the dashboard, change requests, artifacts, decisions, validation, configuration, and help (every command and skill). A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed, and the next step with a command to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
 
 The pages use a JSON API, which is not a stable interface yet:
 
@@ -148,6 +148,7 @@ The pages use a JSON API, which is not a stable interface yet:
 | `/api/status` | Artifact counts by status, workflow gate issues, and open, active, blocked, and approval-pending work, and recently updated artifacts |
 | `/api/validation` | The issues `codesdlc validate` reports |
 | `/api/config` | The configuration and its issues, and which project and documentation files exist |
+| `/api/help` | Every command and agent skill, with a short explanation |
 | `/api/changes` | Each change request's current stage and how much is left |
 | `/api/artifacts?type=&status=&q=` | Artifacts, filtered and searched like `list` and `search` |
 | `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source; for a change request, also its progress by stage |

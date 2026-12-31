@@ -162,3 +162,13 @@ dt { color: var(--muted); font-size: 0.8125rem; }
 .command code { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 5px; background: var(--page); overflow-wrap: anywhere; }
 span.capital { display: inline-block; }
 @media (max-width: 560px) { .command { display: grid; justify-items: start; } }
+
+.help-group { margin-top: 12px; }
+.help-group h3 { font-size: 0.9375rem; color: var(--muted); }
+.help-list { padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.help-list > li { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.help-list h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.help-list > li > div { display: grid; gap: 8px; min-width: 0; max-width: 78ch; }
+.help-list .command code { background: var(--raised); }
+.help-list summary { width: fit-content; color: var(--accent); cursor: pointer; }
+@media (max-width: 760px) { .help-list > li { grid-template-columns: minmax(0, 1fr); } }

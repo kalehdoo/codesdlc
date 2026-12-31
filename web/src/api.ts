@@ -5,7 +5,9 @@ import type {
   ArtifactRelationships,
   ChangeOverview,
   ChangeStage,
+  CommandHelp,
   ProjectFileMapping,
+  SkillHelp,
   StatusSummary,
   ValidationIssue,
   WorkSummary
@@ -43,6 +45,8 @@ export interface ValidationResponse {
   artifactIssues: ArtifactIssue[];
 }
 export interface ConfigResponse { path: string; found: boolean; issues: ValidationIssue[]; config?: Record<string, unknown>; projectFiles: ProjectFileMapping[] }
+
+export interface HelpResponse { commands: CommandHelp[]; skills: SkillHelp[] }
 
 const POLL_INTERVAL = 2000;
 

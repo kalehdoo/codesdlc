@@ -81,6 +81,9 @@ export {
   type WorkflowStages
 } from "./workflow-profiles.js";
 
+// Help
+export { listSkills, type CommandHelp, type SkillHelp } from "./help.js";
+
 // Initialization
 export { initializeProject, type InitOptions, type InitResult } from "./init/initialize.js";
 export { detectProject, type ProjectDetection, type ProjectType } from "./init/detect.js";
