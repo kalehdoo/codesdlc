@@ -58,8 +58,9 @@ A canonical `SKILL.md` should contain:
 5. Required context and inputs.
 6. Procedure.
 7. Output requirements.
-8. Governance and approval constraints.
-9. References, if any.
+8. The `codesdlc` CLI commands for the activity.
+9. Governance and approval constraints.
+10. References, if any.
 
 A recommended outline:
 
@@ -83,10 +84,14 @@ description: Short description of the activity and when to use it.
 
 ## Expected output
 
+## CLI commands
+
 ## Governance
 
 ## References
 ```
+
+The CLI commands section tells the agent which `codesdlc` command performs each deterministic step: creating artifacts (so IDs, templates, links, and indexes are handled by the tool), changing status, requesting approvals, and running `codesdlc validate`. Name only commands that exist; a test checks every `codesdlc <command>` named in skills and agent instructions. Never instruct an agent to run `codesdlc record-approval`.
 
 Keep frontmatter valid and minimal. The description should help an agent decide whether the skill applies. Do not put the entire skill procedure in the description.
 

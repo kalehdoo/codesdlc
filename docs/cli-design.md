@@ -1,234 +1,179 @@
-# codesdlc CLI Design
+# codesdlc CLI
 
 ## 1. Purpose
 
-The codesdlc CLI installs, configures, validates, and maintains the codesdlc framework within software projects.
+The `codesdlc` command-line tool installs codesdlc into a project and manages the project's SDLC artifacts: it creates them from templates with safe, never-reused IDs, keeps registry indexes in step, records human approvals, and validates configuration, relationships, and workflow gates.
 
-It should make codesdlc easy to adopt without requiring users to understand its internal implementation.
+The CLI does not run the methodology for you. People and coding agents do the work; the CLI keeps the record consistent and refuses changes that would break governance.
 
-The CLI is an installer and project-management utility. It does not own or execute the entire SDLC methodology.
+To see every command in action, run the end-to-end demo from the repository root:
+
+    npm run demo
+
+It copies `examples/sample-project/` to a scratch directory and walks through the commands below; see `examples/sample-project/README.md`.
 
 ## 2. Design principles
 
 - Simple commands with predictable behavior.
-- Interactive and non-interactive operation.
-- Safe installation into existing projects.
+- Project files are the source of truth; generated indexes and catalogs can always be rebuilt.
+- Safe installation into existing projects: existing and customized files are preserved.
 - No destructive changes without explicit authorization.
-- Support for multiple coding agents.
-- Portable across supported operating systems.
+- Human approval is recorded by a human, never by a script or an agent.
+- Support for multiple coding agents through adapters.
 - Clear validation and diagnostic messages.
 - Idempotent operations wherever practical.
 
-## 3. Commands
+## 3. Command reference
 
-### `codesdlc init`
+Every command that works on a project accepts `-d, --directory <path>` (default: the current directory), except `init`, which always uses the current directory. Run `codesdlc <command> --help` for the full option list.
 
-Initializes codesdlc in a project.
+### Setup
 
-Responsibilities:
+#### `codesdlc init`
 
-- Detect whether the current directory is a project.
-- Detect existing codesdlc configuration.
-- Identify supported coding agents.
-- Ask whether the project is greenfield or brownfield.
-- Configure workflow preferences.
-- Create required directories.
-- Install canonical skills into agent-specific directories.
-- Generate project entrypoint instructions.
-- Install or generate artifact templates.
-- Create the initial configuration file.
+Installs codesdlc into the current project.
 
-Examples:
+    codesdlc init
+    codesdlc init --template brownfield --agents codex,claude --interface cli --yes
 
-    npx codesdlc init
+- `--template greenfield|brownfield`: the project type; detected when omitted.
+- `--agents codex,claude`: the coding agents to install instructions and skills for.
+- `--interface cli`: the CLI interface. `web` is reserved for the planned local web UI and is rejected for now.
+- `-y, --yes`: accept detected defaults without prompting.
 
-    npx codesdlc init --agents codex,claude
+`init` creates the `sdlc/` directory layout, the configuration file `sdlc/config/codesdlc.yml`, agent rules, artifact templates (in `artifacts.templates`), registry indexes, and the selected agents' instruction files and skills (see section 6). It detects existing documentation, project rules, and agent instruction files and, when interactive, lets you map them into the configuration.
 
-    npx codesdlc init --template greenfield
+Running `init` again is safe: existing files are preserved and listed, and installed files you have customized are reported as conflicts rather than overwritten. If the project still uses the legacy `sdlc/config/nodeweave.yml`, `init` preserves and uses it.
 
-    npx codesdlc init --template brownfield
+### Creating artifacts
 
-If an existing file would be modified, ask for permission. Never overwrite project documentation or agent instructions silently.
+All creation commands reserve IDs in `.codesdlc/internal/id-ledger.yml` before writing, so an ID is never reused, even after its artifact is deleted. Templates come from the project's `artifacts.templates` directory, or the bundled templates when the project has no copy.
 
-### `codesdlc doctor`
+#### `codesdlc create-change-request`
 
-Checks the codesdlc installation and project environment.
+Prompts for a title, creator, type, and the request text, then creates `CR-NNNN` under the current year's change-request directory and updates the yearly and root indexes. The request text is the requester's own words; agents must not rewrite it.
 
-Responsibilities:
+Answers can also be piped in, one per line, with a blank line ending the request text and `yes` confirming.
 
-- Check codesdlc configuration.
-- Check required directories.
-- Check installed skills.
-- Check agent entrypoint files.
-- Check template availability.
-- Detect missing or outdated framework components.
-- Report potential configuration problems.
+#### `codesdlc create-decision-record --type pdr|cdr`
 
-The command should distinguish errors, warnings, and informational messages.
+Prompts for a title, creator, (for a CDR) the change request ID, context, decision, and consequences. A PDR is a project-wide decision under `docs/decisions/`; a CDR belongs to one change request. Accepts piped answers like `create-change-request`.
 
-### `codesdlc validate`
+#### `codesdlc create-artifact`
 
-Validates codesdlc project artifacts and configuration.
+Creates any other artifact type from its template.
 
-Responsibilities:
+    codesdlc create-artifact --type SPEC --title "JSON export" --reference change_request=CR-0002
+    codesdlc create-artifact --type TASK --title "Add JSON writer" --reference specification=SPEC-0002 --reference plan=PLAN-0002
+    codesdlc create-artifact --type APPROVAL --title "Approve spec" --reference artifact_id=SPEC-0002
+    codesdlc create-artifact --type APPROVAL --title "Validate change" --reference artifact_id=CR-0002 --stage human_validation
 
-- Validate YAML configuration against the schema.
-- Validate artifact metadata and required fields.
-- Check artifact ID uniqueness.
-- Check references between artifacts.
-- Check required approval records.
-- Check whether approvals refer to the correct artifact versions.
-- Detect invalid status transitions where applicable.
-- Report missing or inconsistent artifacts.
+- `--type`: `AB`, `SPEC`, `PLAN`, `TASK`, `TEST-PLAN`, `REVIEW`, `APPROVAL`, or `REPORT` (or the type name, such as `specification`).
+- `--reference field=ID`: a link to another artifact; repeat as needed. Required links are enforced: SPEC needs `change_request`; PLAN needs `change_request` and `specification`; TASK needs `specification` and `plan`; TEST-PLAN needs `specification`; REVIEW needs `change_request` and `specification`; REPORT needs at least one `related_artifacts`; APPROVAL needs `artifact_id`. Every referenced artifact must exist and have the right type.
+- `--stage`: APPROVAL only. The approval stage defaults from the target (`specification`, `implementation_plan`, `test_plan`); an approval of a change request must name `workflow_profile` or `human_validation`.
 
-Validation must not modify project files.
+An APPROVAL draft is created as `pending` and tied to the target's current version. Backlog items (AB) are added to the backlog index.
 
-### `codesdlc update`
+### Workflow
 
-Updates the installed codesdlc framework.
+#### `codesdlc set-status <id> <status>`
 
-Responsibilities:
+Changes an artifact's status and, for change requests and backlog items, its registry index entry in the same step.
 
-- Identify the installed framework version.
-- Compare installed files with the target version.
-- Identify files requiring updates.
-- Preserve project-specific modifications.
-- Show a summary before applying changes.
-- Update framework-owned files only after authorization.
+    codesdlc set-status TASK-0002 in_progress
+    codesdlc set-status CR-0002 closed --resolution completed
 
-Never silently overwrite customized skills, rules, templates, or configuration.
+- The status must be valid for the artifact type (see `docs/artifact-standards.md`).
+- `--resolution completed|rejected|deferred|cancelled` records why a change request was closed. Reopening a change request clears its resolution.
+- Refused: setting `approved` on a SPEC, PLAN, or TEST-PLAN, and any change to an APPROVAL. Those come only from a recorded human decision (`record-approval`).
 
-### `codesdlc version`
+#### `codesdlc record-approval <approval-id> --decision approved|rejected|changes_requested`
 
-Displays the installed CLI and framework versions.
+Records a human decision on a pending APPROVAL draft.
 
-### `codesdlc help`
+    codesdlc record-approval APPROVAL-0006 --decision approved --comments "Scope approved."
 
-Displays available commands and usage information.
+The command:
 
-## 4. Interactive behavior
+- refuses to run unless standard input and output are an interactive terminal, so scripts and AI agents cannot record approvals;
+- refuses a decision when the target artifact's version no longer matches the version the approval request names, or when the approval is no longer pending;
+- shows the approval stage and the exact artifact version, asks for the approver's name (suggesting `git config user.name`), and requires the approver to type `yes`;
+- completes the approval record (approver, decision, date and time with time zone, comments) and appends a history row;
+- on approval of a SPEC, PLAN, or TEST-PLAN, sets that artifact's status to `approved`.
 
-The CLI should guide users through initialization with focused questions.
+A recorded decision is never changed; a new decision needs a new approval request.
 
-It should not require users to understand every codesdlc configuration option.
+### Viewing
 
-For example:
+#### `codesdlc list`
 
-- Project type: Greenfield or Brownfield?
-- Which coding agents are used?
-- Which agent is the primary implementation agent?
-- Should an independent reviewer be configured?
-- Which workflow profile should be used?
-- Which approval requirements should be enabled?
+Lists artifacts with ID, status, version, and title. Filter with `--type <type-or-prefix>` and `--status <status>`.
 
-Provide sensible defaults.
+#### `codesdlc show <id>`
 
-Allow users to review the proposed installation before applying changes.
+Shows an artifact's type, status, version, file, and its full content. `--related` adds the artifacts it links to and the artifacts that link to it.
 
-## 5. Non-interactive behavior
+#### `codesdlc search <text>`
 
-All major initialization options should be configurable through command-line arguments.
+Searches artifact metadata and full Markdown content. Filter with `--type` and `--status`.
 
-Example:
+#### `codesdlc status`
 
-    npx codesdlc init \
-      --template brownfield \
-      --agents codex,claude \
-      --primary codex \
-      --reviewer claude \
-      --workflow standard \
-      --yes
+Counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
 
-Non-interactive execution must not bypass safety checks.
+### Validation
 
-If an operation would overwrite an existing file, require an explicit overwrite or integration option.
+#### `codesdlc validate`
+
+Validates the configuration (schema and configured paths) and then all artifacts: metadata, IDs, statuses, relationships, registry indexes, approval evidence, and workflow-profile gates for each change. `-c, --config <path>` selects a different configuration file. Validation never modifies files.
+
+#### `codesdlc validate-artifacts`
+
+Runs only the artifact part of `validate`.
+
+### Maintenance
+
+#### `codesdlc catalog rebuild`
+
+Writes a generated catalog of every artifact and its links to the configured `catalog.path` (default `.codesdlc/internal/artifact-catalog.yml`). The catalog is never the source of truth and can be deleted and rebuilt at any time.
+
+## 4. Interactive and non-interactive use
+
+- `create-change-request` and `create-decision-record` prompt for their fields and also accept the same answers piped in, so agents and scripts can use them.
+- `init` prompts unless `--yes` is given; `--yes` accepts detected defaults.
+- All other commands take their input as arguments and options.
+- `record-approval` is the one command with no non-interactive mode. It records a human decision, and accepting it from a script would let an agent approve its own work. The agent rules also forbid agents from running it, working around its terminal check, or editing approval records by hand.
+
+Non-interactive use never bypasses a safety check.
+
+## 5. Legacy configuration
+
+Projects created before the rename may still use `sdlc/config/nodeweave.yml`. It is read only when `sdlc/config/codesdlc.yml` is absent. While it is in use, every command prints a deprecation warning to standard error; see `docs/configuration.md` §10 for migration.
 
 ## 6. Agent installation
 
-Canonical skills are maintained in the codesdlc repository.
-
-The CLI copies skills into the appropriate agent-specific directories.
-
-Initial targets:
+Canonical skills and instructions are maintained in the codesdlc repository. `init` copies them into each selected agent's locations:
 
 | Agent | Skills directory | Entrypoint |
 |---|---|---|
 | Codex | `.agents/skills/` | `AGENTS.md` |
 | Claude Code | `.claude/skills/` | `CLAUDE.md` |
 
-Additional agents can be supported through adapters.
-
-The framework methodology must remain independent of agent-specific instructions.
+Additional agents can be supported through adapters. The methodology itself stays independent of agent-specific instructions.
 
 ## 7. File ownership
 
-The CLI must distinguish:
-
-- Framework-managed files.
-- Project-managed files.
-- User-customized files.
-
-Framework-managed files can be updated through controlled update operations.
-
-Project-managed files must not be overwritten.
-
-For files that combine framework and project instructions, use clearly marked integration sections or separate reference files.
+`init` records the content hash of every file it installs in `.codesdlc/internal/install-manifest.json`. On a later run it updates an installed file only if you have not changed it; customized or untracked files are preserved and reported as conflicts. Project files such as the configuration, registry indexes, and your artifacts are never overwritten.
 
 ## 8. Exit codes
 
-Suggested exit codes:
+Commands exit with `0` on success and `1` on any failure, including validation failures, refused operations, and `status` finding blockers. Messages explain the cause.
 
-| Code | Meaning |
-|---|---|
-| 0 | Successful execution |
-| 1 | General failure |
-| 2 | Invalid arguments |
-| 3 | Configuration error |
-| 4 | Validation failure |
-| 5 | Required user authorization not provided |
-| 6 | Installation or update conflict |
+## 9. Planned commands
 
-## 9. Implementation phases
+These are designed but not implemented yet:
 
-CLI development should be incremental.
-
-### Phase 1: Foundation
-
-- Package structure.
-- Command parser.
-- Version and help commands.
-- Configuration loading.
-- Schema validation.
-
-### Phase 2: Initialization
-
-- Project detection.
-- Agent detection.
-- Interactive setup.
-- Directory creation.
-- Template installation.
-
-### Phase 3: Diagnostics
-
-- Doctor command.
-- Artifact validation.
-- Reference validation.
-- Approval validation.
-
-### Phase 4: Maintenance
-
-- Update command.
-- Version compatibility.
-- Customized-file detection.
-- Migration support.
-
-## 10. Future considerations
-
-Potential future capabilities:
-
-- Additional coding-agent adapters.
-- Project migration between codesdlc versions.
-- Artifact generation utilities.
-- Workflow status summaries.
-- CI/CD integration.
-- Machine-readable validation reports.
+- `codesdlc serve`: start the local read-only web UI on `127.0.0.1:4317` (plan Phase 6).
+- `codesdlc doctor`: check the installation and environment (configuration, directories, installed skills, agent entrypoints, templates) and report errors, warnings, and information separately.
+- `codesdlc update`: update installed framework files to a new version, preserving customizations and showing a summary before applying changes.
+- More specific exit codes (for example, separate codes for invalid arguments, configuration errors, validation failures, and conflicts) and machine-readable validation reports for CI.

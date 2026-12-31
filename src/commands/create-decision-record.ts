@@ -4,20 +4,36 @@ import { stdin, stdout } from "node:process";
 import { resolve } from "node:path";
 import { createDecisionRecord, type DecisionRecordType } from "../decisions/create.js";
 
-async function askRequired(terminal: ReturnType<typeof createInterface>, label: string, defaultValue = ""): Promise<string> {
+/**
+ * Reads answers line by line from one async iterator. Unlike
+ * `readline.question()`, this keeps lines that arrive before their prompt,
+ * so piped input works as well as typing.
+ */
+interface Answers {
+  lines: AsyncIterator<string>;
+}
+
+async function nextLine(answers: Answers, prompt: string): Promise<string> {
+  stdout.write(prompt);
+  const line = await answers.lines.next();
+  if (line.done) throw new Error("Input ended before the decision record was completed.");
+  return line.value;
+}
+
+async function askRequired(answers: Answers, label: string, defaultValue = ""): Promise<string> {
   while (true) {
     const suffix = defaultValue ? ` [${defaultValue}]` : "";
-    const value = (await terminal.question(`${label}${suffix}: `)).trim() || defaultValue;
+    const value = (await nextLine(answers, `${label}${suffix}: `)).trim() || defaultValue;
     if (value) return value;
     console.log("This value is required.");
   }
 }
 
-async function askMultiline(terminal: ReturnType<typeof createInterface>, label: string): Promise<string> {
+async function askMultiline(answers: Answers, label: string): Promise<string> {
   console.log(`${label} (enter a blank line to finish):`);
   const lines: string[] = [];
   while (true) {
-    const line = await terminal.question("> ");
+    const line = await nextLine(answers, "> ");
     if (!line.trim()) {
       if (lines.length) return lines.join("\n").trim();
       console.log("This value is required.");
@@ -41,15 +57,16 @@ export function registerCreateDecisionRecordCommand(program: Command): void {
       }
 
       const terminal = createInterface({ input: stdin, output: stdout });
+      const answers: Answers = { lines: terminal[Symbol.asyncIterator]() };
       try {
         const type = options.type as DecisionRecordType;
-        const title = await askRequired(terminal, "Title");
-        const createdBy = await askRequired(terminal, "Created by");
-        const changeRequest = type === "cdr" ? await askRequired(terminal, "Change request ID") : undefined;
-        const context = await askMultiline(terminal, "Context");
-        const decision = await askMultiline(terminal, "Decision");
-        const consequences = await askMultiline(terminal, "Consequences");
-        const confirmation = (await askRequired(terminal, "Create this decision record? (yes/no)", "yes")).toLowerCase();
+        const title = await askRequired(answers, "Title");
+        const createdBy = await askRequired(answers, "Created by");
+        const changeRequest = type === "cdr" ? await askRequired(answers, "Change request ID") : undefined;
+        const context = await askMultiline(answers, "Context");
+        const decision = await askMultiline(answers, "Decision");
+        const consequences = await askMultiline(answers, "Consequences");
+        const confirmation = (await askRequired(answers, "Create this decision record? (yes/no)", "yes")).toLowerCase();
         if (confirmation !== "yes" && confirmation !== "y") {
           console.log("Decision-record creation cancelled.");
           return;

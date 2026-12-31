@@ -146,7 +146,7 @@ This is not a substitute for the formal test plan. Identify testing needs and de
 
 ### 10. Save the plan as a draft
 
-Create the plan using the configured artifact ID mechanism and template. Link the exact approved specification version and approval record.
+Create the plan with `codesdlc create-artifact --type PLAN --title "<title>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID>`, and record the exact approved specification version and approval record in its content.
 
 Set the correct draft or review status. Do not mark the plan approved.
 
@@ -171,6 +171,13 @@ Follow the repository's plan template. If none exists, include relevant sections
 12. Out-of-scope items.
 
 The plan should be detailed enough to support task generation, but should not duplicate the full specification.
+
+## CLI commands
+
+- Confirm the baseline: `codesdlc show <SPEC-ID> --related` lists the specification's approvals; `codesdlc status` reports a specification marked approved without matching approval evidence.
+- Create the draft: `codesdlc create-artifact --type PLAN --title "<title>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID>`; when ready, `codesdlc set-status <PLAN-ID> in_review`.
+- Request the human decision where the workflow requires plan approval: `codesdlc create-artifact --type APPROVAL --title "Approve <PLAN-ID> version <n>" --reference artifact_id=<PLAN-ID>`, and ask the approver to run `codesdlc record-approval`. Never run `codesdlc record-approval` yourself, work around its interactive-terminal check, or edit an approval record: the approver records the decision.
+- Check your work: `codesdlc validate`.
 
 ## Governance
 

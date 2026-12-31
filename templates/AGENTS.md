@@ -32,9 +32,28 @@ Skills are available under the agent-specific skill directory. Refer to the code
 
 Do not duplicate or redefine the methodology inside individual task instructions.
 
-## 4. Artifact discipline
+## 4. Use the codesdlc CLI for artifacts
 
-Use the artifact templates under `templates/` or their installed project equivalents.
+Create artifacts and change their status with the `codesdlc` CLI, not by hand. It allocates IDs that are never reused, applies the project's templates, checks required links, and keeps registry indexes in step. Write artifact content (the Markdown body and descriptive fields) directly.
+
+| To | Run |
+|---|---|
+| Capture a new change request, in the human's words | `codesdlc create-change-request` |
+| Propose a project or change decision | `codesdlc create-decision-record --type pdr` or `--type cdr` |
+| Create a SPEC, PLAN, TASK, TEST-PLAN, REVIEW, REPORT, or backlog item (AB) | `codesdlc create-artifact --type <TYPE> --title "<title>" --reference <field>=<ID>` |
+| Change a status | `codesdlc set-status <ID> <status>` |
+| Close a change request | `codesdlc set-status <CR-ID> closed --resolution completed` (or `rejected`, `deferred`, `cancelled`) |
+| Request a human decision on an artifact | `codesdlc create-artifact --type APPROVAL --title "<title>" --reference artifact_id=<ID>` |
+| Request a human decision on a change request | add `--stage workflow_profile` or `--stage human_validation` |
+| Find and trace work | `codesdlc list`, `codesdlc show <ID> --related`, `codesdlc search "<text>"`, `codesdlc status` |
+| Check your work | `codesdlc validate` |
+
+Run `codesdlc <command> --help` for options. Each skill lists the commands for its activity.
+
+- Never run `codesdlc record-approval`, work around its interactive-terminal check, or edit an approval record. The approver records decisions.
+- Never assign IDs yourself or edit registry index files.
+- After a material change to an approved artifact, increment its `version` and request a new approval.
+- Run `codesdlc validate` after changing artifacts, and report failures instead of hiding them.
 
 Maintain traceability between:
 

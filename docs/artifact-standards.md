@@ -238,6 +238,8 @@ comments: "Scope and acceptance criteria approved."
 
 An approval applies to the exact artifact version recorded. If that version changes materially, the project must determine whether renewed approval is required. The agent must not infer approval from a status label, conversation silence, or an informal comment that does not clearly authorize the decision.
 
+Request a decision with `codesdlc create-artifact --type APPROVAL --reference artifact_id=<ID>` (add `--stage` for a change request), which creates a pending draft tied to the target's current version. The approver records the decision with `codesdlc record-approval <APPROVAL-ID>` from an interactive terminal; see [`cli-design.md`](cli-design.md).
+
 Validation recognizes these approval stages (`approval_stage` in the approval template):
 
 | Stage | Approved artifact | Meaning |

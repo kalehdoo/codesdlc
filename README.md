@@ -51,6 +51,17 @@ A typical change moves through the following stages. The exact workflow can be c
 
 Not every change needs the same level of ceremony. A typo correction should not require the same process as a database redesign. codesdlc will support configurable workflows and approval requirements based on change type and risk.
 
+### See it in action
+
+From the repository root, run the end-to-end demo:
+
+```sh
+npm install
+npm run demo
+```
+
+It walks through exploring a project, adding agent support, taking a change from request to delivery with approvals, lighter and stricter workflows, and validation catching mistakes, all on a copy of `examples/sample-project/`. The [CLI reference](docs/cli-design.md) describes every command.
+
 ### Creating a change request
 
 From the root of a codesdlc-enabled project, run:
@@ -60,6 +71,23 @@ codesdlc create-change-request
 ```
 
 The interactive prompts populate the project's change-request template when it uses the supported placeholders, otherwise the bundled template. codesdlc assigns the next project-wide `CR-NNNN` ID, creates a slugged Markdown file under the current year's change-request directory, and updates both the yearly and root indexes. Existing IDs and files are checked before writing; if another creation is already in progress, retry after it finishes.
+
+### Requesting and recording an approval
+
+An agent or developer requests a human decision by creating a pending approval draft for the exact artifact version:
+
+```sh
+codesdlc create-artifact --type APPROVAL --title "Approve export specification" --reference artifact_id=SPEC-0002
+codesdlc create-artifact --type APPROVAL --title "Validate export" --reference artifact_id=CR-0002 --stage human_validation
+```
+
+The approver then records the decision from an interactive terminal:
+
+```sh
+codesdlc record-approval APPROVAL-0005 --decision approved --comments "Scope approved."
+```
+
+The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.
 
 ## Design goals
 

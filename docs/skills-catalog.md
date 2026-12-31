@@ -24,11 +24,11 @@ codesdlc skills follow `docs/skill-standards.md`.
 | Skill | Responsibility |
 |---|---|
 | `change-discovery` | Understand a proposed change, inspect relevant project context, challenge assumptions, ask focused questions, and align with the human before specification. |
-| `project-discovery` | Inspect the repository, technology stack, structure, dependencies, code paths, and existing implementation. |
+| `project-discovery` | Understand the project itself, not tied to any change: purpose, stack, structure, dependencies, conventions, documentation, how to build and test, and SDLC state. |
 | `knowledge-review` | Review product, design, architecture, development, and other project documentation relevant to a change. |
 | `decision-review` | Find and interpret accepted PDRs that apply to the proposed change. |
 
-`change-discovery` is the normal entry skill for substantive changes. It may perform focused project and knowledge discovery itself or request the supporting discovery skills when those are available. Avoid making users invoke several skills just to begin a change.
+`change-discovery` is the normal entry skill for substantive changes. `project-discovery` is a separate skill for anything about the project that is not a change: onboarding, answering questions, and establishing context after a brownfield `init`. `change-discovery` reuses its findings or performs focused discovery itself. Avoid making users invoke several skills just to begin a change.
 
 ### 2. Request and specification
 
@@ -37,7 +37,8 @@ codesdlc skills follow `docs/skill-standards.md`.
 | `request-review` | Evaluate a change request for clarity, completeness, feasibility, scope, dependencies, risks, and conflicts. |
 | `specification` | Create or revise a draft functional and technical specification from an aligned request. |
 | `spec-review` | Independently review a specification for correctness, completeness, consistency, feasibility, and testability. |
-| `decision-proposal` | Identify project-wide decisions and prepare PDR proposals for human review. |
+| `requirements-clarification` | Resolve specific open questions that block a specification, plan, task, or test plan, and record the human's answers durably. |
+| `decision-proposal` | Identify decisions worth recording and prepare draft PDRs (project-wide) or CDRs (one change) for human review. |
 
 ### 3. Planning and test preparation
 
@@ -57,6 +58,7 @@ codesdlc skills follow `docs/skill-standards.md`.
 | `test-execution` | Execute the approved tests, investigate failures, and record evidence. |
 | `documentation-update` | Identify and update project documentation affected by an approved implementation. |
 | `implementation-report` | Produce an evidence-based completion report covering changes, tests, reviews, deviations, and validation. |
+| `human-validation-preparation` | Assemble the acceptance criteria, evidence, and steps a human needs to validate a completed change, and request the validation decision. |
 
 ### 5. SDLC management and governance
 
@@ -82,6 +84,8 @@ Implement the skills in small groups. The first group should establish the main 
 9. `code-review`
 10. `implementation-report`
 
+The second group added the skills design §9.3 also requires: `requirements-clarification`, `decision-proposal`, and `human-validation-preparation`. `project-discovery` was then added as its own skill. These 14 skills are implemented.
+
 The remaining skills can be added as the workflow and CLI mature. Some functions should be implemented as deterministic tooling rather than skills.
 
 ## Skill versus tooling
@@ -98,6 +102,8 @@ Use CLI commands or scripts for deterministic operations such as:
 - detecting local modifications before updates.
 
 A skill may invoke or recommend a tool, but it must not pretend that a deterministic check has passed without running it.
+
+Every implemented skill has a `## CLI commands` section naming the `codesdlc` commands for its activity: creating artifacts with `create-artifact`, `create-change-request`, or `create-decision-record`; changing status with `set-status`; requesting human decisions with APPROVAL drafts; and checking work with `validate`. Some catalog entries, such as `artifact-management`, `approval-management`, and `sdlc-status`, are now largely covered by those commands.
 
 ## General-purpose alignment
 

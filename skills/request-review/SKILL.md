@@ -71,9 +71,15 @@ This is an agent recommendation, not human approval.
 
 ## Expected output
 
-Create a review artifact if required by the workflow. Include the request ID and version, review date, reviewer identity where available, scope reviewed, findings and evidence, assumptions, open questions, dependencies, risks, related artifacts, and recommended disposition.
+Record the review where the project keeps discovery output (see CLI commands). Include the request ID and version, review date, reviewer identity where available, scope reviewed, findings and evidence, assumptions, open questions, dependencies, risks, related artifacts, and recommended disposition.
 
 Do not rewrite the original request. Record proposed clarifications separately and ask the human to confirm them.
+
+## CLI commands
+
+- Check for duplicates and conflicts: `codesdlc search "<keywords>"`, `codesdlc list --type CR`, and `codesdlc show <ID> --related` for related requests, specifications, decisions, and backlog items.
+- A `REVIEW` artifact links to a specification, so a request review is recorded where the project keeps discovery output, never in the human-authored request text. Record a decision that settles a question with `codesdlc create-decision-record --type cdr`.
+- The disposition belongs to the human. Only on their explicit instruction, close a rejected or deferred request with `codesdlc set-status <CR-ID> closed --resolution rejected` (or `deferred`).
 
 ## Governance
 
