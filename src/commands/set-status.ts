@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { resolve } from "node:path";
-import { setArtifactStatus } from "../artifacts/status.js";
+import { setArtifactStatus } from "../core/artifacts/status.js";
 
 export function registerSetStatusCommand(program: Command): void {
   program

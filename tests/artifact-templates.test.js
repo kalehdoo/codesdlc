@@ -3,11 +3,11 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createArtifact } from "../dist/artifacts/create.js";
-import { createChangeRequest } from "../dist/change-requests/create.js";
+import { createArtifact } from "../dist/core/artifacts/create.js";
+import { createChangeRequest } from "../dist/core/change-requests/create.js";
 import { validateProjectConfigPaths } from "../dist/core/config.js";
-import { createDecisionRecord } from "../dist/decisions/create.js";
-import { initializeProject } from "../dist/installer/init.js";
+import { createDecisionRecord } from "../dist/core/decisions/create.js";
+import { initializeProject } from "../dist/core/init/initialize.js";
 
 const CUSTOM_TEMPLATES = "governance/templates";
 

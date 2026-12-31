@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { resolve } from "node:path";
-import { createArtifact } from "../artifacts/create.js";
+import { createArtifact } from "../core/artifacts/create.js";
 
 export function registerCreateArtifactCommand(program: Command): void {
   program

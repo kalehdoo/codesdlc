@@ -17,7 +17,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
 - **Phases 6–7:** Not started.
-- **Test suite:** 113/113 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 117/117 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -54,7 +54,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Standardize the package identity and executable name as `codesdlc` (the package metadata was already named `codesdlc`; the CLI program name and related references are now aligned).
 - [x] Rename the config and schema files used for new projects to `codesdlc.yml` and `codesdlc.schema.json`.
 - [x] Update in-repository documentation, templates, tests, and internal references to use codesdlc naming.
-- [ ] Complete the GitHub repository rename and update hosted URLs/badges after the repository is renamed.
+- [x] Complete the GitHub repository rename (owner, 2026-12-30: `kalehdoo/codesdlc`) and update hosted URLs. The repository has no badges.
 - [ ] Decide whether any old executable/package aliases are needed during a compatibility period.
 - [ ] Fix structural issues in `new-design.md`: the mis-nested §7.2 directory tree (superseded by `phase-0-decisions.md` §1), §20/§21 lacking headings, and §10.2 not listing the implemented `create-decision-record` and `catalog rebuild` commands.
 
@@ -67,8 +67,13 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Move atomic registry file writes into core and reuse them for CR creation and initialization.
 - [x] Validate known relationship fields against target artifact types; missing references continue to be rejected.
 - [x] Add workflow-gate validation using project workflow configuration and exact-version approval evidence, including readiness requirements before active task work.
-- [ ] Ensure all CLI commands call shared core services rather than duplicating business logic.
-  - [ ] Move business logic still outside core into core services: `src/validation/artifacts.ts` (~1,060 lines), `src/change-requests/create.ts` (~700 lines), and the inline rebuild logic in `src/commands/catalog.ts`.
+- [x] Ensure all CLI commands call shared core services rather than duplicating business logic.
+  - [x] Move business logic into core services. Validation, change-request and decision creation, artifact creation, status, versions, approvals, initialization, and project detection now live under `src/core/`; `src/commands/` only parses options, prompts, and prints.
+  - [x] Replace six separate artifact-folder resolvers with one (`src/core/artifact-locations.ts`), used by the catalog, validation, and creation.
+  - [x] Add shared services for what commands did inline: project loading (`project.ts`), catalog queries, relationships, search, and status summaries (`queries.ts`), catalog rebuild (`catalog-file.ts`), validation orchestration (`validation/project.ts`), and agent-list parsing.
+  - [x] Split the 1,070-line artifact validator into file, registry, and approval modules.
+  - [x] Publish the core as the package's main export (`src/core/index.ts`, `import … from "codesdlc"`) for the web application. Recording a human approval is deliberately excluded and stays CLI-only.
+  - [x] Guard the boundary with `tests/architecture.test.js`: commands may not import `fs`, YAML, or non-core modules; core may not import CLI code, prompt, print, or exit.
   - [x] Resolve the project artifact-template directory from configuration: the new optional `artifacts.templates` (project-root-relative, default `sdlc/templates/artifacts`) is used by `init`, CR, PDR/CDR, and `create-artifact` creation through shared helpers in `src/core/config.ts`, and checked by config path validation.
 
 ### Finalize and implement configuration
@@ -145,9 +150,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - Brownfield initialization: `init --template brownfield` is covered by tests that preserve existing files and directories, and was verified from the packed tarball.
 - Creating CRs and related artifacts: `create-change-request`, `create-decision-record`, and `create-artifact` cover every artifact type, with IDs from the shared ledger; the demo exercises all of them.
 - Alternate layouts: configured artifact directories and template folder are honored by every command and tested with non-default paths.
-- Relationship validation: `validate` checks references, required links, registry indexes, approvals, and workflow gates without depending on any agent. The code lives partly outside `src/core`; relocating it is tracked below and planned before Phase 6.
+- Relationship validation: `validate` checks references, required links, registry indexes, approvals, and workflow gates without depending on any agent. The code lives in `src/core` and is exported as the package's core API.
 
-**Post-release follow-up.** The unchecked items above do not block publishing. Open-ended items ("validate all artifact metadata…", "detect missing files…", "comprehensive automated coverage") are ongoing quality work rather than release gates. The concrete follow-ups are: high-impact additional controls; evidence for agent review, ticket tracking, and `require_tests`; test-case ID validation; CLI enforcement of the Git policy and default-branch detection for `base_branch`; moving business logic into core; the `new-design.md` structural fixes; the decision on old executable/package aliases; and the GitHub repository rename.
+**Post-release follow-up.** The unchecked items above do not block publishing. Open-ended items ("validate all artifact metadata…", "detect missing files…", "comprehensive automated coverage") are ongoing quality work rather than release gates. The concrete follow-ups are: high-impact additional controls; evidence for agent review, ticket tracking, and `require_tests`; test-case ID validation; CLI enforcement of the Git policy and default-branch detection for `base_branch`; the `new-design.md` structural fixes; and the decision on old executable/package aliases.
 
 ---
 
@@ -236,12 +241,12 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [ ] Record remaining limitations from the pilot. (The demo's hand-edited version bump is now `codesdlc bump-version`; it still edits `version` by hand only to show validation catching that mistake.)
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
   - [x] Rewrite `docs/cli-design.md` as an accurate reference for every implemented command, with planned commands (`serve`, `doctor`, `update`) listed separately.
-  - [x] Add `CHANGELOG.md` (Keep a Changelog format, with the 0.1.0 contents) and remove `adapters/` from `package.json` `files`; adapters are defined in code (`src/installer/adapters.ts`).
+  - [x] Add `CHANGELOG.md` (Keep a Changelog format, with the 0.1.0 contents) and remove `adapters/` from `package.json` `files`; adapters are defined in code (now `src/core/init/adapters.ts`).
   - [x] Add package metadata (repository, homepage, bugs, keywords), a `prepack` build, and exclude source maps from the package. `tests/package.test.js` checks that `files` entries exist and that the packed contents include what the CLI needs at runtime and exclude `src/`, `tests/`, `docs/`, and source maps.
   - [x] Verify the packed tarball installs and works: `codesdlc --version`, brownfield `init --yes` with both agents, `validate`, and the bundled demo.
   - [x] Fix `init` installing a hardcoded list of 10 skills; it now installs every canonical skill, so the four skills added later reach projects. A test checks every agent's skill folder.
   - [x] Add installation instructions to the README, refresh its status and repository structure, and add a maintainer release checklist (`docs/development/releasing.md`).
-  - [ ] Update the repository URLs in `package.json` after the GitHub repository rename.
+  - [x] Update the repository URLs in `package.json` after the GitHub repository rename (now `kalehdoo/codesdlc`).
 - [ ] Publish only after the Phase 1 exit criteria are met. (Met 2026-12-30; publishing is an owner action following `docs/development/releasing.md`.)
 
 ---

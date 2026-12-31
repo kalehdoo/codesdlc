@@ -2,7 +2,7 @@ import { Command } from "commander";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { resolve } from "node:path";
-import { createDecisionRecord, type DecisionRecordType } from "../decisions/create.js";
+import { createDecisionRecord, type DecisionRecordType } from "../core/decisions/create.js";
 
 /**
  * Reads answers line by line from one async iterator. Unlike

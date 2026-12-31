@@ -26,7 +26,7 @@ const sampleProject = join(repositoryRoot, "examples/sample-project");
 /** Run the whole demo. Returns the demo project directory and the number of steps run. */
 export async function runDemo({ directory, log = console.log } = {}) {
   if (!existsSync(cliPath)) throw new Error("dist/cli.js is missing. Run `npm run build` first.");
-  const { recordApprovalDecision } = await import(pathToFileURL(join(repositoryRoot, "dist/approvals/record.js")).href);
+  const { recordApprovalDecision } = await import(pathToFileURL(join(repositoryRoot, "dist/core/approvals/record.js")).href);
   const { updateFrontmatter, FRONTMATTER_PATTERN } = await import(pathToFileURL(join(repositoryRoot, "dist/core/frontmatter.js")).href);
 
   const project = directory ? resolve(directory) : mkdtempSync(join(tmpdir(), "codesdlc-demo-"));

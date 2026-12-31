@@ -6,12 +6,12 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse } from "yaml";
-import { recordApprovalDecision } from "../dist/approvals/record.js";
-import { createArtifact } from "../dist/artifacts/create.js";
-import { createChangeRequest } from "../dist/change-requests/create.js";
+import { recordApprovalDecision } from "../dist/core/approvals/record.js";
+import { createArtifact } from "../dist/core/artifacts/create.js";
+import { createChangeRequest } from "../dist/core/change-requests/create.js";
 import { buildArtifactCatalog } from "../dist/core/catalog.js";
 import { readProjectConfig } from "../dist/core/config.js";
-import { validateArtifacts } from "../dist/validation/artifacts.js";
+import { validateArtifacts } from "../dist/core/validation/artifacts.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const cliPath = join(repositoryRoot, "dist/cli.js");

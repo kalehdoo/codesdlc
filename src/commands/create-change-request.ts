@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import {
   createChangeRequest,
   type ChangeRequestInput
-} from "../change-requests/create.js";
+} from "../core/change-requests/create.js";
 
 interface PromptSession {
   lines: AsyncIterator<string>;

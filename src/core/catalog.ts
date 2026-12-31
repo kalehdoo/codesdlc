@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { parse } from "yaml";
-import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN, type ArtifactDefinition } from "./artifact-definitions.js";
-import { resolveArtifactDirectoryPath, resolveProjectRelativePath } from "./config.js";
+import { ARTIFACT_REFERENCE_PATTERN, type ArtifactDefinition } from "./artifact-definitions.js";
+import { resolveArtifactLocations } from "./artifact-locations.js";
 import { extractArtifactReferences, type ArtifactReference } from "./relationships.js";
 
 export interface ArtifactCatalogItem {
@@ -66,30 +66,8 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
 }
 
 export function buildArtifactCatalog(projectDirectory: string, projectConfig?: unknown): ArtifactCatalogItem[] {
-  const config = isRecord(projectConfig) ? projectConfig : undefined;
-  const artifacts = config && isRecord(config.artifacts) ? config.artifacts : undefined;
-  const directories = artifacts && isRecord(artifacts.directories) ? artifacts.directories : undefined;
-  const decisions = artifacts && isRecord(artifacts.decisions) ? artifacts.decisions : undefined;
-  const keys: Record<string, string> = {
-    CR: "change_requests", AB: "agent_backlog", CDR: "change_decisions", SPEC: "specifications", PLAN: "plans", TASK: "tasks", "TEST-PLAN": "test_plans", REVIEW: "reviews", APPROVAL: "approvals", REPORT: "reports"
-  };
-
   const items: ArtifactCatalogItem[] = [];
-  for (const definition of ARTIFACT_DEFINITIONS) {
-    let directory: string;
-    if (definition.prefix === "PDR") {
-      const projectLocation = decisions && isRecord(decisions.project) ? decisions.project : undefined;
-      directory = projectLocation
-        ? resolveProjectRelativePath(projectDirectory, projectLocation.root)
-        : resolveProjectRelativePath(projectDirectory, "docs/decisions");
-    } else if (definition.prefix === "CDR" && decisions && isRecord(decisions.change)) {
-      directory = resolveArtifactDirectoryPath(projectDirectory, artifacts?.root ?? "sdlc", decisions.change.root);
-    } else {
-      const configured = keys[definition.prefix] ? directories?.[keys[definition.prefix]] : undefined;
-      directory = configured !== undefined
-        ? resolveArtifactDirectoryPath(projectDirectory, artifacts?.root ?? "sdlc", configured)
-        : resolveProjectRelativePath(projectDirectory, definition.directory);
-    }
+  for (const { definition, directory } of resolveArtifactLocations(projectDirectory, projectConfig)) {
     for (const file of markdownFiles(directory)) {
       const item = readArtifact(file, definition, projectDirectory);
       if (item) items.push(item);

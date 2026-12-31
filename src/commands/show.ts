@@ -1,9 +1,8 @@
 import { Command } from "commander";
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { buildArtifactCatalog } from "../core/catalog.js";
-import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../core/config.js";
-import { validateConfig } from "../validation/config.js";
+import { resolve } from "node:path";
+import { readArtifactFile } from "../core/artifacts/read.js";
+import { loadProjectCatalog } from "../core/project.js";
+import { findArtifact, getArtifactRelationships } from "../core/queries.js";
 
 export function registerShowCommand(program: Command): void {
   program
@@ -14,34 +13,18 @@ export function registerShowCommand(program: Command): void {
     .action((id: string, options: { directory: string; related?: boolean }) => {
       const projectDirectory = resolve(options.directory);
       try {
-        const configPath = findProjectConfigPath(projectDirectory);
-        let projectConfig: unknown;
-        if (existsSync(configPath)) {
-          resolveSelectedProjectPath(projectDirectory, configPath);
-          const validation = validateConfig(configPath, projectDirectory);
-          if (!validation.valid) {
-            throw new Error(`Invalid config: ${validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
-          }
-          projectConfig = readProjectConfig(configPath);
-        }
-        const catalog = buildArtifactCatalog(projectDirectory, projectConfig);
-        const matches = catalog.filter((item) => item.id === id);
-        if (matches.length === 0) throw new Error(`Artifact ${id} was not found.`);
-        if (matches.length > 1) throw new Error(`Artifact ID ${id} is duplicated at: ${matches.map((item) => item.path).join(", ")}`);
-        const artifact = matches[0];
+        const { catalog } = loadProjectCatalog(projectDirectory, { validate: true });
+        const artifact = findArtifact(catalog, id);
         console.log(`\n${artifact.id} — ${artifact.title}`);
         console.log(`Type: ${artifact.type} | Status: ${artifact.status} | Version: ${artifact.version}`);
         console.log(`File: ${artifact.path}\n`);
-        process.stdout.write(readFileSync(join(projectDirectory, artifact.path), "utf8"));
+        process.stdout.write(readArtifactFile(projectDirectory, artifact));
         if (options.related) {
-          const byId = new Map(catalog.map((item) => [item.id, item]));
-          const outgoing = [...new Map(artifact.references.filter((reference) => reference.id !== artifact.id).map((reference) => [`${reference.id}:${reference.field}`, reference])).values()];
-          const incoming = catalog.filter((item) => item.id !== artifact.id && item.references.some((reference) => reference.id === artifact.id));
+          const { outgoing, incoming } = getArtifactRelationships(catalog, artifact);
           console.log("\nRelationships");
           console.log("Outgoing:");
           if (outgoing.length === 0) console.log("  None");
-          for (const reference of outgoing) {
-            const target = byId.get(reference.id);
+          for (const { reference, target } of outgoing) {
             console.log(`  ${reference.field}: ${reference.id}${target ? ` — ${target.title}` : " — missing from catalog"}`);
           }
           console.log("Incoming:");

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test from "node:test";
 import { resolveArtifactDirectoryPath, resolveProjectRelativePath, validateProjectConfigPaths } from "../dist/core/config.js";
-import { validateArtifacts } from "../dist/validation/artifacts.js";
+import { validateArtifacts } from "../dist/core/validation/artifacts.js";
 
 function withProject(run) {
   const project = mkdtempSync(join(tmpdir(), "codesdlc-path-test-"));

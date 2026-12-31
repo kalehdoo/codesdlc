@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 
-import { getFrameworkRoot } from "../utils/paths.js";
+import { getFrameworkRoot } from "../paths.js";
 import {
   readProjectConfig,
   resolveSelectedProjectPath,
   validateProjectConfigPaths
-} from "../core/config.js";
+} from "../config.js";
 
 export interface ValidationIssue {
   path: string;

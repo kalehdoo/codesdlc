@@ -11,8 +11,8 @@ import {
 import { createHash } from "node:crypto";
 import { basename, dirname, join, relative } from "node:path";
 import { parse, stringify } from "yaml";
-import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveArtifactTemplateDirectory, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
-import { getFrameworkRoot } from "../utils/paths.js";
+import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveArtifactTemplateDirectory, resolveProjectRelativePath, resolveSelectedProjectPath } from "../config.js";
+import { getFrameworkRoot } from "../paths.js";
 import { AGENT_ADAPTERS } from "./adapters.js";
 import {
   createYearRegistry,
@@ -21,7 +21,7 @@ import {
   writeRegistryFile,
   type RootRegistry,
   type YearRegistry
-} from "../core/registry.js";
+} from "../registry.js";
 
 export interface InitOptions {
   template: "greenfield" | "brownfield";

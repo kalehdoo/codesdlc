@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { resolve } from "node:path";
-import { bumpArtifactVersion } from "../artifacts/version.js";
+import { bumpArtifactVersion } from "../core/artifacts/version.js";
 
 export function registerBumpVersionCommand(program: Command): void {
   program

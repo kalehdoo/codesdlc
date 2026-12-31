@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kalehdoo/nodeweave.git"
+    "url": "git+https://github.com/kalehdoo/codesdlc.git"
   },
-  "homepage": "https://github.com/kalehdoo/nodeweave#readme",
+  "homepage": "https://github.com/kalehdoo/codesdlc#readme",
   "bugs": {
-    "url": "https://github.com/kalehdoo/nodeweave/issues"
+    "url": "https://github.com/kalehdoo/codesdlc/issues"
   },
   "keywords": [
     "sdlc",
@@ -22,6 +22,15 @@
     "cli"
   ],
   "type": "module",
+  "main": "./dist/core/index.js",
+  "types": "./dist/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "codesdlc": "dist/cli.js"
   },

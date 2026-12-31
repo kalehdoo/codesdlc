@@ -13,12 +13,12 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { parse } from "yaml";
-import { initializeProject } from "../dist/installer/init.js";
-import { validateArtifacts } from "../dist/validation/artifacts.js";
-import { createDecisionRecord } from "../dist/decisions/create.js";
-import { detectProject } from "../dist/project/detect.js";
+import { initializeProject } from "../dist/core/init/initialize.js";
+import { validateArtifacts } from "../dist/core/validation/artifacts.js";
+import { createDecisionRecord } from "../dist/core/decisions/create.js";
+import { detectProject } from "../dist/core/init/detect.js";
 import { buildArtifactCatalog } from "../dist/core/catalog.js";
-import { createArtifact } from "../dist/artifacts/create.js";
+import { createArtifact } from "../dist/core/artifacts/create.js";
 import { readProjectConfig } from "../dist/core/config.js";
 import {
   artifactSequence,

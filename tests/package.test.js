@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { initializeProject } from "../dist/installer/init.js";
+import { initializeProject } from "../dist/core/init/initialize.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const packageJson = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
@@ -43,6 +43,8 @@ test("the npm package contains what the CLI needs at runtime and nothing it shou
 
   for (const required of [
     "dist/cli.js",
+    "dist/core/index.js",
+    "dist/core/index.d.ts",
     "policies/workflow-profiles.yml",
     "schemas/codesdlc.schema.json",
     "templates/codesdlc.yml",

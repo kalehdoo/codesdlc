@@ -1,9 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FRONTMATTER_PATTERN as FRONTMATTER, updateFrontmatter } from "../core/frontmatter.js";
-import { buildArtifactCatalog, type ArtifactCatalogItem } from "../core/catalog.js";
-import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../core/config.js";
-import { writeRegistryTextFile } from "../core/registry.js";
+import { FRONTMATTER_PATTERN as FRONTMATTER, updateFrontmatter } from "../frontmatter.js";
+import type { ArtifactCatalogItem } from "../catalog.js";
+import { loadProjectCatalog } from "../project.js";
+import { findArtifact } from "../queries.js";
+import { writeRegistryTextFile } from "../registry.js";
 
 export const APPROVAL_DECISIONS = ["approved", "rejected", "changes_requested"] as const;
 export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
@@ -56,9 +57,7 @@ function isDecision(value: string): value is ApprovalDecision {
 }
 
 function loadCatalog(projectDirectory: string): ArtifactCatalogItem[] {
-  const configPath = resolveSelectedProjectPath(projectDirectory, findProjectConfigPath(projectDirectory));
-  if (!existsSync(configPath)) throw new Error("Initialize codesdlc before recording an approval decision.");
-  return buildArtifactCatalog(projectDirectory, readProjectConfig(configPath));
+  return loadProjectCatalog(projectDirectory, { requireConfig: "recording an approval decision" }).catalog;
 }
 
 /**
@@ -67,11 +66,7 @@ function loadCatalog(projectDirectory: string): ArtifactCatalogItem[] {
  */
 export function findPendingApproval(projectDirectory: string, approvalId: string): PendingApproval {
   const catalog = loadCatalog(projectDirectory);
-  const matches = catalog.filter((item) => item.id === approvalId);
-  if (matches.length === 0) throw new Error(`Approval ${approvalId} was not found in the configured artifact directories.`);
-  if (matches.length > 1) throw new Error(`Approval ID ${approvalId} is used by more than one file: ${matches.map((item) => item.path).join(", ")}.`);
-
-  const approval = matches[0];
+  const approval = findArtifact(catalog, approvalId, "Approval");
   if (approval.prefix !== "APPROVAL") throw new Error(`${approvalId} is a ${approval.type}, not an approval record.`);
   if (approval.status !== "pending") {
     throw new Error(`${approvalId} is already ${approval.status}. Recorded decisions are not changed; create a new approval request instead.`);

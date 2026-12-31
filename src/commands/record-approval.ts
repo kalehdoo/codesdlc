@@ -8,7 +8,7 @@ import {
   findPendingApproval,
   recordApprovalDecision,
   type ApprovalDecision
-} from "../approvals/record.js";
+} from "../core/approvals/record.js";
 
 interface RecordApprovalOptions {
   decision: ApprovalDecision;

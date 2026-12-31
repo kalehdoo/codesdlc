@@ -2,10 +2,11 @@ import { Command, Option } from "commander";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { resolve } from "node:path";
-import { detectProject, type ProjectType } from "../project/detect.js";
-import { initializeProject } from "../installer/init.js";
+import { detectProject, type ProjectType } from "../core/init/detect.js";
+import { initializeProject } from "../core/init/initialize.js";
+import { parseAgentList, type AgentName } from "../core/init/adapters.js";
 
-type Agent = "codex" | "claude";
+type Agent = AgentName;
 
 interface InitCommandOptions {
   template?: ProjectType;
@@ -57,31 +58,6 @@ async function collectProjectFileMappings(
     }
   }
   return mappings;
-}
-
-function parseAgents(value: string): Agent[] {
-  const agents = value
-    .split(",")
-    .map((agent) => agent.trim().toLowerCase())
-    .filter(Boolean);
-
-  const invalid = agents.filter(
-    (agent) => agent !== "codex" && agent !== "claude"
-  );
-
-  if (invalid.length > 0) {
-    throw new Error(
-      `Unsupported agent(s): ${invalid.join(", ")}. Use codex, claude, or both.`
-    );
-  }
-
-  const unique = [...new Set(agents)] as Agent[];
-
-  if (unique.length === 0) {
-    throw new Error("Select at least one agent.");
-  }
-
-  return unique;
 }
 
 export function registerInitCommand(program: Command): void {
@@ -151,11 +127,7 @@ export function registerInitCommand(program: Command): void {
                 "both"
               ));
 
-        const agents = parseAgents(
-          agentsInput.toLowerCase() === "both"
-            ? "codex,claude"
-            : agentsInput
-        );
+        const agents = parseAgentList(agentsInput);
 
         console.log(`Selected template: ${template}`);
         console.log(`Selected agents: ${agents.join(", ")}`);
