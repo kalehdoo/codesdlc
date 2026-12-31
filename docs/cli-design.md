@@ -38,7 +38,7 @@ Installs codesdlc into the current project.
 
 - `--template greenfield|brownfield`: the project type; detected when omitted.
 - `--agents codex,claude`: the coding agents to install instructions and skills for.
-- `--interface cli`: the CLI interface. `web` is reserved for the planned local web UI and is rejected for now.
+- `--interface cli|web`: how you plan to use codesdlc (default: `cli`). Both install the same files; `web` also tells you how to start the web application with `codesdlc serve`.
 - `-y, --yes`: accept detected defaults without prompting.
 
 `init` creates the `sdlc/` directory layout, the configuration file `sdlc/config/codesdlc.yml`, agent rules, artifact templates (in `artifacts.templates`), registry indexes, and the selected agents' instruction files and skills (see section 6). It detects existing documentation, project rules, and agent instruction files and, when interactive, lets you map them into the configuration.
@@ -145,9 +145,9 @@ The pages use a JSON API, which is not a stable interface yet:
 | Endpoint | Returns |
 |---|---|
 | `/api/project` | Project name, type, configuration path, and whether validation passes |
-| `/api/status` | Artifact counts by status, workflow gate issues, and open, active, blocked, and approval-pending work |
+| `/api/status` | Artifact counts by status, workflow gate issues, and open, active, blocked, and approval-pending work, and recently updated artifacts |
 | `/api/validation` | The issues `codesdlc validate` reports |
-| `/api/config` | The configuration and its issues |
+| `/api/config` | The configuration and its issues, and which project and documentation files exist |
 | `/api/artifacts?type=&status=&q=` | Artifacts, filtered and searched like `list` and `search` |
 | `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source; for a change request, also its progress by stage |
 
@@ -205,7 +205,6 @@ Commands exit with `0` on success and `1` on any failure, including validation f
 
 These are designed but not implemented yet:
 
-- `codesdlc init --interface web`: finish initialization with the web application (plan Phase 6).
 - `codesdlc doctor`: check the installation and environment (configuration, directories, installed skills, agent entrypoints, templates) and report errors, warnings, and information separately.
 - `codesdlc update`: update installed framework files to a new version, preserving customizations and showing a summary before applying changes.
 - More specific exit codes (for example, separate codes for invalid arguments, configuration errors, validation failures, and conflicts) and machine-readable validation reports for CI.

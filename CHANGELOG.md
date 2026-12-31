@@ -7,7 +7,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 ### Added
 
 - `codesdlc serve` starts a read-only web application for the project on `127.0.0.1:4317`, with a dashboard, change requests, artifacts with search and links, decisions, validation, and configuration. Change requests show their progress by lifecycle stage and what is missing before they can be closed. It follows file changes and refuses requests from other websites.
-- Core API: `ProjectStore`, an in-memory project view that follows file changes, `summarizeWork`, and `describeChange` and `evaluateChangeCompletion`, which report what a change still needs.
+- The web application's dashboard lists recently updated artifacts, and its configuration page shows which project and documentation files exist or are missing from the configuration.
+- `codesdlc init --interface web` is now accepted. It installs the same files as `cli` and points to `codesdlc serve`.
+- Catalog entries include `createdAt` and `updatedAt`.
+- Core API: `ProjectStore`, an in-memory project view that follows file changes, `summarizeWork`, `recentArtifacts`, `describeProjectFiles`, and `describeChange` and `evaluateChangeCompletion`, which report what a change still needs.
 
 ## [0.2.0] - 2026-12-30
 

@@ -10,6 +10,12 @@ function settings(value: unknown, trail: string[] = []): { name: string; value: 
   return [{ name: trail.join(" › "), value: text }];
 }
 
+const FILE_STATES = {
+  found: { label: "found", tone: "good" },
+  absent: { label: "not in the project", tone: "neutral" },
+  unmapped: { label: "not in the configuration", tone: "wait" }
+};
+
 export function Configuration() {
   const { data, error } = useApi<ConfigResponse>("/api/config");
   if (!data) return <Loading error={error} />;
@@ -24,6 +30,26 @@ export function Configuration() {
           <IssueList issues={data.issues.map(({ path, message }) => ({ place: path, message }))} />
         </section>
       )}
+      <section>
+        <h2>Project files and documentation</h2>
+        <p className="muted">Paths named in the configuration, and common files found in the project that it does not name.</p>
+        {data.projectFiles.length === 0 ? <p className="empty">None configured or found.</p> : (
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Path</th><th scope="col">Setting</th><th scope="col">State</th></tr></thead>
+              <tbody>
+                {data.projectFiles.map(({ setting, path, state }) => (
+                  <tr key={`${setting}:${path}`}>
+                    <td className="path">{path}</td>
+                    <td className="path">{setting}</td>
+                    <td><span className={`status ${FILE_STATES[state].tone}`}>{FILE_STATES[state].label}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       {groups.map(([key, value]) => {
         const nested = typeof value === "object" && value !== null;
         return (

@@ -6,6 +6,7 @@ import {
   getArtifactRelationships,
   ProjectStore,
   readArtifactFile,
+  recentArtifacts,
   searchArtifacts,
   summarizeStatus,
   summarizeWork
@@ -15,6 +16,8 @@ import { loadWebFiles, webBuildId } from "./web-files.js";
 /** The server only ever listens on the loopback interface; this is not configurable. */
 export const SERVER_HOST = "127.0.0.1";
 export const DEFAULT_SERVER_PORT = 4317;
+
+const RECENT_LIMIT = 8;
 
 const SECURITY_HEADERS = {
   "cache-control": "no-store",
@@ -92,7 +95,7 @@ export function createServer(projectDirectory: string): FastifyInstance {
 
   app.get("/api/status", () => {
     const { revision, catalog, validation } = store.read();
-    return { revision, ...summarizeStatus(catalog, validation.config), work: summarizeWork(catalog) };
+    return { revision, ...summarizeStatus(catalog, validation.config), work: summarizeWork(catalog), recent: recentArtifacts(catalog, RECENT_LIMIT) };
   });
 
   app.get("/api/validation", () => {
@@ -107,14 +110,15 @@ export function createServer(projectDirectory: string): FastifyInstance {
   });
 
   app.get("/api/config", () => {
-    const { revision, validation } = store.read();
+    const { revision, validation, projectFiles } = store.read();
     return {
       revision,
       path: relative(projectDirectory, validation.configPath),
       found: validation.configFound,
       issues: validation.configIssues,
       // Absent while the configuration is invalid; the issues explain why.
-      config: validation.config
+      config: validation.config,
+      projectFiles
     };
   });
 

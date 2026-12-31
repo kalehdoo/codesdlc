@@ -12,13 +12,13 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
 - **Phase 1 — Framework foundation:** Complete (exit criteria met; owner decision 2026-12-30). Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger. The remaining unchecked Phase 1 items are post-release improvements and do not block publishing. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
-- **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
+- **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; `--interface web` installs the same files and points to `codesdlc serve`.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
-- **Phase 6 — Read-only local web application:** In progress. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen. Detected project-file mappings, recent activity, and `init --interface web` remain.
+- **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
 - **Phase 7:** Not started.
-- **Test suite:** 133/133 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 135/135 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -174,8 +174,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 
 ### Interface selection
 
-- [x] Support `codesdlc init --interface cli`; reserve `--interface web` and reject it clearly until local UI setup exists.
-- [ ] Ensure selecting the web interface includes CLI functionality rather than replacing it.
+- [x] Support `codesdlc init --interface cli`; `--interface web` was reserved until the local UI existed and is now accepted.
+- [x] Ensure selecting the web interface includes CLI functionality rather than replacing it.
 
 **Exit criteria:** Both initialization paths are safe and covered by tests, including projects with existing files and non-default layouts.
 
@@ -259,7 +259,7 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [x] Add Fastify and React/Vite/TypeScript around shared core services.
   - [x] Fastify server with a read-only JSON API (`src/server/app.ts`), documented in `docs/cli-design.md`.
   - [x] React/Vite/TypeScript frontend (`web/`) with a collapsible sidebar and breadcrumbs, built into the npm package and served by the same server. React and Vite are build-time dependencies only.
-- [ ] Add the `codesdlc serve` command, and enable `init --interface web` once the UI exists. (`serve` is done.)
+- [x] Add the `codesdlc serve` command, and enable `init --interface web` once the UI exists.
 - [x] Bind to `127.0.0.1`, default port `4317`. The address is deliberately not configurable.
 - [x] Restrict filesystem operations to the selected project and validate paths, including symlinks.
 
@@ -270,9 +270,9 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [x] Artifact explorer: browse, search, inspect metadata/relationships, and open original files. (The original is shown as read-only source; it is not opened in an editor.)
 - [x] Change detail: artifact hierarchy and missing/pending items. `describeChange` applies the requirements validation enforces on closed changes to changes in any status. High-impact additional controls are not checked, and the page says so.
 - [x] Project decisions: PDRs and related CDRs.
-- [ ] Configuration: settings, path validation, and detected project-file mappings. (Settings and path validation are done.)
+- [x] Configuration: settings, path validation, and detected project-file mappings.
 - [x] Show validation issues in the UI. Files too malformed to catalogue appear only there, so the explorer must not look complete without them.
-- [ ] Recent activity on the dashboard (design §11.2). Needs `updated_at` in the catalog.
+- [x] Recent activity on the dashboard (design §11.2), from the dates recorded in artifacts.
 
 ### Synchronization and safety
 
@@ -281,9 +281,9 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [x] Read project content from files and reuse CLI validation logic.
 - [x] Refuse cross-origin requests and unexpected `Host` headers. This covers reads as well as future writes, because DNS rebinding would otherwise let a website read the project.
 - [x] Render artifact Markdown safely, without running HTML or scripts embedded in it.
-- [ ] Keep the initial UI read-only; do not add editing or approval actions in this phase.
+- [x] Keep the initial UI read-only; do not add editing or approval actions in this phase.
 
-**Exit criteria:** Users can browse and search without the CLI, external changes appear in the UI, and project files remain authoritative.
+**Exit criteria — met:** Users can browse and search without the CLI, external changes appear in the UI, and project files remain authoritative.
 
 ---
 

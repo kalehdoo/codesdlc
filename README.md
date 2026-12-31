@@ -133,7 +133,7 @@ codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --stat
 
 ## Repository status
 
-codesdlc is pre-1.0. The CLI, artifact templates, workflow profiles, approvals, validation, 14 agent skills, and Codex and Claude Code support are implemented and tested; see the [CHANGELOG](CHANGELOG.md). A read-only local web application (`codesdlc serve`) is in development. Until 1.0, minor releases may include breaking changes, which the changelog calls out.
+codesdlc is pre-1.0. The CLI, artifact templates, workflow profiles, approvals, validation, 14 agent skills, and Codex and Claude Code support are implemented and tested; see the [CHANGELOG](CHANGELOG.md). A read-only local web application is available through `codesdlc serve`. Until 1.0, minor releases may include breaking changes, which the changelog calls out.
 
 ## Working example
 

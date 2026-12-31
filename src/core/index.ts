@@ -19,6 +19,7 @@ export {
   legacyConfigWarning
 } from "./config.js";
 
+export { describeProjectFiles, type ProjectFileMapping } from "./project-files.js";
 export { ProjectStore, type ProjectSnapshot } from "./project-store.js";
 
 // Artifact types and locations
@@ -34,6 +35,7 @@ export {
   filterArtifacts,
   findArtifact,
   getArtifactRelationships,
+  recentArtifacts,
   searchArtifacts,
   summarizeStatus,
   summarizeWork,

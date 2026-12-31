@@ -69,6 +69,42 @@ test("artifacts can be filtered, searched, and read with their relationships", (
   assert.equal((await send("/nowhere")).status, 404);
 }));
 
+test("recent activity follows the dates recorded in artifacts", () => withServer(async ({ project, send }) => {
+  const recent = async () => (await send("/api/status")).body.recent;
+  const dates = (await recent()).map((item) => item.updatedAt ?? item.createdAt);
+  assert.ok(dates.length > 0 && dates.length <= 8);
+  assert.deepEqual(dates, [...dates].sort().reverse());
+
+  const file = join(project, "sdlc/approvals/APPROVAL-0001.md");
+  writeFileSync(file, readFileSync(file, "utf8").replace(/^updated: .*$/m, "updated: 2027-01-05"));
+  const [latest] = await recent();
+  assert.deepEqual([latest.id, latest.updatedAt], ["APPROVAL-0001", "2027-01-05"]);
+}));
+
+test("configured, absent, and unmapped project files are listed and followed", () => withServer(async ({ root, project, send }) => {
+  const files = async () => {
+    const { revision, projectFiles } = (await send("/api/config")).body;
+    return { revision, state: (setting) => projectFiles.find((item) => item.setting === setting)?.state };
+  };
+  const before = await files();
+  assert.equal(before.state("project_files.readme"), "found");
+  assert.equal(before.state("project_files.contributing"), "absent");
+
+  writeFileSync(join(project, "CONTRIBUTING.md"), "Welcome.\n");
+  const added = await files();
+  assert.equal(added.state("project_files.contributing"), "found");
+  assert.ok(added.revision > before.revision, "open pages learn about the new file");
+
+  const config = join(project, "sdlc/config/codesdlc.yml");
+  writeFileSync(config, readFileSync(config, "utf8").replace(/^  contributing: .*\n/m, ""));
+  assert.equal((await files()).state("project_files.contributing"), "unmapped");
+
+  rmSync(join(project, "CONTRIBUTING.md"));
+  writeFileSync(join(root, "outside.md"), "Outside.\n");
+  symlinkSync(join(root, "outside.md"), join(project, "CONTRIBUTING.md"));
+  assert.equal((await files()).state("project_files.contributing"), undefined, "a link out of the project is not offered");
+}));
+
 test("a change request lists its artifacts by stage and what is missing", () => withServer(async ({ project, send }) => {
   const change = async () => (await send("/api/artifacts/CR-0001")).body.change;
   const stage = (overview, name) => overview.stages.find((item) => item.stage === name);
