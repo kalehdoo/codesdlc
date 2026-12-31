@@ -25,7 +25,18 @@ export interface CreateArtifactInput {
   type: string;
   title: string;
   references?: string[];
+  /** APPROVAL only: the approval stage; required when the target is a change request. */
+  stage?: string;
 }
+
+/** Approval stages, and the artifact type each one approves. */
+export const APPROVAL_STAGE_TARGETS: Record<string, string> = {
+  specification: "specification",
+  implementation_plan: "implementation_plan",
+  test_plan: "test_plan",
+  workflow_profile: "change_request",
+  human_validation: "change_request"
+};
 
 export function createArtifact(projectDirectory: string, input: CreateArtifactInput, now = new Date()): { id: string; filePath: string } {
   const definition = ARTIFACT_DEFINITIONS.find((item) => item.type === input.type || item.prefix.toLowerCase() === input.type.toLowerCase());
@@ -49,7 +60,6 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
       return match ? [match[1]] : [];
     })
     : [];
-  const id = reserveNextArtifactId(projectDirectory, prefix, [...catalog.map((item) => item.id), ...existingIds]);
   const references = input.references ?? [];
   const validateTarget = (field: string, value: string) => {
     const target = catalog.find((item) => item.id === value);
@@ -75,6 +85,17 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   const approvalTarget = prefix === "APPROVAL"
     ? catalog.find((item) => item.id === suppliedReferences.get("artifact_id")?.[0])
     : undefined;
+  if (input.stage !== undefined && prefix !== "APPROVAL") throw new Error("--stage applies only to APPROVAL artifacts.");
+  let approvalStage: string | undefined;
+  if (approvalTarget) {
+    approvalStage = input.stage ?? (APPROVAL_STAGE_TARGETS[approvalTarget.type] === approvalTarget.type ? approvalTarget.type : undefined);
+    const stages = Object.keys(APPROVAL_STAGE_TARGETS).filter((stage) => APPROVAL_STAGE_TARGETS[stage] === approvalTarget.type);
+    if (stages.length === 0) throw new Error(`${approvalTarget.id} is a ${approvalTarget.type}, which has no approval stage.`);
+    if (!approvalStage) throw new Error(`Provide --stage for an approval of ${approvalTarget.id}: one of ${stages.join(", ")}.`);
+    if (APPROVAL_STAGE_TARGETS[approvalStage] !== approvalTarget.type) {
+      throw new Error(`Stage ${approvalStage} cannot approve ${approvalTarget.id}; use one of ${stages.join(", ")}.`);
+    }
+  }
   const collectionReferences = new Map<string, string[]>();
   for (const field of definition.requiredReferenceCollections ?? []) {
     const values = suppliedReferences.get(field) ?? [];
@@ -85,10 +106,14 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
 
   const templatePath = findArtifactTemplate(projectDirectory, config, TEMPLATE_BY_PREFIX[prefix], getFrameworkRoot());
   let content = readFileSync(templatePath, "utf8");
-  const date = now.toISOString().slice(0, 10);
+  // Local calendar date, matching change-request creation.
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const frontmatterMatch = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/);
   if (!frontmatterMatch) throw new Error(`Template ${TEMPLATE_BY_PREFIX[prefix]} has no valid frontmatter.`);
   const metadata = record(parse(frontmatterMatch[2]));
+  // Reserve the ID only after every input check has passed, so a rejected
+  // request does not use up an ID.
+  const id = reserveNextArtifactId(projectDirectory, prefix, [...catalog.map((item) => item.id), ...existingIds]);
   metadata.id = id;
   metadata.title = input.title;
   metadata.version = 1;
@@ -96,9 +121,12 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   metadata.updated_at = prefix === "APPROVAL" ? undefined : date;
   if (prefix === "APPROVAL") { metadata.created = date; metadata.updated = date; }
   const requiredFields = new Set([...(definition.requiredReferences ?? []), ...(definition.requiredReferenceCollections ?? [])]);
+  // Drop the template's example links (plain or nested) so they cannot be
+  // mistaken for real references; keep the new artifact's own ID.
   for (const [field, value] of Object.entries(metadata)) {
-    const containsArtifactId = typeof value === "string" && /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/.test(value);
-    if (containsArtifactId && !requiredFields.has(field)) delete metadata[field];
+    if (field === "id" || requiredFields.has(field)) continue;
+    const containsArtifactId = /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/.test(JSON.stringify(value) ?? "");
+    if (containsArtifactId) delete metadata[field];
   }
   for (const [field, values] of suppliedReferences) {
     metadata[field] = collectionReferences.has(field) || values.length > 1 ? values : values[0];
@@ -108,7 +136,7 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     metadata.artifact_type = approvalTarget.type;
     metadata.artifact_id = approvalTarget.id;
     metadata.artifact_version = approvalTarget.version;
-    metadata.approval_stage = approvalTarget.type;
+    metadata.approval_stage = approvalStage;
   }
   const yaml = stringify(metadata).trimEnd();
   content = `${frontmatterMatch[1]}${yaml}${frontmatterMatch[3]}${content.slice(frontmatterMatch[0].length)}`;

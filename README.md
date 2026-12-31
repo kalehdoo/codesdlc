@@ -61,6 +61,23 @@ codesdlc create-change-request
 
 The interactive prompts populate the project's change-request template when it uses the supported placeholders, otherwise the bundled template. codesdlc assigns the next project-wide `CR-NNNN` ID, creates a slugged Markdown file under the current year's change-request directory, and updates both the yearly and root indexes. Existing IDs and files are checked before writing; if another creation is already in progress, retry after it finishes.
 
+### Requesting and recording an approval
+
+An agent or developer requests a human decision by creating a pending approval draft for the exact artifact version:
+
+```sh
+codesdlc create-artifact --type APPROVAL --title "Approve export specification" --reference artifact_id=SPEC-0002
+codesdlc create-artifact --type APPROVAL --title "Validate export" --reference artifact_id=CR-0002 --stage human_validation
+```
+
+The approver then records the decision from an interactive terminal:
+
+```sh
+codesdlc record-approval APPROVAL-0005 --decision approved --comments "Scope approved."
+```
+
+The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.
+
 ## Design goals
 
 - **Agent-agnostic:** Keep the core methodology and artifact formats independent of any particular AI coding agent.

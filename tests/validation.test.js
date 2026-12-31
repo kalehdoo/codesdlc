@@ -1472,16 +1472,29 @@ test("create-artifact ties approval drafts to an existing exact artifact version
   try {
     writeValidConfig(projectRoot);
     writeChangeRequest(projectRoot);
-    const approval = createArtifact(projectRoot, {
+    assert.throws(() => createArtifact(projectRoot, {
       type: "APPROVAL",
       title: "Approve change request",
       references: ["artifact_id=CR-0001"]
+    }), /Provide --stage for an approval of CR-0001: one of workflow_profile, human_validation/);
+    assert.throws(() => createArtifact(projectRoot, {
+      type: "APPROVAL",
+      title: "Approve change request",
+      references: ["artifact_id=CR-0001"],
+      stage: "specification"
+    }), /Stage specification cannot approve CR-0001/);
+    const approval = createArtifact(projectRoot, {
+      type: "APPROVAL",
+      title: "Validate change request",
+      references: ["artifact_id=CR-0001"],
+      stage: "human_validation"
     });
     const content = readFileSync(join(projectRoot, approval.filePath), "utf8");
+    assert.match(content, /^id: APPROVAL-0001$/m);
     assert.match(content, /artifact_type: change_request/);
     assert.match(content, /artifact_id: CR-0001/);
     assert.match(content, /artifact_version: 1/);
-    assert.match(content, /approval_stage: change_request/);
+    assert.match(content, /approval_stage: human_validation/);
     assert.match(content, /status: pending/);
   } finally {
     cleanup(projectRoot);

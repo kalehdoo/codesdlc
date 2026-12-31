@@ -98,6 +98,20 @@ Responsibilities:
 
 Never silently overwrite customized skills, rules, templates, or configuration.
 
+### `codesdlc record-approval`
+
+Records a human decision (`approved`, `rejected`, or `changes_requested`) on a pending APPROVAL draft created with `codesdlc create-artifact --type APPROVAL`.
+
+The command:
+
+- refuses to run unless standard input and output are an interactive terminal, so scripts and AI agents cannot record approvals;
+- refuses a decision when the target artifact's version no longer matches the version the approval request names, or when the approval is no longer pending;
+- shows the approval stage and the exact artifact version, asks for the approver's name, and requires the approver to type `yes`;
+- completes the approval record (approver, decision, date and time with time zone, comments) and appends a history row;
+- on approval of a SPEC, PLAN, or TEST-PLAN, sets that artifact's status to `approved`.
+
+This is the one command that deliberately has no non-interactive mode; see section 5.
+
 ### `codesdlc version`
 
 Displays the installed CLI and framework versions.
@@ -140,6 +154,8 @@ Example:
       --yes
 
 Non-interactive execution must not bypass safety checks.
+
+The exception is `codesdlc record-approval`, which only runs interactively: it records a human decision, and accepting it from a script would let an agent approve its own work.
 
 If an operation would overwrite an existing file, require an explicit overwrite or integration option.
 

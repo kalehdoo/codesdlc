@@ -131,6 +131,8 @@ An artifact status by itself is not approval evidence. Silence, elapsed time, a 
 
 If approval is missing, unclear, or applies to a different artifact version, stop the work that depends on it and request clarification.
 
+To request a decision, create a pending approval draft with `codesdlc create-artifact --type APPROVAL` and ask the approver to record it with `codesdlc record-approval`. Never run `codesdlc record-approval` yourself, never work around its interactive-terminal check, and never edit an approval record to show a decision.
+
 ## Implementation
 
 Before changing code:

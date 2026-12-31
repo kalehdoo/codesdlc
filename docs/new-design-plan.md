@@ -16,7 +16,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
-- **Test suite:** 90/90 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 98/98 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -199,7 +199,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [ ] Build a rebuildable catalog for IDs, types, titles, statuses, versions, paths, relationships, and cross-references.
   - [x] Build an in-memory catalog from configured directories with IDs, types, titles, statuses, versions, paths, and metadata relationships.
   - [x] Add `codesdlc catalog rebuild` to atomically persist a YAML catalog at the configured path (or safe default), and include artifact IDs referenced in Markdown bodies.
-- [ ] Add approval management (design roadmap Phase 3): a command for a human to record an approval decision on a pending APPROVAL draft, with approver identity and exact-version evidence. Today `create-artifact` creates only pending drafts.
+- [x] Add approval management (design roadmap Phase 3): `codesdlc record-approval <APPROVAL-ID> --decision approved|rejected|changes_requested` records a human decision on a pending draft with approver, decision, time zone-qualified time, and a history row, refusing stale versions and already-decided records. It runs only in an interactive terminal (no bypass flag), and the agent rules forbid agents from running it. Approving a SPEC, PLAN, or TEST-PLAN also sets its status to approved. `create-artifact --type APPROVAL` gained `--stage` for change-request approvals (`workflow_profile`, `human_validation`).
+  - [x] Fixed three `create-artifact` bugs found while building it: the new artifact's own `id` was deleted with the template's example IDs (so the catalog ignored created artifacts), nested example links such as `related_artifacts` were kept, and the ID was reserved before input checks, so rejected requests used up IDs. Dates now use the local calendar day.
 - [x] Apply shared workflow readiness and exact-version approval checks in validation and `status`; status reports blockers using the full catalog even when artifact counts are type-filtered. Keep deferred work separate from approved scope.
 - [ ] Improve migration/recovery diagnostics and support rebuilding generated indexes without modifying source artifacts.
 
@@ -210,6 +211,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Phase 5 — End-to-end pilot on the sample project and release
 
 The pilot uses the existing reference project, `examples/sample-project/`, in place of a separate brownfield project (design §18 item 10 named the Nodeberries project). The same project then serves as the codesdlc demo. The committed project remains the regression fixture, and its contents are asserted by the tests, so demo runs work on a copy and never change it.
+
+The demo is for developers evaluating codesdlc. It should cover as many use cases as possible, so they can relate the features to their own work: every artifact type and creation command, approvals and rejections, gates blocking work, per-change workflow profiles, decision records, the deferred-work backlog, catalog navigation (`list`, `show --related`, `search`, `status`, `catalog rebuild`), and validation catching real mistakes.
 
 - [ ] Add a repeatable demo that copies `examples/sample-project/` to a scratch directory and runs the complete workflow there with the CLI. `CR-0001` already shows a finished change; the demo takes a second change request from intake to closure: create the CR, its SPEC, PLAN, TASK, TEST-PLAN, REVIEW, approvals, and REPORT, and run `validate` and `status` at each stage.
 - [ ] Include re-initialization: run `codesdlc init` on the copy and show that the existing config, artifacts, and edited files are preserved.
