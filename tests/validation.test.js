@@ -1353,6 +1353,38 @@ test("initialization preserves an active legacy config without shadowing it", ()
   }
 });
 
+test("commands warn on stderr when the legacy config is active", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-legacy-warning-"));
+  const legacyPath = join(projectRoot, "sdlc/config/nodeweave.yml");
+  const canonicalPath = join(projectRoot, "sdlc/config/codesdlc.yml");
+  const config = "version: 1\nartifacts:\n  root: sdlc\n";
+  try {
+    mkdirSync(join(projectRoot, "sdlc/config"), { recursive: true });
+    writeFileSync(legacyPath, config);
+
+    const legacy = runCli(projectRoot, ["list"]);
+    assert.match(legacy.stderr, /legacy configuration file sdlc\/config\/nodeweave\.yml/);
+    assert.match(legacy.stderr, /Move its settings to sdlc\/config\/codesdlc\.yml/);
+    assert.doesNotMatch(legacy.stdout, /legacy configuration/);
+    assert.equal(readFileSync(legacyPath, "utf8"), config);
+
+    writeFileSync(canonicalPath, config);
+    const canonical = runCli(projectRoot, ["list"]);
+    assert.doesNotMatch(canonical.output, /legacy configuration/);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
+test("commands do not warn when no config exists", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-no-config-"));
+  try {
+    assert.doesNotMatch(runCli(projectRoot, ["list"]).output, /legacy configuration/);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
 test("initialization uses existing custom artifact directories", () => {
   const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-custom-init-"));
   try {

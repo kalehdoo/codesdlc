@@ -3,6 +3,7 @@ import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { parse } from "yaml";
 
 export const DEFAULT_CONFIG_PATH = "sdlc/config/codesdlc.yml";
+export const LEGACY_CONFIG_PATH = "sdlc/config/nodeweave.yml";
 
 export function resolveProjectConfigPath(
   projectDirectory: string,
@@ -16,9 +17,21 @@ export function findProjectConfigPath(projectDirectory: string): string {
   if (existsSync(canonical)) return canonical;
 
   // Keep existing installations usable; never move or rewrite their config.
-  const legacy = resolve(projectDirectory, "sdlc/config/nodeweave.yml");
+  const legacy = resolve(projectDirectory, LEGACY_CONFIG_PATH);
   if (existsSync(legacy)) return legacy;
   return canonical;
+}
+
+/**
+ * The deprecation warning to show when a project still relies on the legacy
+ * config, or undefined when the canonical config is in use (or none exists).
+ */
+export function legacyConfigWarning(projectDirectory: string): string | undefined {
+  if (existsSync(resolveProjectConfigPath(projectDirectory))) return undefined;
+  if (!existsSync(resolve(projectDirectory, LEGACY_CONFIG_PATH))) return undefined;
+  return `Warning: this project uses the legacy configuration file ${LEGACY_CONFIG_PATH}. ` +
+    `Support for it is deprecated and will be removed in a future breaking release, announced in advance. ` +
+    `Move its settings to ${DEFAULT_CONFIG_PATH}; see "Version compatibility and migration" in docs/configuration.md.`;
 }
 
 export function readProjectConfig(configPath: string): unknown {

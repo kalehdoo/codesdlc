@@ -16,7 +16,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
-- **Test suite:** 85/85 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 87/87 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -90,7 +90,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
     - [x] PDR/CDR creation honors configured decision locations, covered by non-default path tests.
     - [ ] Any future artifact-creation commands must use the shared configured-path resolvers.
 - [x] Finalize schema/version migration behavior and document it: version 1 only, reject unsupported versions, canonical config precedence, and read-only legacy fallback with no implicit migration.
-- [ ] Emit a deprecation warning when the legacy `sdlc/config/nodeweave.yml` fallback is used, as required before 1.0 by `phase-0-decisions.md` §4.
+- [x] Emit a deprecation warning when the legacy `sdlc/config/nodeweave.yml` fallback is used, as required before 1.0 by `phase-0-decisions.md` §4. Every CLI command prints it to stderr (via a `preAction` hook and `legacyConfigWarning` in `src/core/config.ts`) without changing behavior; documented in `docs/configuration.md` §10 and covered by CLI tests.
 
 ### Define artifact schemas and relationships
 

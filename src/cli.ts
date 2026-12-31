@@ -13,6 +13,8 @@ import { registerSearchCommand } from "./commands/search.js";
 import { registerStatusCommand } from "./commands/status.js";
 import { registerCreateArtifactCommand } from "./commands/create-artifact.js";
 import { registerCatalogCommand } from "./commands/catalog.js";
+import { legacyConfigWarning } from "./core/config.js";
+import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
 
@@ -27,7 +29,12 @@ program
   .name("codesdlc")
   .description(packageJson.description)
   .version(packageJson.version, "-v, --version")
-  .showHelpAfterError();
+  .showHelpAfterError()
+  .hook("preAction", (_program, actionCommand) => {
+    const { directory } = actionCommand.opts<{ directory?: string }>();
+    const warning = legacyConfigWarning(resolve(directory ?? process.cwd()));
+    if (warning) console.warn(`\n${warning}`);
+  });
 
 registerInitCommand(program);
 registerCreateChangeRequestCommand(program);
