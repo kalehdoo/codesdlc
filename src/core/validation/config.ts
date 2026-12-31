@@ -4,6 +4,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 
 import { getFrameworkRoot } from "../paths.js";
 import {
+  LEGACY_CONFIG_PATH,
   readProjectConfig,
   resolveSelectedProjectPath,
   validateProjectConfigPaths
@@ -18,6 +19,17 @@ export interface ConfigValidationResult {
   valid: boolean;
   configPath: string;
   issues: ValidationIssue[];
+}
+
+/**
+ * codesdlc 0.1.0 wrote `skills.source: nodeweave` to the legacy config. Read it
+ * as the current name there, so those projects stay valid. The file and the
+ * parsed config are left unchanged.
+ */
+function withCurrentSkillsSource(config: unknown): unknown {
+  const skills = (config as { skills?: { source?: unknown } } | null)?.skills;
+  if (skills?.source !== "nodeweave") return config;
+  return { ...(config as object), skills: { ...skills, source: "codesdlc" } };
 }
 
 export function validateConfig(
@@ -48,6 +60,9 @@ export function validateConfig(
 
   try {
     config = readProjectConfig(configPath);
+    if (configPath === resolve(projectDirectory, LEGACY_CONFIG_PATH)) {
+      config = withCurrentSkillsSource(config);
+    }
   } catch (error) {
     const message =
       error instanceof Error ? error.message : String(error);
