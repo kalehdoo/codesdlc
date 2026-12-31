@@ -95,7 +95,9 @@ Use readable prefixes and zero-padded numeric identifiers.
 
 The project may configure prefixes, but identifiers must remain unique within their artifact type.
 
-IDs should be allocated by a CLI or another controlled mechanism when available. Until then, the person or agent creating an artifact must check the relevant index and existing files before assigning an ID. Do not reuse an identifier, even if its artifact is later rejected or withdrawn.
+Allocate IDs with the CLI (`create-change-request`, `create-decision-record`, `create-artifact`) whenever possible. Each command takes the next number after the highest ID found in existing files, indexes, and the ID ledger at `.codesdlc/internal/id-ledger.yml`, and records the new ID in the ledger before writing the artifact. The ledger acts as a tombstone list: an ID stays reserved after its artifact is rejected, withdrawn, or deleted, and after a creation attempt that failed partway. Commit the ledger with the project's artifacts, and do not edit or delete it by hand.
+
+When an artifact must be created without the CLI, check the relevant index, existing files, and the ledger before assigning an ID. Do not reuse an identifier, even if its artifact is later rejected or withdrawn.
 
 ## 5. File naming
 

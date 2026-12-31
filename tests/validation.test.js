@@ -517,6 +517,35 @@ test("creates PDRs and CDRs from configured templates with sequential IDs", () =
   }
 });
 
+test("never reuses decision-record IDs after their files are deleted", () => {
+  const projectRoot = createProject();
+  try {
+    writeValidConfig(projectRoot);
+    writeChangeRequest(projectRoot);
+    writeChangeRequestIndex(projectRoot);
+    const input = {
+      title: "Export behavior",
+      createdBy: "Project owner",
+      context: "The export needs a stable format.",
+      decision: "Use CSV.",
+      consequences: "The client can consume a simple file."
+    };
+    const firstPdr = createDecisionRecord(projectRoot, "pdr", input);
+    const firstCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
+    rmSync(join(projectRoot, firstPdr.filePath));
+    rmSync(join(projectRoot, firstCdr.filePath));
+    const secondPdr = createDecisionRecord(projectRoot, "pdr", input);
+    const secondCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
+    assert.equal(secondPdr.id, "PDR-0002");
+    assert.equal(secondCdr.id, "CDR-0002");
+    const ledger = parse(readFileSync(join(projectRoot, ".codesdlc/internal/id-ledger.yml"), "utf8"));
+    assert.deepEqual(ledger.reserved.PDR, ["PDR-0001", "PDR-0002"]);
+    assert.deepEqual(ledger.reserved.CDR, ["CDR-0001", "CDR-0002"]);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
 test("superseded decision records must link to their predecessor", () => {
   const projectRoot = createProject();
   try {

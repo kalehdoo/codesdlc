@@ -14,9 +14,9 @@ import { getFrameworkRoot } from "../utils/paths.js";
 import { findProjectConfigPath } from "../core/config.js";
 import {
   artifactSequence,
-  assertArtifactId,
-  nextArtifactId
+  assertArtifactId
 } from "../core/artifact-ids.js";
+import { reserveNextArtifactId } from "../core/id-ledger.js";
 import {
   resolveArtifactDirectoryPath,
   resolveSelectedProjectPath
@@ -614,6 +614,17 @@ export function createChangeRequest(
     const currentYearDirectory = join(registryDirectory, String(year));
     const yearIndexPath = join(currentYearDirectory, "index.yml");
 
+    const fileIds = collectFileIds(registryDirectory, prefix);
+    const indexedIds = [...yearRegistries.values()].flatMap((registry) =>
+      registry.items.flatMap((item) =>
+        isRecord(item) && typeof item.id === "string" ? [item.id] : []
+      )
+    );
+    // Reserve through the shared ledger so an ID stays used even after its
+    // file and index entry are deleted. Reserve before writing anything so a
+    // failed reservation leaves the registry untouched.
+    const id = reserveNextArtifactId(projectRoot, prefix, [...fileIds.keys(), ...indexedIds]);
+
     mkdirSync(currentYearDirectory, { recursive: true });
 
     const currentYearRegistry =
@@ -621,14 +632,6 @@ export function createChangeRequest(
     yearRegistries.set(year, currentYearRegistry);
 
     registerYear(rootRegistry, year);
-
-    const fileIds = collectFileIds(registryDirectory, prefix);
-    const indexedIds = [...yearRegistries.values()].flatMap((registry) =>
-      registry.items.flatMap((item) =>
-        isRecord(item) && typeof item.id === "string" ? [item.id] : []
-      )
-    );
-    const id = nextArtifactId(prefix, [...fileIds.keys(), ...indexedIds]);
     const filename = `${id}-${slugify(input.title)}.md`;
     const filePath = join(currentYearDirectory, filename);
     const request = renderRequest(template, id, input, date);

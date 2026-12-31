@@ -11,12 +11,12 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented; broader allocator, validation, and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items: workflow-profile enforcement, protected-artifact detection, artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
-- **Test suite:** 72/72 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 75/75 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -99,9 +99,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] Centralize required TASK `specification` and `plan` metadata references and reject missing or malformed IDs; existing typed-reference checks verify target types and existence.
   - [x] Require CR parents for SPEC and PLAN, a SPEC parent for TEST-PLAN, and existing PLAN/SPEC parents for TASK; verify target types and existence.
   - [x] Require REVIEW links to CR and SPEC and require REPORT to include at least one `related_artifacts` ID; AB references remain optional because source/change context varies.
-- [ ] Define sequential ID allocation and prevent reuse within each artifact type/prefix.
+- [x] Define sequential ID allocation and prevent reuse within each artifact type/prefix.
   - [x] CR allocation checks indexed/filed IDs across years; PDR/CDR allocation scans project Markdown before exclusive creation. Regression coverage includes an archived ID outside the configured decision folder.
-  - [ ] Add controlled allocators for the remaining artifact types and define deleted-artifact tombstone behavior.
+  - [x] Add controlled allocators for the remaining artifact types and define deleted-artifact tombstone behavior. CR, PDR/CDR, and `create-artifact` creation all reserve IDs through the shared ledger (`src/core/id-ledger.ts`); reservations persist after deletion or failed creation and act as tombstones, documented in `docs/artifact-standards.md` §4. Regression tests cover CR and PDR/CDR non-reuse after deletion and a held ledger lock.
 - [x] Tie approval records to the exact artifact version approved and validate the evidence (target type, ID, current version, human approver, decision, date/time, and timezone).
 - [ ] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5).
 - [ ] Validate that test cases inside test plans have stable IDs that are unique within each plan (design §7.5; the template uses `TC-001`, but nothing checks it).
@@ -188,7 +188,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] Add `status` summary by artifact status, with optional type/prefix filtering.
 - **In progress** — Add safe ID allocation, registry/index maintenance, relationship navigation, and filtering.
   - [x] Add `show <id> --related` for outgoing and incoming catalog relationships.
-  - **In progress** — `create-artifact` now reserves IDs in `.codesdlc/internal/id-ledger.yml` before writing, with an allocation lock; ledger reservations survive artifact deletion. Existing CR and decision creation still use their own allocation paths, so common-ledger coverage and registry/index reconciliation remain.
+  - [x] All artifact creation (`create-artifact`, `create-change-request`, `create-decision-record`) reserves IDs in `.codesdlc/internal/id-ledger.yml` before writing, under an allocation lock; ledger reservations survive artifact deletion.
+  - [ ] Reconcile registry indexes with artifact files and the ledger (for example, report or rebuild index entries that are missing or point at deleted files).
+  - [ ] Decide whether allocation should briefly wait for a held ledger lock instead of failing immediately, now that every creation command shares it.
 - [ ] Build a rebuildable catalog for IDs, types, titles, statuses, versions, paths, relationships, and cross-references.
   - [x] Build an in-memory catalog from configured directories with IDs, types, titles, statuses, versions, paths, and metadata relationships.
   - [x] Add `codesdlc catalog rebuild` to atomically persist a YAML catalog at the configured path (or safe default), and include artifact IDs referenced in Markdown bodies.
