@@ -24,11 +24,11 @@ codesdlc skills follow `docs/skill-standards.md`.
 | Skill | Responsibility |
 |---|---|
 | `change-discovery` | Understand a proposed change, inspect relevant project context, challenge assumptions, ask focused questions, and align with the human before specification. |
-| `project-discovery` | Inspect the repository, technology stack, structure, dependencies, code paths, and existing implementation. |
+| `project-discovery` | Understand the project itself, not tied to any change: purpose, stack, structure, dependencies, conventions, documentation, how to build and test, and SDLC state. |
 | `knowledge-review` | Review product, design, architecture, development, and other project documentation relevant to a change. |
 | `decision-review` | Find and interpret accepted PDRs that apply to the proposed change. |
 
-`change-discovery` is the normal entry skill for substantive changes. It may perform focused project and knowledge discovery itself or request the supporting discovery skills when those are available. Avoid making users invoke several skills just to begin a change.
+`change-discovery` is the normal entry skill for substantive changes. `project-discovery` is a separate skill for anything about the project that is not a change: onboarding, answering questions, and establishing context after a brownfield `init`. `change-discovery` reuses its findings or performs focused discovery itself. Avoid making users invoke several skills just to begin a change.
 
 ### 2. Request and specification
 
@@ -84,7 +84,7 @@ Implement the skills in small groups. The first group should establish the main 
 9. `code-review`
 10. `implementation-report`
 
-The second group added the skills design §9.3 also requires: `requirements-clarification`, `decision-proposal`, and `human-validation-preparation`. These 13 skills are implemented.
+The second group added the skills design §9.3 also requires: `requirements-clarification`, `decision-proposal`, and `human-validation-preparation`. `project-discovery` was then added as its own skill. These 14 skills are implemented.
 
 The remaining skills can be added as the workflow and CLI mature. Some functions should be implemented as deterministic tooling rather than skills.
 

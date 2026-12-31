@@ -53,6 +53,8 @@ Inspect relevant sources, as applicable:
 
 Not every source will exist in every project. Use the project's actual structure. If a source is missing, do not invent its contents.
 
+If broad project context is missing (stack, structure, conventions, or how to build and test), use `project-discovery` first or reuse its findings, then focus this skill on the change.
+
 ## Procedure
 
 ### 1. Understand the request
