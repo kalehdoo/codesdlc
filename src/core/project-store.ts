@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { resolveArtifactLocations } from "./artifact-locations.js";
 import { buildArtifactCatalog, type ArtifactCatalogItem } from "./catalog.js";
 import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "./config.js";
+import { describeProjectFiles, type ProjectFileMapping } from "./project-files.js";
 import { validateProject, type ProjectValidationResult } from "./validation/project.js";
 
 export interface ProjectSnapshot {
@@ -12,6 +13,8 @@ export interface ProjectSnapshot {
   validation: ProjectValidationResult;
   /** Readable artifacts. Files too malformed to catalogue appear only as validation issues. */
   catalog: ArtifactCatalogItem[];
+  /** Project and documentation files, configured or detected. */
+  projectFiles: ProjectFileMapping[];
 }
 
 function describeFile(path: string): string {
@@ -28,7 +31,7 @@ function describeDirectory(directory: string): string[] {
   });
 }
 
-/** Identifies the current state of the configuration, artifacts, and registry indexes. */
+/** Identifies the current state of the configuration, artifacts, registry indexes, and which project files exist. */
 function projectFingerprint(projectDirectory: string): string {
   const configPath = findProjectConfigPath(projectDirectory);
   const lines = [configPath];
@@ -41,6 +44,7 @@ function projectFingerprint(projectDirectory: string): string {
       // Validation reports an unreadable configuration and checks the default folders.
     }
   }
+  lines.push(JSON.stringify(describeProjectFiles(projectDirectory, config)));
   // Validation uses the default folders when the configuration is invalid, so cover both.
   const directories = new Set([config, undefined].flatMap((candidate) =>
     resolveArtifactLocations(projectDirectory, candidate, { fallbackToDefaults: true }).map(({ directory }) => directory)
@@ -67,7 +71,7 @@ export class ProjectStore {
 
     const validation = validateProject(this.directory);
     const catalog = buildArtifactCatalog(this.directory, validation.config);
-    this.snapshot = { revision: (this.snapshot?.revision ?? 0) + 1, validation, catalog };
+    this.snapshot = { revision: (this.snapshot?.revision ?? 0) + 1, validation, catalog, projectFiles: describeProjectFiles(this.directory, validation.config) };
     this.fingerprint = fingerprint;
     return this.snapshot;
   }

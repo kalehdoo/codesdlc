@@ -30,6 +30,7 @@ button, input, select { font: inherit; color: inherit; }
 code, .id, .path, .source { font-family: var(--mono); font-size: 0.875em; }
 .id { white-space: nowrap; }
 .path { overflow-wrap: anywhere; }
+.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .muted, .empty { color: var(--muted); }
 .icon { width: 20px; height: 20px; flex: none; }
 .number { text-align: right; font-variant-numeric: tabular-nums; }

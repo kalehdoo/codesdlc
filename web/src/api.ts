@@ -4,6 +4,7 @@ import type {
   ArtifactIssue,
   ArtifactRelationships,
   ChangeOverview,
+  ProjectFileMapping,
   StatusSummary,
   ValidationIssue,
   WorkSummary
@@ -23,7 +24,7 @@ export interface ProjectResponse {
   configFound: boolean;
   valid: boolean;
 }
-export interface StatusResponse extends StatusSummary { work: WorkSummary }
+export interface StatusResponse extends StatusSummary { work: WorkSummary; recent: Artifact[] }
 export interface ArtifactsResponse { artifacts: Artifact[] }
 export interface ArtifactResponse extends ArtifactRelationships {
   artifact: Artifact;
@@ -37,7 +38,7 @@ export interface ValidationResponse {
   checked: number;
   artifactIssues: ArtifactIssue[];
 }
-export interface ConfigResponse { path: string; found: boolean; issues: ValidationIssue[]; config?: Record<string, unknown> }
+export interface ConfigResponse { path: string; found: boolean; issues: ValidationIssue[]; config?: Record<string, unknown>; projectFiles: ProjectFileMapping[] }
 
 const POLL_INTERVAL = 2000;
 

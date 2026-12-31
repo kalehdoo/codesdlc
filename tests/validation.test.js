@@ -6,6 +6,7 @@ import {
   mkdirSync,
   writeFileSync,
   readFileSync,
+  readdirSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -1246,7 +1247,7 @@ test("decision templates use the shared decision metadata conventions", () => {
   assert.match(cdr, /^related_artifacts: \[\]$/m);
 });
 
-test("init accepts the CLI interface and reserves web setup without writing files", () => {
+test("init with the web interface installs what the CLI interface does and points to serve", () => {
   const cliProject = mkdtempSync(join(tmpdir(), "codesdlc-cli-interface-"));
   const webProject = mkdtempSync(join(tmpdir(), "codesdlc-web-interface-"));
   try {
@@ -1258,11 +1259,14 @@ test("init accepts the CLI interface and reserves web setup without writing file
     assert.ok(existsSync(join(cliProject, "AGENTS.md")));
     assert.ok(existsSync(join(cliProject, ".codesdlc/skills/change-discovery/SKILL.md")));
 
-    const webRun = spawnSync(process.execPath, [cliPath, "init", "--interface", "web", "--yes"], { cwd: webProject, encoding: "utf8" });
+    const webRun = spawnSync(process.execPath, [cliPath, "init", "--interface", "web", "--yes", "--agents", "codex"], { cwd: webProject, encoding: "utf8" });
     const webResult = { ...webRun, output: `${webRun.stdout ?? ""}\n${webRun.stderr ?? ""}` };
-    assert.notEqual(webResult.status, 0);
-    assert.match(webResult.output, /web interface is not available yet/i);
-    assert.ok(!existsSync(join(webProject, "sdlc")));
+    assert.equal(webResult.status, 0, webResult.output);
+    assert.match(webResult.output, /Interface: web \(includes the CLI\)/);
+    assert.match(webResult.output, /Run codesdlc serve/);
+    assert.doesNotMatch(cliResult.output, /codesdlc serve/);
+    const files = (project) => readdirSync(project, { recursive: true }).map(String).sort();
+    assert.deepEqual(files(webProject), files(cliProject));
   } finally {
     cleanup(cliProject);
     cleanup(webProject);

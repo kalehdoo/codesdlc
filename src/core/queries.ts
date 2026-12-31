@@ -150,6 +150,15 @@ export function describeChange(catalog: ArtifactCatalogItem[], projectConfig: un
   };
 }
 
+/**
+ * The artifacts changed most recently, newest first, by the dates recorded in
+ * them. Those are whole days, so the order within a day carries no meaning.
+ */
+export function recentArtifacts(catalog: ArtifactCatalogItem[], limit: number): ArtifactCatalogItem[] {
+  const dateOf = (item: ArtifactCatalogItem) => item.updatedAt ?? item.createdAt ?? "";
+  return catalog.filter(dateOf).sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || a.id.localeCompare(b.id)).slice(0, limit);
+}
+
 export interface WorkSummary {
   /** Change requests not started yet. */
   open: ArtifactCatalogItem[];

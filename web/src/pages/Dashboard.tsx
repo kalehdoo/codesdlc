@@ -1,6 +1,6 @@
 import { useApi, type ArtifactsResponse, type ProjectResponse, type StatusResponse, type ValidationResponse } from "../api.js";
-import { ArtifactLinks, IssueList, Loading, PageTitle, TYPE_ORDER, typeName } from "../components.js";
-import { hrefTo } from "../routes.js";
+import { ArtifactLinks, IssueList, Loading, PageTitle, Status, TYPE_ORDER, typeName } from "../components.js";
+import { artifactHref, hrefTo } from "../routes.js";
 
 const PREVIEW = 5;
 
@@ -11,7 +11,7 @@ export function Dashboard({ project }: { project: ProjectResponse }) {
   const error = status.error ?? all.error ?? validation.error;
   if (!status.data || !all.data || !validation.data) return <Loading error={error} />;
 
-  const { work } = status.data;
+  const { work, recent } = status.data;
   const { artifacts } = all.data;
   const issues = [
     ...validation.data.configIssues.map(({ path, message }) => ({ place: `${project.configPath} ${path}`, message })),
@@ -45,6 +45,25 @@ export function Dashboard({ project }: { project: ProjectResponse }) {
           </section>
         ))}
       </div>
+      {recent.length > 0 && (
+        <section>
+          <h2>Recently updated</h2>
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Date</th><th scope="col">Artifact</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {recent.map((item) => (
+                  <tr key={item.path}>
+                    <td className="date">{item.updatedAt ?? item.createdAt}</td>
+                    <td><a className="id" href={artifactHref(item.id)}>{item.id}</a> {item.title}</td>
+                    <td><Status value={item.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section>
         <h2>Artifacts <span className="count">{artifacts.length}</span></h2>
         {types.length === 0 ? <p className="muted">This project has no artifacts yet. Create a change request with <code>codesdlc create-change-request</code>.</p> : (

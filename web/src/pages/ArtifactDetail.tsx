@@ -23,6 +23,8 @@ export function ArtifactDetail({ id }: { id: string }) {
   const facts: [string, string | undefined][] = [
     ["Type", words(artifact.type)],
     ["Version", String(artifact.version)],
+    ["Created", artifact.createdAt],
+    ["Updated", artifact.updatedAt],
     ["Approval stage", artifact.approvalStage && words(artifact.approvalStage)],
     ["Approves version", artifact.artifactVersion === undefined ? undefined : String(artifact.artifactVersion)],
     ["Workflow profile", artifact.workflowProfile === undefined ? undefined : words(String(artifact.workflowProfile))],

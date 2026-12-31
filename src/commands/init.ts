@@ -72,19 +72,16 @@ export function registerInitCommand(program: Command): void {
       "--agents <agents>",
       "Comma-separated agents: codex,claude"
     )
-    .addOption(new Option("--interface <type>", "Initialization interface: cli (web is reserved)").choices(["cli", "web"]))
+    .addOption(new Option("--interface <type>", "How you plan to use codesdlc: cli, or web to also browse the project in a local web application").choices(["cli", "web"]))
     .option("-y, --yes", "Use defaults without interactive prompts")
     .action(async (options: InitCommandOptions) => {
       try {
-        if (options.interface === "web") {
-          throw new Error("The web interface is not available yet. Use --interface cli; web setup will retain the CLI workflow when implemented.");
-        }
         const projectDirectory = resolve(process.cwd());
         const detection = detectProject(projectDirectory);
 
         console.log("\ncodesdlc initialization\n");
         console.log(`Project directory: ${projectDirectory}`);
-        console.log("Interface: cli");
+        console.log(`Interface: ${options.interface === "web" ? "web (includes the CLI)" : "cli"}`);
         console.log(`Detected project type: ${detection.type}`);
 
         if (detection.markers.length > 0) {
@@ -170,6 +167,7 @@ export function registerInitCommand(program: Command): void {
         console.log("  2. Review sdlc/config/codesdlc.yml");
         console.log("  3. Review the installed agent instructions and skills");
         console.log("  4. Run codesdlc validate");
+        if (options.interface === "web") console.log("  5. Run codesdlc serve and open the address it prints to browse the project");
       } catch (error) {
         const message =
           error instanceof Error ? error.message : String(error);

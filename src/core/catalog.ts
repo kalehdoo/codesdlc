@@ -13,6 +13,9 @@ export interface ArtifactCatalogItem {
   status: string;
   version: number;
   path: string;
+  /** Recorded dates (YYYY-MM-DD), when valid. */
+  createdAt?: string;
+  updatedAt?: string;
   references: ArtifactReference[];
   artifactId?: string;
   artifactVersion?: number;
@@ -34,6 +37,10 @@ function markdownFiles(directory: string): string[] {
   });
 }
 
+function dateOf(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
+}
+
 function readArtifact(file: string, definition: ArtifactDefinition, projectDirectory: string): ArtifactCatalogItem | undefined {
   const content = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
   const match = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
@@ -49,6 +56,9 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
       status: typeof metadata.status === "string" ? metadata.status : "unknown",
       version: typeof metadata.version === "number" ? metadata.version : 0,
       path: relative(projectDirectory, file),
+      // Approvals use `created` and `updated`; other artifacts use the `_at` names.
+      createdAt: dateOf(metadata.created_at, metadata.created),
+      updatedAt: dateOf(metadata.updated_at, metadata.updated),
       artifactId: typeof metadata.artifact_id === "string" ? metadata.artifact_id : undefined,
       artifactVersion: typeof metadata.artifact_version === "number" ? metadata.artifact_version : undefined,
       approvalStage: typeof metadata.approval_stage === "string" ? metadata.approval_stage : undefined,
