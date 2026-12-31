@@ -22,7 +22,7 @@ function useRoute(): Route {
 function Page({ route, project }: { route: Route; project: ProjectResponse }) {
   const [section = "", id, ...extra] = route.path;
   if (extra.length === 0) {
-    if (id && ["changes", "artifacts", "decisions"].includes(section)) return <ArtifactDetail key={id} id={id} />;
+    if (id && ["changes", "artifacts", "decisions"].includes(section)) return <ArtifactDetail key={id} id={id} directory={project.directory} />;
     if (!id) {
       switch (section) {
         case "": return <Dashboard project={project} />;

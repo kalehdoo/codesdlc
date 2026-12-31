@@ -18,11 +18,16 @@ test("artifact text cannot inject HTML, scripts, or unsafe links", async () => {
   assert.doesNotMatch(render("![tracker](https://example.com/p.png)"), /<img/);
   assert.match(render("[site](https://example.com)"), /<a href="https:\/\/example.com" target="_blank" rel="noopener noreferrer">/);
   assert.match(render("| a |\n|---|\n| b |"), /<table>/);
+  const linked = renderToStaticMarkup(createElement(Markdown, {
+    text: "See SPEC-0001, TEST-PLAN-0001 and SPEC-0009. `SPEC-0001` [SPEC-0001](https://example.com)",
+    artifactIds: ["SPEC-0001", "TEST-PLAN-0001", "PLAN-0001"]
+  }));
+  assert.deepEqual([...linked.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["#/artifacts/SPEC-0001", "#/artifacts/TEST-PLAN-0001", "https://example.com"]);
   assert.equal(markdownBody("---\nid: CR-0001\n---\n# Title\n\n---\n"), "# Title\n\n---\n");
 });
 
 test("addresses, breadcrumbs, and artifact links agree", async () => {
-  const { artifactHref, breadcrumbs, hrefTo, parseRoute } = await load("routes.ts");
+  const { artifactHref, breadcrumbs, editorHref, hrefTo, parseRoute } = await load("routes.ts");
   const labels = (hash) => breadcrumbs(parseRoute(hash)).map(({ label }) => label);
 
   assert.deepEqual(breadcrumbs(parseRoute("")), [{ label: "Dashboard" }]);
@@ -32,6 +37,8 @@ test("addresses, breadcrumbs, and artifact links agree", async () => {
   assert.deepEqual(labels(artifactHref("PDR-0001")), ["Dashboard", "Decisions", "PDR-0001"]);
   assert.deepEqual(labels(artifactHref("TEST-PLAN-0001")), ["Dashboard", "Artifacts", "TEST-PLAN-0001"]);
   assert.deepEqual(labels("#/nowhere"), ["Dashboard", "Page not found"]);
+  assert.equal(editorHref("/Users/a b/#1", "sdlc/x?.md"), "vscode://file/Users/a%20b/%231/sdlc/x%3F.md");
+  assert.equal(editorHref("C:\\work", "sdlc\\x.md"), "vscode://file/C%3A/work/sdlc/x.md");
   assert.doesNotThrow(() => parseRoute("#/artifacts/%E0%A4%A"));
 
   const query = parseRoute(hrefTo("artifacts", { type: "SPEC", status: "", q: "a & b?" })).query;

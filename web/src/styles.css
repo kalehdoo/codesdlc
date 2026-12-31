@@ -152,3 +152,13 @@ dt { color: var(--muted); font-size: 0.8125rem; }
 .stages .problem { color: var(--bad); }
 .stages ul { display: grid; gap: 6px; padding: 0; list-style: none; }
 .stages ul ul { margin-top: 6px; padding-left: 16px; border-left: 1px solid var(--line); }
+
+.button { display: inline-block; padding: 5px 12px; border: 1px solid light-dark(#84949d, #66757e); border-radius: 6px; background: var(--page); color: var(--text); font-size: 0.875rem; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.button:hover { background: var(--raised); }
+.file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.next-step { padding: 14px 16px; border-radius: 6px; background: var(--selected); }
+.next-step .muted { font-size: 0.8125rem; color: inherit; }
+.command { display: flex; gap: 12px; align-items: center; }
+.command code { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 5px; background: var(--page); overflow-wrap: anywhere; }
+span.capital { display: inline-block; }
+@media (max-width: 560px) { .command { display: grid; justify-items: start; } }

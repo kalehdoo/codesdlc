@@ -17,8 +17,8 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package has been published to npm since 0.1.0; recording the pilot's remaining limitations is left.
 - **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
-- **Phase 7:** Not started.
-- **Test suite:** 135/135 passing on macOS as of 2026-12-30 (`npm test`).
+- **Phase 7 — Read-only insights:** In progress. The web application stays read-only; next steps, progress in lists, linked IDs, and task details are done. Requirement coverage and open review findings remain.
+- **Test suite:** 138/138 passing on macOS as of 2026-12-31 (`npm test`).
 
 ---
 
@@ -287,13 +287,18 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 
 ---
 
-## Phase 7 — Editing and collaborative governance (later)
+## Phase 7 — Read-only insights
 
-- [ ] Add draft artifact creation and editing with validation before save.
-- [ ] Detect concurrent file changes before overwriting.
-- [ ] Add version comparison and change history.
-- [ ] Add approval recording with authorization checks and exact-version evidence.
-- [ ] Extend review policies, multiple reviewers, impact analysis, audit exports, and additional adapters based on user demand.
+The web application stays read-only (owner decision, 2026-12-31). Editing belongs in an IDE and the CLI, and approvals are recorded only by a person in a terminal. This phase answers "what is next, and what is missing?" from data the artifacts already hold.
+
+- [x] Show each change's current stage and how much is left in the change request list.
+- [x] Suggest the next step for a change, with the command to run (`src/core/next-step.ts`). A test runs every suggested command until a change closes. Commands contain only fixed text and IDs, never project text, because people paste them into a shell.
+- [x] Link artifact IDs mentioned in documents, and offer "Copy path" and "Open in VS Code" on every artifact.
+- [x] Show priority and assignee.
+- [ ] Requirement coverage for each change: every requirement, the test cases that cover it, and the tasks that implement it. IDs are written in document text, in more than one layout, so say "not found" rather than claim something is uncovered.
+- [ ] Open review findings and their severity on the change.
+
+**Dropped:** creating and editing artifacts in the browser, recording approvals in the browser, version comparison (git and IDEs do it better), and multiple reviewers and audit exports, unless users ask for them.
 
 ---
 

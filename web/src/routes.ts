@@ -47,6 +47,19 @@ export function artifactHref(id: string): string {
   return hrefTo(`${sectionOf(id)}/${encodeURIComponent(id)}`);
 }
 
+/** Splits text around the artifact IDs in it that exist, so they can be linked. */
+export function splitArtifactIds(text: string, exists: (id: string) => boolean): { text: string; id?: string }[] {
+  return text.split(/\b([A-Z]+(?:-[A-Z]+)*-\d{4,})\b/)
+    .map((part, index) => index % 2 === 1 && exists(part) ? { text: part, id: part } : { text: part })
+    .filter((part) => part.text);
+}
+
+/** Opens a project file in VS Code, for people who have it installed. */
+export function editorHref(directory: string, path: string): string {
+  const absolute = `${directory}/${path}`.replace(/\\/g, "/").replace(/^\/*/, "/");
+  return `vscode://file${absolute.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 export function breadcrumbs({ path }: Route): Crumb[] {
   const [section = "", ...rest] = path;
   if (!section) return [{ label: "Dashboard" }];

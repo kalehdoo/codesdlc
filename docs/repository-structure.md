@@ -33,6 +33,7 @@ codesdlc/
 │       ├── config.ts          # Configuration paths and safe path resolution
 │       ├── artifact-definitions.ts, artifact-locations.ts
 │       ├── catalog.ts, catalog-file.ts, queries.ts
+│       ├── next-step.ts       # Suggested next step for a change
 │       ├── project-files.ts   # Configured and detected project files
 │       ├── project-store.ts   # In-memory view that follows file changes
 │       ├── id-ledger.ts, registry.ts, frontmatter.ts, relationships.ts

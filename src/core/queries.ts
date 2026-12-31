@@ -1,8 +1,10 @@
 import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
 import type { ArtifactReference } from "./relationships.js";
+import { suggestNextStep, type NextStep } from "./next-step.js";
 import {
   evaluateChangeCompletion,
+  evaluateWorkflow,
   validateWorkflowGates,
   type ChangeCompletion,
   type CompletionStage,
@@ -105,6 +107,9 @@ export interface ChangeOverview extends Pick<ChangeCompletion, "profile" | "appl
   other: ArtifactCatalogItem[];
   /** Gate issues on the change request itself. */
   issues: WorkflowGateIssue[];
+  /** How many unmet requirements and gate issues are left. */
+  remaining: number;
+  nextStep?: NextStep;
 }
 
 const STAGE_PREFIXES: Partial<Record<CompletionStage["stage"], string>> = {
@@ -118,11 +123,27 @@ const STAGE_PREFIXES: Partial<Record<CompletionStage["stage"], string>> = {
 
 /** A change request's artifacts by lifecycle stage, and what it still needs before it can be closed as completed. */
 export function describeChange(catalog: ArtifactCatalogItem[], projectConfig: unknown, changeRequest: ArtifactCatalogItem): ChangeOverview {
-  const artifacts = toWorkflowArtifacts(catalog);
+  return describeWith(catalog, projectConfig, changeRequest, evaluateWorkflow(toWorkflowArtifacts(catalog), projectConfig));
+}
+
+/** `describeChange` for every change request in the catalog. */
+export function describeChanges(catalog: ArtifactCatalogItem[], projectConfig: unknown): { changeRequest: ArtifactCatalogItem; change: ChangeOverview }[] {
+  const evaluation = evaluateWorkflow(toWorkflowArtifacts(catalog), projectConfig);
+  return catalog.filter((item) => item.prefix === "CR")
+    .map((changeRequest) => ({ changeRequest, change: describeWith(catalog, projectConfig, changeRequest, evaluation) }));
+}
+
+function describeWith(
+  catalog: ArtifactCatalogItem[],
+  projectConfig: unknown,
+  changeRequest: ArtifactCatalogItem,
+  evaluation: ReturnType<typeof evaluateWorkflow>
+): ChangeOverview {
+  const { artifacts } = evaluation;
   const target = artifacts[catalog.indexOf(changeRequest)];
   if (!target || changeRequest.prefix !== "CR") throw new Error(`${changeRequest.id} is not a change request in this catalog.`);
 
-  const completion = evaluateChangeCompletion(target, artifacts, projectConfig);
+  const completion = evaluateChangeCompletion(target, artifacts, projectConfig, evaluation);
   const memberFiles = new Set(completion.members.map(({ file }) => file));
   const members = catalog.filter((item) => memberFiles.has(item.path));
   const placed = new Set<ArtifactCatalogItem>();
@@ -140,14 +161,17 @@ export function describeChange(catalog: ArtifactCatalogItem[], projectConfig: un
   const stageIds = new Set(stages.flatMap((stage) => stage.artifacts.map(({ id }) => id)));
   const approvals = members.filter((item) => item.prefix === "APPROVAL" && !placed.has(item) && item.artifactId !== undefined && stageIds.has(item.artifactId));
   approvals.forEach((item) => placed.add(item));
-  return {
+  const issues = completion.issues.filter(({ file }) => file === changeRequest.path);
+  const overview = {
     profile: completion.profile,
     applies: completion.applies,
     stages,
     approvals,
     other: members.filter((item) => !placed.has(item)),
-    issues: completion.issues.filter(({ file }) => file === changeRequest.path)
+    issues,
+    remaining: stages.reduce((total, stage) => total + stage.missing.length + stage.issues.length, issues.length)
   };
+  return { ...overview, nextStep: suggestNextStep(changeRequest, overview) };
 }
 
 /**

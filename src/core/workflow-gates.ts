@@ -96,7 +96,7 @@ function changeRequestFor(
   return referencedIds(artifact, "related_artifacts").find((id) => byId.get(id)?.prefix === "CR");
 }
 
-interface ChangeProfile {
+export interface ChangeProfile {
   profile: WorkflowProfileName;
   stages: WorkflowStages;
 }
@@ -189,7 +189,7 @@ function checkCompletion(
   })));
 }
 
-interface WorkflowContext {
+export interface WorkflowContext {
   projectDefault: ChangeProfile;
   /** Each change request's profile, by ID. */
   changeProfiles: Map<string, ChangeProfile>;
@@ -222,6 +222,19 @@ function membersOf(changeRequest: WorkflowArtifact, artifacts: WorkflowArtifact[
   return artifacts.filter((artifact) => artifact.prefix !== "CR" && context.changeOf.get(artifact.id) === changeRequest.id);
 }
 
+/** Workflow results shared by every change, so that describing many changes evaluates the project once. */
+export interface WorkflowEvaluation {
+  artifacts: WorkflowArtifact[];
+  workflow: Record<string, unknown> | undefined;
+  context: WorkflowContext;
+  gateIssues: WorkflowGateIssue[];
+}
+
+export function evaluateWorkflow(artifacts: WorkflowArtifact[], config: unknown): WorkflowEvaluation {
+  const workflow = isRecord(config) && isRecord(config.workflow) ? config.workflow : undefined;
+  return { artifacts, workflow, context: workflowContext(artifacts, workflow ?? {}), gateIssues: validateWorkflowGates(artifacts, config) };
+}
+
 export interface ChangeCompletion {
   /** Absent when the project has no valid workflow configuration, in which case nothing is required. */
   profile?: WorkflowProfileName;
@@ -242,10 +255,9 @@ export interface ChangeCompletion {
 export function evaluateChangeCompletion(
   changeRequest: WorkflowArtifact,
   artifacts: WorkflowArtifact[],
-  config: unknown
+  config: unknown,
+  { workflow, context, gateIssues } = evaluateWorkflow(artifacts, config)
 ): ChangeCompletion {
-  const workflow = isRecord(config) && isRecord(config.workflow) ? config.workflow : undefined;
-  const context = workflowContext(artifacts, workflow ?? {});
   const members = membersOf(changeRequest, artifacts, context);
   const change = context.changeProfiles.get(changeRequest.id) ?? context.projectDefault;
   const applies = workflow !== undefined && !isUndelivered(changeRequest);
@@ -258,7 +270,7 @@ export function evaluateChangeCompletion(
     stages: completionStages(changeRequest, applies ? change.stages : {}, members, artifacts)
       .map((stage) => applies ? stage : { ...stage, missing: [] }),
     members,
-    issues: validateWorkflowGates(artifacts, config).filter(({ file, message }) => files.has(file) && !completionMessages.has(message))
+    issues: gateIssues.filter(({ file, message }) => files.has(file) && !completionMessages.has(message))
   };
 }
 

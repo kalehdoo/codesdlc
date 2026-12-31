@@ -2,6 +2,7 @@ import { relative } from "node:path";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import {
   describeChange,
+  describeChanges,
   filterArtifacts,
   getArtifactRelationships,
   ProjectStore,
@@ -119,6 +120,20 @@ export function createServer(projectDirectory: string): FastifyInstance {
       // Absent while the configuration is invalid; the issues explain why.
       config: validation.config,
       projectFiles
+    };
+  });
+
+  app.get("/api/changes", () => {
+    const { revision, catalog, validation } = store.read();
+    return {
+      revision,
+      changes: describeChanges(catalog, validation.config).map(({ changeRequest, change }) => ({
+        path: changeRequest.path,
+        applies: change.applies,
+        remaining: change.remaining,
+        started: change.stages.some((stage) => stage.artifacts.length > 0),
+        stage: change.nextStep?.stage
+      }))
     };
   });
 

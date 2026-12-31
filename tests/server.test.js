@@ -122,6 +122,8 @@ test("a change request lists its artifacts by stage and what is missing", () => 
   assert.ok(complete.approvals.some((item) => item.artifactId === "SPEC-0001"));
   assert.ok(complete.other.some((item) => item.id === "CDR-0001"));
   assert.equal((await send("/api/artifacts/SPEC-0001")).body.change, undefined);
+  assert.equal(complete.nextStep, undefined);
+  assert.deepEqual((await send("/api/changes")).body.changes, [{ path: "sdlc/registry/change-requests/2026/CR-0001-customer-csv-export.md", applies: true, remaining: 0, started: true }]);
 
   rmSync(join(project, "sdlc/reports/REPORT-0001.md"));
   edit("sdlc/tasks/TASK-0001.md", /^status: .*$/m, "status: blocked");

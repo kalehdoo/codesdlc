@@ -16,6 +16,8 @@ export interface ArtifactCatalogItem {
   /** Recorded dates (YYYY-MM-DD), when valid. */
   createdAt?: string;
   updatedAt?: string;
+  priority?: string;
+  assignedTo?: string;
   references: ArtifactReference[];
   artifactId?: string;
   artifactVersion?: number;
@@ -41,6 +43,10 @@ function dateOf(...values: unknown[]): string | undefined {
   return values.find((value): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
 }
 
+function textOf(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
 function readArtifact(file: string, definition: ArtifactDefinition, projectDirectory: string): ArtifactCatalogItem | undefined {
   const content = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
   const match = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
@@ -59,6 +65,8 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
       // Approvals use `created` and `updated`; other artifacts use the `_at` names.
       createdAt: dateOf(metadata.created_at, metadata.created),
       updatedAt: dateOf(metadata.updated_at, metadata.updated),
+      priority: textOf(metadata.priority),
+      assignedTo: textOf(metadata.assigned_to),
       artifactId: typeof metadata.artifact_id === "string" ? metadata.artifact_id : undefined,
       artifactVersion: typeof metadata.artifact_version === "number" ? metadata.artifact_version : undefined,
       approvalStage: typeof metadata.approval_stage === "string" ? metadata.approval_stage : undefined,
