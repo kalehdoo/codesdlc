@@ -30,6 +30,7 @@ export type { ArtifactReference } from "./relationships.js";
 export { buildArtifactCatalog, type ArtifactCatalogItem } from "./catalog.js";
 export { DEFAULT_CATALOG_PATH, rebuildCatalogFile } from "./catalog-file.js";
 export {
+  describeChange,
   filterArtifacts,
   findArtifact,
   getArtifactRelationships,
@@ -39,6 +40,8 @@ export {
   toWorkflowArtifacts,
   type ArtifactFilter,
   type ArtifactRelationships,
+  type ChangeOverview,
+  type ChangeStage,
   type StatusSummary,
   type WorkSummary
 } from "./queries.js";
@@ -57,8 +60,11 @@ export { validateProject, type ProjectValidationResult } from "./validation/proj
 export { validateArtifacts, type ArtifactIssue, type ArtifactValidationResult } from "./validation/artifacts.js";
 export { validateConfig, type ValidationIssue, type ConfigValidationResult } from "./validation/config.js";
 export {
+  evaluateChangeCompletion,
   validateWorkflowGates,
   CHANGE_REQUEST_RESOLUTIONS,
+  type ChangeCompletion,
+  type CompletionStage,
   type WorkflowArtifact,
   type WorkflowGateIssue
 } from "./workflow-gates.js";

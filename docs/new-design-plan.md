@@ -16,9 +16,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
-- **Phase 6 — Read-only local web application:** In progress. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen except change detail. Detected project-file mappings, recent activity, and `init --interface web` also remain.
+- **Phase 6 — Read-only local web application:** In progress. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen. Detected project-file mappings, recent activity, and `init --interface web` remain.
 - **Phase 7:** Not started.
-- **Test suite:** 131/131 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 133/133 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -268,7 +268,7 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [x] Project dashboard: open, active, blocked, and approval-pending work.
 - [x] Change requests: list, filter, detail, status, and associated artifacts.
 - [x] Artifact explorer: browse, search, inspect metadata/relationships, and open original files. (The original is shown as read-only source; it is not opened in an editor.)
-- [ ] Change detail: artifact hierarchy and missing/pending items. Needs a core service first: the workflow gates list what a change is missing only once it is closed.
+- [x] Change detail: artifact hierarchy and missing/pending items. `describeChange` applies the requirements validation enforces on closed changes to changes in any status. High-impact additional controls are not checked, and the page says so.
 - [x] Project decisions: PDRs and related CDRs.
 - [ ] Configuration: settings, path validation, and detected project-file mappings. (Settings and path validation are done.)
 - [x] Show validation issues in the UI. Files too malformed to catalogue appear only there, so the explorer must not look complete without them.

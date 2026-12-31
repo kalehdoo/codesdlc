@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import {
+  describeChange,
   filterArtifacts,
   getArtifactRelationships,
   ProjectStore,
@@ -9,7 +10,7 @@ import {
   summarizeStatus,
   summarizeWork
 } from "../core/index.js";
-import { loadWebFiles } from "./web-files.js";
+import { loadWebFiles, webBuildId } from "./web-files.js";
 
 /** The server only ever listens on the loopback interface; this is not configurable. */
 export const SERVER_HOST = "127.0.0.1";
@@ -54,6 +55,8 @@ const artifactQuery = {
  */
 export function createServer(projectDirectory: string): FastifyInstance {
   const store = new ProjectStore(projectDirectory);
+  const webFiles = loadWebFiles();
+  const build = webBuildId(webFiles);
   const app = Fastify();
 
   app.addHook("onRequest", async (request, reply) => {
@@ -75,6 +78,7 @@ export function createServer(projectDirectory: string): FastifyInstance {
     const { revision, validation } = store.read();
     const project = isRecord(validation.config) && isRecord(validation.config.project) ? validation.config.project : {};
     return {
+      build,
       revision,
       directory: projectDirectory,
       name: project.name,
@@ -126,7 +130,7 @@ export function createServer(projectDirectory: string): FastifyInstance {
   );
 
   app.get<{ Params: { id: string } }>("/api/artifacts/:id", (request, reply) => {
-    const { revision, catalog } = store.read();
+    const { revision, catalog, validation } = store.read();
     const matches = catalog.filter((item) => item.id === request.params.id);
     if (matches.length === 0) return reply.code(404).send({ error: `Artifact ${request.params.id} was not found.` });
     if (matches.length > 1) {
@@ -140,11 +144,12 @@ export function createServer(projectDirectory: string): FastifyInstance {
       revision,
       artifact,
       ...getArtifactRelationships(catalog, artifact),
+      change: artifact.prefix === "CR" ? describeChange(catalog, validation.config, artifact) : undefined,
       content: readArtifactFile(projectDirectory, artifact)
     });
   });
 
-  for (const [path, { contentType, body }] of loadWebFiles()) {
+  for (const [path, { contentType, body }] of webFiles) {
     app.get(path, (_request, reply) => reply.type(contentType).send(body));
   }
 

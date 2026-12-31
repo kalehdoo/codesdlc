@@ -1,7 +1,14 @@
 import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
 import type { ArtifactReference } from "./relationships.js";
-import { validateWorkflowGates, type WorkflowArtifact, type WorkflowGateIssue } from "./workflow-gates.js";
+import {
+  evaluateChangeCompletion,
+  validateWorkflowGates,
+  type ChangeCompletion,
+  type CompletionStage,
+  type WorkflowArtifact,
+  type WorkflowGateIssue
+} from "./workflow-gates.js";
 
 export interface ArtifactFilter {
   /** Artifact type (for example `specification`) or ID prefix (for example `SPEC`), case-insensitive. */
@@ -78,6 +85,69 @@ export function toWorkflowArtifacts(catalog: ArtifactCatalogItem[]): WorkflowArt
     resolution: item.resolution,
     references: item.references
   }));
+}
+
+export interface ChangeStage extends CompletionStage {
+  /**
+   * `done`: required and complete. `unfinished`: something is missing or wrong.
+   * `missing`: required, and nothing exists yet. `optional`: not required.
+   */
+  state: "done" | "unfinished" | "missing" | "optional";
+  artifacts: ArtifactCatalogItem[];
+  issues: WorkflowGateIssue[];
+}
+
+export interface ChangeOverview extends Pick<ChangeCompletion, "profile" | "applies"> {
+  stages: ChangeStage[];
+  /** Approvals of the stages' artifacts, for any version. `artifactId` names the approved artifact. */
+  approvals: ArtifactCatalogItem[];
+  /** The change's remaining artifacts, such as decisions and backlog items. */
+  other: ArtifactCatalogItem[];
+  /** Gate issues on the change request itself. */
+  issues: WorkflowGateIssue[];
+}
+
+const STAGE_PREFIXES: Partial<Record<CompletionStage["stage"], string>> = {
+  specification: "SPEC",
+  implementation_plan: "PLAN",
+  task_generation: "TASK",
+  test_plan: "TEST-PLAN",
+  code_review: "REVIEW",
+  implementation_report: "REPORT"
+};
+
+/** A change request's artifacts by lifecycle stage, and what it still needs before it can be closed as completed. */
+export function describeChange(catalog: ArtifactCatalogItem[], projectConfig: unknown, changeRequest: ArtifactCatalogItem): ChangeOverview {
+  const artifacts = toWorkflowArtifacts(catalog);
+  const target = artifacts[catalog.indexOf(changeRequest)];
+  if (!target || changeRequest.prefix !== "CR") throw new Error(`${changeRequest.id} is not a change request in this catalog.`);
+
+  const completion = evaluateChangeCompletion(target, artifacts, projectConfig);
+  const memberFiles = new Set(completion.members.map(({ file }) => file));
+  const members = catalog.filter((item) => memberFiles.has(item.path));
+  const placed = new Set<ArtifactCatalogItem>();
+
+  const stages = completion.stages.map((stage): ChangeStage => {
+    const own = members.filter((item) => stage.stage === "human_validation"
+      ? item.approvalStage === stage.stage && item.artifactId === changeRequest.id
+      : item.prefix === STAGE_PREFIXES[stage.stage]);
+    own.forEach((item) => placed.add(item));
+    const issues = completion.issues.filter(({ file }) => own.some((item) => item.path === file));
+    const incomplete = stage.missing.length > 0 || issues.length > 0;
+    const state = incomplete ? (own.length > 0 ? "unfinished" : "missing") : stage.required ? "done" : "optional";
+    return { ...stage, state, artifacts: own, issues };
+  });
+  const stageIds = new Set(stages.flatMap((stage) => stage.artifacts.map(({ id }) => id)));
+  const approvals = members.filter((item) => item.prefix === "APPROVAL" && !placed.has(item) && item.artifactId !== undefined && stageIds.has(item.artifactId));
+  approvals.forEach((item) => placed.add(item));
+  return {
+    profile: completion.profile,
+    applies: completion.applies,
+    stages,
+    approvals,
+    other: members.filter((item) => !placed.has(item)),
+    issues: completion.issues.filter(({ file }) => file === changeRequest.path)
+  };
 }
 
 export interface WorkSummary {

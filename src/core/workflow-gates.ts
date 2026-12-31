@@ -131,49 +131,135 @@ function resolveChangeProfile(
   return { profile, stages: effectiveWorkflowStages(profile, workflow) };
 }
 
+/** One lifecycle stage of a change, and what closing the change as completed still needs from it. */
+export interface CompletionStage {
+  stage: "specification" | "implementation_plan" | "task_generation" | "test_plan" | "code_review" | "human_validation" | "implementation_report";
+  /** Whether the change's workflow profile requires this stage. */
+  required: boolean;
+  /** Unmet requirements, worded to follow "requires". Can be non-empty for an optional stage that was started. */
+  missing: string[];
+}
+
+function completionStages(
+  changeRequest: WorkflowArtifact,
+  stages: WorkflowStages,
+  members: WorkflowArtifact[],
+  artifacts: WorkflowArtifact[]
+): CompletionStage[] {
+  const has = (prefix: string, status: string) => members.some((artifact) => artifact.prefix === prefix && artifact.status === status);
+  const check = (stage: CompletionStage["stage"], satisfied: boolean, requirement: string): CompletionStage => {
+    const required = stageRequires(stages, stage, "required");
+    return { stage, required, missing: required && !satisfied ? [requirement] : [] };
+  };
+
+  const tasks = check("task_generation", has("TASK", "completed"), "at least one completed task");
+  for (const task of members) {
+    if (task.prefix === "TASK" && !FINISHED_TASK_STATUSES.includes(task.status)) {
+      tasks.missing.push(`every task to be completed or cancelled (${task.id} is ${task.status})`);
+    }
+  }
+  return [
+    check("specification", has("SPEC", "approved"), "an approved specification"),
+    check("implementation_plan", has("PLAN", "approved"), "an approved implementation plan"),
+    tasks,
+    check("test_plan", has("TEST-PLAN", "approved"), "an approved test plan"),
+    check("code_review", has("REVIEW", "completed"), "a completed review"),
+    check(
+      "human_validation",
+      hasApproval(changeRequest, HUMAN_VALIDATION_APPROVAL_STAGE, artifacts),
+      `an approved ${HUMAN_VALIDATION_APPROVAL_STAGE} approval for ${changeRequest.id} version ${changeRequest.version}`
+    ),
+    check("implementation_report", has("REPORT", "final"), "a final implementation report")
+  ];
+}
+
+function isUndelivered(changeRequest: WorkflowArtifact): boolean {
+  return changeRequest.status === "closed" && (UNDELIVERED_RESOLUTIONS as readonly unknown[]).includes(changeRequest.resolution);
+}
+
 function checkCompletion(
   changeRequest: WorkflowArtifact,
   change: ChangeProfile,
   members: WorkflowArtifact[],
-  artifacts: WorkflowArtifact[],
-  issues: WorkflowGateIssue[]
-): void {
-  const missing = (requirement: string) => issues.push({
+  artifacts: WorkflowArtifact[]
+): WorkflowGateIssue[] {
+  return completionStages(changeRequest, change.stages, members, artifacts).flatMap(({ missing }) => missing.map((requirement) => ({
     file: changeRequest.file,
     message: `${changeRequest.id} is closed, but its ${change.profile} profile requires ${requirement}.`
-  });
-  const ofType = (prefix: string, statuses?: string[]) => members.filter((artifact) =>
-    artifact.prefix === prefix && (!statuses || statuses.includes(artifact.status))
-  );
-  const { stages } = change;
+  })));
+}
 
-  if (stageRequires(stages, "specification", "required") && ofType("SPEC", ["approved"]).length === 0) {
-    missing("an approved specification");
+interface WorkflowContext {
+  projectDefault: ChangeProfile;
+  /** Each change request's profile, by ID. */
+  changeProfiles: Map<string, ChangeProfile>;
+  /** The change request each artifact belongs to, by artifact ID. */
+  changeOf: Map<string, string | undefined>;
+  byId: Map<string, WorkflowArtifact>;
+  /** Problems with the profiles that change requests ask for. */
+  profileIssues: WorkflowGateIssue[];
+}
+
+function workflowContext(artifacts: WorkflowArtifact[], workflow: Record<string, unknown>): WorkflowContext {
+  const profileIssues: WorkflowGateIssue[] = [];
+  const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
+  const defaultProfile = isWorkflowProfileName(workflow.profile) ? workflow.profile : DEFAULT_WORKFLOW_PROFILE;
+  const changeProfiles = new Map<string, ChangeProfile>();
+  for (const artifact of artifacts) {
+    if (artifact.prefix !== "CR") continue;
+    changeProfiles.set(artifact.id, resolveChangeProfile(artifact, defaultProfile, workflow, artifacts, profileIssues));
   }
-  if (stageRequires(stages, "implementation_plan", "required") && ofType("PLAN", ["approved"]).length === 0) {
-    missing("an approved implementation plan");
-  }
-  if (stageRequires(stages, "task_generation", "required") && ofType("TASK", ["completed"]).length === 0) {
-    missing("at least one completed task");
-  }
-  for (const task of ofType("TASK")) {
-    if (!FINISHED_TASK_STATUSES.includes(task.status)) {
-      missing(`every task to be completed or cancelled (${task.id} is ${task.status})`);
-    }
-  }
-  if (stageRequires(stages, "test_plan", "required") && ofType("TEST-PLAN", ["approved"]).length === 0) {
-    missing("an approved test plan");
-  }
-  if (stageRequires(stages, "code_review", "required") && ofType("REVIEW", ["completed"]).length === 0) {
-    missing("a completed review");
-  }
-  if (stageRequires(stages, "human_validation", "required") &&
-    !hasApproval(changeRequest, HUMAN_VALIDATION_APPROVAL_STAGE, artifacts)) {
-    missing(`an approved ${HUMAN_VALIDATION_APPROVAL_STAGE} approval for ${changeRequest.id} version ${changeRequest.version}`);
-  }
-  if (stageRequires(stages, "implementation_report", "required") && ofType("REPORT", ["final"]).length === 0) {
-    missing("a final implementation report");
-  }
+  return {
+    projectDefault: { profile: defaultProfile, stages: effectiveWorkflowStages(defaultProfile, workflow) },
+    changeProfiles,
+    changeOf: new Map(artifacts.map((artifact) => [artifact.id, changeRequestFor(artifact, byId)])),
+    byId,
+    profileIssues
+  };
+}
+
+function membersOf(changeRequest: WorkflowArtifact, artifacts: WorkflowArtifact[], context: WorkflowContext): WorkflowArtifact[] {
+  return artifacts.filter((artifact) => artifact.prefix !== "CR" && context.changeOf.get(artifact.id) === changeRequest.id);
+}
+
+export interface ChangeCompletion {
+  /** Absent when the project has no valid workflow configuration, in which case nothing is required. */
+  profile?: WorkflowProfileName;
+  /** False for a change closed without delivery: nothing further is required of it. */
+  applies: boolean;
+  stages: CompletionStage[];
+  /** Artifacts that belong to the change, without the change request itself. */
+  members: WorkflowArtifact[];
+  /** Workflow gate issues on the change and its artifacts, other than the unmet requirements in `stages`. */
+  issues: WorkflowGateIssue[];
+}
+
+/**
+ * What a change has and still needs before it can be closed as completed,
+ * whatever its current status. Uses the same requirements that
+ * `validateWorkflowGates` applies to closed changes.
+ */
+export function evaluateChangeCompletion(
+  changeRequest: WorkflowArtifact,
+  artifacts: WorkflowArtifact[],
+  config: unknown
+): ChangeCompletion {
+  const workflow = isRecord(config) && isRecord(config.workflow) ? config.workflow : undefined;
+  const context = workflowContext(artifacts, workflow ?? {});
+  const members = membersOf(changeRequest, artifacts, context);
+  const change = context.changeProfiles.get(changeRequest.id) ?? context.projectDefault;
+  const applies = workflow !== undefined && !isUndelivered(changeRequest);
+
+  const files = new Set([changeRequest, ...members].map(({ file }) => file));
+  const completionMessages = new Set(checkCompletion(changeRequest, change, members, artifacts).map(({ message }) => message));
+  return {
+    profile: workflow && change.profile,
+    applies,
+    stages: completionStages(changeRequest, applies ? change.stages : {}, members, artifacts)
+      .map((stage) => applies ? stage : { ...stage, missing: [] }),
+    members,
+    issues: validateWorkflowGates(artifacts, config).filter(({ file, message }) => files.has(file) && !completionMessages.has(message))
+  };
 }
 
 /**
@@ -189,23 +275,9 @@ export function validateWorkflowGates(
   if (!isRecord(config) || !isRecord(config.workflow)) return [];
 
   const workflow = config.workflow;
-  const issues: WorkflowGateIssue[] = [];
-  const byId = new Map(artifacts.map((artifact) => [artifact.id, artifact]));
-
-  let defaultProfile = DEFAULT_WORKFLOW_PROFILE;
-  if (isWorkflowProfileName(workflow.profile)) defaultProfile = workflow.profile;
-  const projectDefault: ChangeProfile = {
-    profile: defaultProfile,
-    stages: effectiveWorkflowStages(defaultProfile, workflow)
-  };
-
-  const changeProfiles = new Map<string, ChangeProfile>();
-  for (const artifact of artifacts) {
-    if (artifact.prefix !== "CR") continue;
-    changeProfiles.set(artifact.id, resolveChangeProfile(artifact, defaultProfile, workflow, artifacts, issues));
-  }
-
-  const changeOf = new Map(artifacts.map((artifact) => [artifact.id, changeRequestFor(artifact, byId)]));
+  const context = workflowContext(artifacts, workflow);
+  const { byId, changeOf, changeProfiles, projectDefault } = context;
+  const issues: WorkflowGateIssue[] = [...context.profileIssues];
   const profileOf = (artifact: WorkflowArtifact): ChangeProfile => {
     const changeRequestId = changeOf.get(artifact.id);
     return (changeRequestId && changeProfiles.get(changeRequestId)) || projectDefault;
@@ -274,14 +346,9 @@ export function validateWorkflowGates(
       continue;
     }
 
-    if (changeRequest.status !== "closed") continue;
-    if ((UNDELIVERED_RESOLUTIONS as readonly unknown[]).includes(resolution)) continue;
-
-    const members = artifacts.filter((artifact) =>
-      artifact.prefix !== "CR" && changeOf.get(artifact.id) === changeRequest.id
-    );
+    if (changeRequest.status !== "closed" || isUndelivered(changeRequest)) continue;
     const change = changeProfiles.get(changeRequest.id) ?? projectDefault;
-    checkCompletion(changeRequest, change, members, artifacts, issues);
+    issues.push(...checkCompletion(changeRequest, change, membersOf(changeRequest, artifacts, context), artifacts));
   }
 
   return issues;

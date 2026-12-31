@@ -138,7 +138,7 @@ Counts artifacts by status (optionally `--type`) and reports workflow-gate block
 
 Serves a read-only web application for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. There is no login.
 
-The pages are the dashboard, change requests, artifacts, decisions, validation, and configuration. They update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
+The pages are the dashboard, change requests, artifacts, decisions, validation, and configuration. A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
 
 The pages use a JSON API, which is not a stable interface yet:
 
@@ -149,7 +149,7 @@ The pages use a JSON API, which is not a stable interface yet:
 | `/api/validation` | The issues `codesdlc validate` reports |
 | `/api/config` | The configuration and its issues |
 | `/api/artifacts?type=&status=&q=` | Artifacts, filtered and searched like `list` and `search` |
-| `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source |
+| `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source; for a change request, also its progress by stage |
 
 Every response reflects the files as they are at that moment, and its `revision` increases when they change. The server listens only on this computer, has no write operations, and refuses requests from other websites. Because there is no login, other users and programs on the same computer can read the project through it while it runs.
 
