@@ -204,6 +204,7 @@ Keep the plan proportionate to the change. A small change may need only a compac
 - Create the draft: `codesdlc create-artifact --type TEST-PLAN --title "<title>" --reference specification=<SPEC-ID> --reference plan=<PLAN-ID> --reference change_request=<CR-ID>`; when ready, `codesdlc set-status <TEST-PLAN-ID> in_review`.
 - Request the human decision: `codesdlc create-artifact --type APPROVAL --title "Approve <TEST-PLAN-ID> version <n>" --reference artifact_id=<TEST-PLAN-ID>`, and ask the approver to run `codesdlc record-approval`. Never run `codesdlc record-approval` yourself, work around its interactive-terminal check, or edit an approval record: the approver records the decision.
 - Under the `standard` and `high_impact` profiles, a task cannot start until a test plan for its specification is approved; `codesdlc status` reports the block.
+- After a material change to an approved or reviewed test plan: `codesdlc bump-version <TEST-PLAN-ID> --reason "<what changed>"`, then request a new approval. Never edit `version` by hand.
 - Check your work: `codesdlc validate`.
 
 ## Governance

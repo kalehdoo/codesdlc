@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to codesdlc are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Until 1.0, minor versions may include breaking changes; they are called out under **Changed** or **Removed**.
+
+## [Unreleased]
+
+### Added
+
+- `codesdlc bump-version <ID> --reason` starts a new version of a specification, plan, or test plan after a material change, records a version history row, and keeps earlier approvals as history.
+
+## [0.1.0] - Unreleased
+
+First public release of codesdlc (formerly developed as nodeweave).
+
+### Added
+
+- **Project setup:** `codesdlc init` for greenfield and brownfield projects, with interactive and `--yes` modes. Re-running it preserves existing configuration, artifacts, and user-modified files. Installs agent instructions and skills for Codex and Claude Code.
+- **Configuration:** `sdlc/config/codesdlc.yml`, validated against `schemas/codesdlc.schema.json`, with configurable artifact directories, template folder, workflow profile, and Git branching policy.
+- **Artifacts:** templates and validation for change requests (CR), agent backlog items (AB), project and change decision records (PDR, CDR), specifications (SPEC), implementation plans (PLAN), tasks (TASK), test plans (TEST-PLAN), reviews (REVIEW), approvals (APPROVAL), and implementation reports (REPORT).
+- **Creation commands:** `create-change-request`, `create-decision-record`, and `create-artifact`, which allocate project-wide IDs through a shared, locked ledger so IDs are never reused, apply the project's templates, check required links, and keep registry indexes in step.
+- **Human approvals:** pending APPROVAL drafts tied to an exact artifact version, and `record-approval`, which records the approver's decision from an interactive terminal only.
+- **Workflow:** `set-status` for status changes and closing change requests with a resolution; workflow profiles (`trivial`, `standard`, `high_impact`) with per-change overrides, approval gates, implementation readiness, and completion checks.
+- **Navigation:** `list`, `show --related`, `search`, `status`, and `catalog rebuild`.
+- **Validation:** `validate` and `validate-artifacts` check configuration, paths (including symlinks), metadata, IDs, statuses, relationships, registry indexes, and workflow gates.
+- **Skills:** 14 agent skills covering project and change discovery, request and specification review, requirements clarification, decision proposals, planning, ticket generation, test planning, implementation, code review, human validation preparation, and implementation reports. Each names the CLI commands for its activity.
+- **Examples:** `examples/sample-project/`, a complete reference change, and `npm run demo`, an end-to-end walkthrough on a copy of it.
+
+### Deprecated
+
+- The legacy `sdlc/config/nodeweave.yml` configuration path. It is still read when `codesdlc.yml` is absent, with a warning; it will be removed only in a later breaking release announced in advance.

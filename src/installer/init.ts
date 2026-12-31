@@ -372,18 +372,11 @@ export function initializeProject(
 
   initializeCurrentYearRegistry(artifactLocations.change_requests, result);
 
-  const skillDirectories = [
-    "change-discovery",
-    "request-review",
-    "specification",
-    "spec-review",
-    "implementation-planning",
-    "ticket-generation",
-    "test-planning",
-    "implementation",
-    "code-review",
-    "implementation-report"
-  ];
+  // Every canonical skill shipped with codesdlc: a folder under skills/ with a SKILL.md.
+  const skillDirectories = readdirSync(skills, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(skills, entry.name, "SKILL.md")))
+    .map((entry) => entry.name)
+    .sort();
 
   for (const skill of skillDirectories) {
     const source = join(skills, skill);

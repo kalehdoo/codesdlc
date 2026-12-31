@@ -240,10 +240,12 @@ export async function runDemo({ directory, log = console.log } = {}) {
   codesdlc(["set-status", spec.id, "changes_requested"]);
 
   step("Revise the specification as version 2", "A material change increments the version. The decision on version 1 stays as history.");
-  edit("Agent", spec.path, "adds an empty-list requirement and bumps the version to 2", (content) =>
-    setFields({ version: 2 })(content).replace("## Acceptance criteria", "- FR-004: An empty customer list exports as an empty array `[]`.\n\n## Acceptance criteria")
+  edit("Agent", spec.path, "adds an empty-list requirement", (content) =>
+    content.replace("## Acceptance criteria", "- FR-004: An empty customer list exports as an empty array `[]`.\n\n## Acceptance criteria")
   );
-  codesdlc(["set-status", spec.id, "in_review"]);
+  codesdlc(["bump-version", spec.id, "--reason", "Add the empty-list requirement (FR-004)", "--author", "Dev Agent", "--status", "in_review"], {
+    shows: new RegExp(`version 1 -> 2[\\s\\S]*Kept as history: ${specApprovalV1.id}`)
+  });
   const specApprovalV2 = createArtifact("APPROVAL", "Approve JSON export specification v2", [`artifact_id=${spec.id}`]);
   humanDecides("Priya Shah", specApprovalV2.id, "approved", "Empty-list behaviour covered. Approved.");
   codesdlc(["validate"], { shows: /codesdlc validation passed/ });
@@ -373,8 +375,9 @@ Deferred: ${backlog.id} (XML export).
   const pendingDraft = createArtifact("APPROVAL", "Agent attempts to self-approve the spec", [`artifact_id=${spec.id}`]);
   codesdlc(["record-approval", pendingDraft.id, "--decision", "approved"], { fails: true, shows: /only runs in an interactive terminal/ });
 
-  step("A stale approval request", "The pending request names version 2. Once the spec moves to version 3, the request is stale.");
-  edit("Agent", spec.path, "bumps the version to 3 again", (content) => content.replace(/^version: 2$/m, "version: 3"));
+  step("A stale approval request", "The pending request names version 2. bump-version refuses to move past it; a hand edit makes the request stale.");
+  codesdlc(["bump-version", spec.id, "--reason", "Another change"], { fails: true, shows: new RegExp(`${pendingDraft.id} is a pending approval request for version 2`) });
+  edit("Agent", spec.path, "bumps the version to 3 by hand anyway", (content) => content.replace(/^version: 2$/m, "version: 3"));
   codesdlc(["validate"], { fails: true, shows: new RegExp(`Pending approval request for version 2 of ${spec.id} is stale`) });
   writeFileSync(pathOf(spec.path), specContent);
   rmSync(pathOf(pendingDraft.path));

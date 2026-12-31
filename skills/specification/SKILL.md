@@ -81,7 +81,7 @@ Formal independent review belongs to `spec-review`, not this skill.
 
 Create the specification with `codesdlc create-artifact --type SPEC --title "<title>" --reference change_request=<CR-ID>`, then write its content. When the draft is ready for review, run `codesdlc set-status <SPEC-ID> in_review`. Do not mark it approved: `set-status` refuses, and approval comes only from a recorded human decision.
 
-If an approved specification already exists, do not overwrite it. For a material change, increment its `version`, set its status back with `codesdlc set-status <SPEC-ID> in_review`, and request a new approval. The earlier approval stays as history and does not cover the new version.
+If an approved specification already exists, do not overwrite it. For a material change, make the change and start a new version with `codesdlc bump-version <SPEC-ID> --reason "<what changed>" --status in_review`, which increments `version`, records a version history row, and keeps earlier approvals as history. Then request a new approval. The earlier approval stays as history and does not cover the new version.
 
 ### 11. Report the result
 
@@ -111,6 +111,7 @@ Omit irrelevant sections rather than filling them with generic text.
 - Find the request and related work: `codesdlc show <CR-ID> --related`, `codesdlc search "<keywords>"`.
 - Create the draft: `codesdlc create-artifact --type SPEC --title "<title>" --reference change_request=<CR-ID>`. The CLI allocates the ID and applies the project template; never choose an ID yourself.
 - Ready for review: `codesdlc set-status <SPEC-ID> in_review`.
+- Revise an approved or reviewed specification: `codesdlc bump-version <ID> --reason "<what changed>" --author "<who>"` (add `--status in_review` when it is ready for review). Never edit `version` by hand.
 - Check your work: `codesdlc validate`. Fix reported problems or report them; do not hide them.
 
 ## Governance

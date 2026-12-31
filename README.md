@@ -51,6 +51,32 @@ A typical change moves through the following stages. The exact workflow can be c
 
 Not every change needs the same level of ceremony. A typo correction should not require the same process as a database redesign. codesdlc will support configurable workflows and approval requirements based on change type and risk.
 
+## Installation
+
+codesdlc requires Node.js 20 or later. Once it is published to npm, install the CLI globally or run it with `npx`:
+
+```sh
+npm install --global codesdlc
+codesdlc --version
+```
+
+Until then, install it from a clone of this repository:
+
+```sh
+npm install
+npm run build
+npm link          # makes the codesdlc command available on your PATH
+```
+
+Then, from the root of your project:
+
+```sh
+codesdlc init                     # interactive; or: codesdlc init --template brownfield --agents codex,claude --yes
+codesdlc validate
+```
+
+`init` creates `sdlc/config/codesdlc.yml`, the artifact folders and templates, `PROJECT_RULES.md`, agent rules, and the instructions and skills for the selected agents (Codex, Claude Code). Re-running it keeps your configuration, artifacts, and edited files. See the [CLI reference](docs/cli-design.md) for every command.
+
 ### See it in action
 
 From the repository root, run the end-to-end demo:
@@ -89,6 +115,12 @@ codesdlc record-approval APPROVAL-0005 --decision approved --comments "Scope app
 
 The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.
 
+After a material change to an approved specification, plan, or test plan, start a new version, which then needs its own approval:
+
+```sh
+codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --status in_review
+```
+
 ## Design goals
 
 - **Agent-agnostic:** Keep the core methodology and artifact formats independent of any particular AI coding agent.
@@ -101,18 +133,7 @@ The command shows the artifact and exact version, asks for the approver's name (
 
 ## Repository status
 
-codesdlc is in its initial design and development stage. The repository is establishing the methodology and standards before the full set of skills, templates, adapters, and command-line tooling is implemented.
-
-Planned development areas include:
-
-- Core SDLC methodology and lifecycle definition
-- Artifact schemas and templates
-- Reusable Agent Skills
-- Agent adapters, initially targeting Codex and Claude Code
-- Project initialization and validation CLI
-- Greenfield and brownfield examples
-
-Until these components are implemented and documented, treat the framework as work in progress rather than a production-ready tool.
+codesdlc is pre-1.0. The CLI, artifact templates, workflow profiles, approvals, validation, 14 agent skills, and Codex and Claude Code support are implemented and tested; see the [CHANGELOG](CHANGELOG.md). A read-only web interface is planned. Until 1.0, minor releases may include breaking changes, which the changelog calls out.
 
 ## Working example
 
@@ -124,22 +145,22 @@ codesdlc validate --directory examples/sample-project
 
 ## Repository structure
 
-The repository will evolve, but the planned top-level organization is:
-
 ```text
 codesdlc/
 ├── README.md
 ├── LICENSE
-├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── docs/                  # Framework documentation
+├── src/                   # CLI and core services (TypeScript; agent adapters in src/installer)
 ├── templates/             # Project and SDLC artifact templates
 ├── skills/                # Canonical, agent-independent skills
-├── adapters/              # Agent-specific integration
-├── cli/                   # Installer and validation tooling
-├── examples/              # Greenfield and brownfield examples
+├── policies/              # Workflow profile definitions
+├── schemas/               # Configuration schema
+├── examples/              # Sample project and end-to-end demo
 └── tests/                 # Framework and CLI tests
 ```
+
+The npm package ships `dist/`, `templates/`, `skills/`, `policies/`, `schemas/`, and `examples/`; documentation stays in the repository.
 
 The canonical skills and methodology will remain in the codesdlc repository. Installation into a target project may copy or adapt the relevant files into the locations expected by the selected coding agents.
 

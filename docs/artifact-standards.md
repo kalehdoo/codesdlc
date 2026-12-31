@@ -194,6 +194,8 @@ An approved specification, plan, test plan, or accepted PDR is a controlled base
 
 An agent must not silently alter its approved content. A necessary change must be proposed, reviewed, and approved according to the project's rules. The previous approved version must remain traceable.
 
+For a specification, plan, or test plan, start the new version with `codesdlc bump-version <ID> --reason "<what changed>"`. It increments `version`, returns the status to `draft` or `in_review`, and adds a row to the Version history table. Superseded versions are preserved by version control, traced by that table, and their approval records remain as history; an approval never carries over to a new version. An accepted PDR is never revised in place: create a new PDR that supersedes it.
+
 ## 8. Status conventions
 
 Status values should be kept small and defined consistently.

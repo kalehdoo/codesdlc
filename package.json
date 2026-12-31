@@ -3,18 +3,36 @@
   "version": "0.1.0",
   "description": "An open, agent-agnostic framework for human-governed Agentic SDLC.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalehdoo/nodeweave.git"
+  },
+  "homepage": "https://github.com/kalehdoo/nodeweave#readme",
+  "bugs": {
+    "url": "https://github.com/kalehdoo/nodeweave/issues"
+  },
+  "keywords": [
+    "sdlc",
+    "ai-agents",
+    "agentic",
+    "codex",
+    "claude-code",
+    "specification",
+    "governance",
+    "cli"
+  ],
   "type": "module",
   "bin": {
     "codesdlc": "dist/cli.js"
   },
   "files": [
     "dist/",
+    "!dist/**/*.map",
     "templates/",
     "policies/",
     "schemas/",
     "skills/",
     "examples/",
-    "adapters/",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
@@ -27,7 +45,8 @@
     "dev": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test",
-    "demo": "npm run build && node examples/demo/run-demo.mjs"
+    "demo": "npm run build && node examples/demo/run-demo.mjs",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "ajv": "^8.17.1",

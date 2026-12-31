@@ -11,13 +11,13 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** Complete (exit criteria met; owner decision 2026-12-30). Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger. The remaining unchecked Phase 1 items are post-release improvements and do not block publishing. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
-- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite; release tasks remain.
+- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
 - **Phases 6–7:** Not started.
-- **Test suite:** 104/104 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 113/113 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -104,7 +104,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] CR allocation checks indexed/filed IDs across years; PDR/CDR allocation scans project Markdown before exclusive creation. Regression coverage includes an archived ID outside the configured decision folder.
   - [x] Add controlled allocators for the remaining artifact types and define deleted-artifact tombstone behavior. CR, PDR/CDR, and `create-artifact` creation all reserve IDs through the shared ledger (`src/core/id-ledger.ts`); reservations persist after deletion or failed creation and act as tombstones, documented in `docs/artifact-standards.md` §4. Regression tests cover CR and PDR/CDR non-reuse after deletion and a held ledger lock.
 - [x] Tie approval records to the exact artifact version approved and validate the evidence (target type, ID, current version, human approver, decision, date/time, and timezone).
-- [ ] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5).
+- [x] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5). `codesdlc bump-version <ID> --reason` starts a new SPEC, PLAN, or TEST-PLAN version: it increments `version`, resets the status to draft or in_review, adds a Version history row, lists earlier approvals (kept as history), and refuses while an approval request for the current version is pending. Superseded content is preserved by Git history, consistent with the protected-artifact decision; accepted PDRs are superseded by new records, not revised.
 - [ ] Validate that test cases inside test plans have stable IDs that are unique within each plan (design §7.5; the template uses `TC-001`, but nothing checks it).
 - ~~Detect unauthorized changes to protected artifacts~~ — **Dropped (2026-12-30, owner decision):** automated detection is not needed. Protection of the original CR request text and approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2) remains a rule that agents follow through the agent rules, with Git history as the record of changes.
 
@@ -140,7 +140,14 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
   - [x] Closed CRs are checked for missing required artifacts and unfinished tasks, according to their workflow profile.
 - [ ] Add comprehensive automated coverage for valid and invalid configurations, artifacts, and relationships.
 
-**Exit criteria:** A brownfield project can initialize; users can create CRs and related artifacts; configuration supports alternate layouts; and artifact relationships validate through agent-independent core services.
+**Exit criteria — met (2026-12-30, owner decision):** A brownfield project can initialize; users can create CRs and related artifacts; configuration supports alternate layouts; and artifact relationships validate through agent-independent core services.
+
+- Brownfield initialization: `init --template brownfield` is covered by tests that preserve existing files and directories, and was verified from the packed tarball.
+- Creating CRs and related artifacts: `create-change-request`, `create-decision-record`, and `create-artifact` cover every artifact type, with IDs from the shared ledger; the demo exercises all of them.
+- Alternate layouts: configured artifact directories and template folder are honored by every command and tested with non-default paths.
+- Relationship validation: `validate` checks references, required links, registry indexes, approvals, and workflow gates without depending on any agent. The code lives partly outside `src/core`; relocating it is tracked below and planned before Phase 6.
+
+**Post-release follow-up.** The unchecked items above do not block publishing. Open-ended items ("validate all artifact metadata…", "detect missing files…", "comprehensive automated coverage") are ongoing quality work rather than release gates. The concrete follow-ups are: high-impact additional controls; evidence for agent review, ticket tracking, and `require_tests`; test-case ID validation; CLI enforcement of the Git policy and default-branch detection for `base_branch`; moving business logic into core; the `new-design.md` structural fixes; the decision on old executable/package aliases; and the GitHub repository rename.
 
 ---
 
@@ -226,11 +233,16 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
   - Changing a CR or AB status meant editing the artifact and its index by hand. New `codesdlc set-status <id> <status> [--resolution]` updates both, and refuses statuses that need a recorded human approval.
   - `create-decision-record` lost piped answers and exited successfully without creating anything; it now reads answers like `create-change-request` and fails clearly when input ends early.
   - Any approval of an earlier artifact version was a validation error, so revising an artifact after a decision broke the project. Decided approvals of earlier versions are now kept as history; only a pending request for a superseded version is reported (stale).
-- [ ] Record remaining limitations from the pilot (for example, there is no command to bump an artifact's version yet, so the demo edits it by hand).
+- [ ] Record remaining limitations from the pilot. (The demo's hand-edited version bump is now `codesdlc bump-version`; it still edits `version` by hand only to show validation catching that mistake.)
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
   - [x] Rewrite `docs/cli-design.md` as an accurate reference for every implemented command, with planned commands (`serve`, `doctor`, `update`) listed separately.
-  - [ ] Add `CHANGELOG.md` and either create `adapters/` or remove it from `package.json` `files`; both are listed but neither exists.
-- [ ] Publish only after the Phase 1 exit criteria are met.
+  - [x] Add `CHANGELOG.md` (Keep a Changelog format, with the 0.1.0 contents) and remove `adapters/` from `package.json` `files`; adapters are defined in code (`src/installer/adapters.ts`).
+  - [x] Add package metadata (repository, homepage, bugs, keywords), a `prepack` build, and exclude source maps from the package. `tests/package.test.js` checks that `files` entries exist and that the packed contents include what the CLI needs at runtime and exclude `src/`, `tests/`, `docs/`, and source maps.
+  - [x] Verify the packed tarball installs and works: `codesdlc --version`, brownfield `init --yes` with both agents, `validate`, and the bundled demo.
+  - [x] Fix `init` installing a hardcoded list of 10 skills; it now installs every canonical skill, so the four skills added later reach projects. A test checks every agent's skill folder.
+  - [x] Add installation instructions to the README, refresh its status and repository structure, and add a maintainer release checklist (`docs/development/releasing.md`).
+  - [ ] Update the repository URLs in `package.json` after the GitHub repository rename.
+- [ ] Publish only after the Phase 1 exit criteria are met. (Met 2026-12-30; publishing is an owner action following `docs/development/releasing.md`.)
 
 ---
 
