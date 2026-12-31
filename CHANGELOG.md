@@ -4,18 +4,15 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
-### Added
+## [0.2.0] - 2026-12-30
 
-- `codesdlc bump-version <ID> --reason` starts a new version of a specification, plan, or test plan after a material change, records a version history row, and keeps earlier approvals as history.
-- A core API as the package's main export (`import { loadProjectCatalog, validateProject } from "codesdlc"`), with TypeScript types. It exposes the services the CLI uses: loading a project, catalog queries, creation, status, versions, validation, and initialization. Recording an approval decision stays CLI-only.
+First release under the codesdlc name throughout. The CLI, configuration, and documentation in 0.1.0 still used the earlier name, NodeWeave.
 
 ### Changed
 
+- **Breaking:** configuration validation accepts only `codesdlc` for `skills.source`. Projects initialized with 0.1.0 have `source: nodeweave` and fail `validate` until it is changed to `source: codesdlc`.
+- `init` now writes `sdlc/config/codesdlc.yml` instead of `sdlc/config/nodeweave.yml`, and keeps canonical skills in `.codesdlc/` instead of `.nodeweave/`. Re-running it on a 0.1.0 project adds the new skills and templates but keeps the existing agent instructions and skills, which need a manual review.
 - The CLI commands now call shared core services; artifact folders are resolved in one place, so the catalog, validation, and creation always agree.
-
-## [0.1.0] - Unreleased
-
-First public release of codesdlc (formerly developed as nodeweave).
 
 ### Added
 
@@ -27,9 +24,21 @@ First public release of codesdlc (formerly developed as nodeweave).
 - **Workflow:** `set-status` for status changes and closing change requests with a resolution; workflow profiles (`trivial`, `standard`, `high_impact`) with per-change overrides, approval gates, implementation readiness, and completion checks.
 - **Navigation:** `list`, `show --related`, `search`, `status`, and `catalog rebuild`.
 - **Validation:** `validate` and `validate-artifacts` check configuration, paths (including symlinks), metadata, IDs, statuses, relationships, registry indexes, and workflow gates.
+- `codesdlc bump-version <ID> --reason` starts a new version of a specification, plan, or test plan after a material change, records a version history row, and keeps earlier approvals as history.
+- A core API as the package's main export (`import { loadProjectCatalog, validateProject } from "codesdlc"`), with TypeScript types. It exposes the services the CLI uses: loading a project, catalog queries, creation, status, versions, validation, and initialization. Recording an approval decision stays CLI-only.
 - **Skills:** 14 agent skills covering project and change discovery, request and specification review, requirements clarification, decision proposals, planning, ticket generation, test planning, implementation, code review, human validation preparation, and implementation reports. Each names the CLI commands for its activity.
 - **Examples:** `examples/sample-project/`, a complete reference change, and `npm run demo`, an end-to-end walkthrough on a copy of it.
 
 ### Deprecated
 
 - The legacy `sdlc/config/nodeweave.yml` configuration path. It is still read when `codesdlc.yml` is absent, with a warning; it will be removed only in a later breaking release announced in advance.
+
+## [0.1.0] - 2026-12-23
+
+First npm release, published from an early version of the project then named NodeWeave.
+
+### Added
+
+- `init` for greenfield and brownfield projects, with agent instructions and 10 skills for Codex and Claude Code.
+- `create-change-request`, which assigns the next `CR-NNNN` ID and updates the registry indexes.
+- `validate` and `validate-artifacts` for the project configuration, artifacts, and registry indexes.
