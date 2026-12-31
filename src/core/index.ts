@@ -19,6 +19,8 @@ export {
   legacyConfigWarning
 } from "./config.js";
 
+export { ProjectStore, type ProjectSnapshot } from "./project-store.js";
+
 // Artifact types and locations
 export { ARTIFACT_DEFINITIONS, ARTIFACT_TYPE_PREFIXES, type ArtifactDefinition } from "./artifact-definitions.js";
 export { ARTIFACT_DIRECTORY_KEYS, resolveArtifactDirectory, resolveArtifactLocations, type ArtifactLocation } from "./artifact-locations.js";
@@ -33,10 +35,12 @@ export {
   getArtifactRelationships,
   searchArtifacts,
   summarizeStatus,
+  summarizeWork,
   toWorkflowArtifacts,
   type ArtifactFilter,
   type ArtifactRelationships,
-  type StatusSummary
+  type StatusSummary,
+  type WorkSummary
 } from "./queries.js";
 export { readArtifactFile } from "./artifacts/read.js";
 
