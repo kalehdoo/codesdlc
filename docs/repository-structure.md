@@ -26,7 +26,7 @@ codesdlc/
 ├── src/
 │   ├── cli.ts                 # Registers the commands
 │   ├── commands/              # One file per command: options, prompts, output
-│   ├── server/                # Read-only local HTTP API (codesdlc serve)
+│   ├── server/                # Local server for the web application and its read-only API
 │   └── core/                  # Project services shared by every interface
 │       ├── index.ts           # Public API (import from "codesdlc")
 │       ├── project.ts         # Loading and validating a project's configuration
@@ -42,6 +42,7 @@ codesdlc/
 │       ├── decisions/         # PDR and CDR creation
 │       ├── validation/        # Configuration, artifact, registry, and approval checks
 │       └── init/              # Project detection, agent adapters, initialization
+├── web/                       # React web application, built by Vite into dist/web
 └── tests/                     # Automated tests (node --test)
 ```
 
@@ -58,6 +59,7 @@ codesdlc/
 | `src/commands/` | The CLI: parse options, prompt, and print; no file or YAML handling |
 | `src/server/` | The local HTTP API: routing and request checks; project data comes only from the core API |
 | `src/core/` | Project services: configuration, catalog, queries, creation, status, versions, approvals, validation, workflow gates, and initialization |
+| `web/` | The read-only web application: pages and navigation; project data comes only from the local server's API |
 | `tests/` | Automated tests for the CLI and framework |
 
 ## Design boundaries
@@ -72,7 +74,7 @@ codesdlc/
 
 ## Package distribution
 
-The npm package includes the compiled CLI and core (`dist/`, without source maps) and the runtime resources they need: templates, policies, schemas, skills, and examples. Its main export is the core API (`import { loadProjectCatalog } from "codesdlc"`). Recording a human approval decision is not part of that API; it is available only through the interactive `record-approval` command.
+The npm package includes the compiled CLI, core, and web application (`dist/`, without source maps) and the runtime resources they need: templates, policies, schemas, skills, and examples. Its main export is the core API (`import { loadProjectCatalog } from "codesdlc"`). Recording a human approval decision is not part of that API; it is available only through the interactive `record-approval` command.
 
 Sources, tests, and documentation are not included; `tests/package.test.js` checks the package contents.
 ```

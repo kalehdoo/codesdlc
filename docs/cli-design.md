@@ -136,7 +136,11 @@ Counts artifacts by status (optionally `--type`) and reports workflow-gate block
 
 #### `codesdlc serve`
 
-Serves a read-only JSON API for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. The web UI will be built on this API; there are no pages yet.
+Serves a read-only web application for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. There is no login.
+
+The pages are the dashboard, change requests, artifacts, decisions, validation, and configuration. They update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
+
+The pages use a JSON API, which is not a stable interface yet:
 
 | Endpoint | Returns |
 |---|---|
@@ -147,7 +151,7 @@ Serves a read-only JSON API for the project at `http://127.0.0.1:4317` until sto
 | `/api/artifacts?type=&status=&q=` | Artifacts, filtered and searched like `list` and `search` |
 | `/api/artifacts/<ID>` | One artifact with its metadata, links in both directions, and Markdown source |
 
-Every response reflects the files as they are at that moment, and its `revision` increases when they change. The server listens only on this computer, has no write operations, and refuses requests from other websites. It has no login, so other users and programs on the same computer can read the project through it while it runs.
+Every response reflects the files as they are at that moment, and its `revision` increases when they change. The server listens only on this computer, has no write operations, and refuses requests from other websites. Because there is no login, other users and programs on the same computer can read the project through it while it runs.
 
 ### Validation
 
@@ -201,7 +205,7 @@ Commands exit with `0` on success and `1` on any failure, including validation f
 
 These are designed but not implemented yet:
 
-- The web UI for `codesdlc serve`, which currently provides only the JSON API (plan Phase 6).
+- `codesdlc init --interface web`: finish initialization with the web application (plan Phase 6).
 - `codesdlc doctor`: check the installation and environment (configuration, directories, installed skills, agent entrypoints, templates) and report errors, warnings, and information separately.
 - `codesdlc update`: update installed framework files to a new version, preserving customizations and showing a summary before applying changes.
 - More specific exit codes (for example, separate codes for invalid arguments, configuration errors, validation failures, and conflicts) and machine-readable validation reports for CI.

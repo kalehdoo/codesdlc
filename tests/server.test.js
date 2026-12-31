@@ -163,12 +163,20 @@ test("serve starts, reports a port conflict, and stops cleanly", { skip: process
       let output = "";
       child.stdout.on("data", (chunk) => {
         output += chunk;
-        const match = output.match(/API: (http:\S+)[\s\S]*Ctrl\+C/);
+        const match = output.match(/Open (http:\S+)[\s\S]*Ctrl\+C/);
         if (match) done(match[1]);
       });
       child.on("exit", () => fail(new Error(`serve exited early: ${output}`)));
     });
-    assert.equal((await fetch(url)).status, 200);
+    const page = await fetch(url);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
+    assert.match(page.headers.get("content-security-policy"), /default-src 'self'/);
+    const html = await page.text();
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|<style|(?:src|href)="(?:https?:)?\/\//, "the page uses only its own files");
+    const files = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
+    assert.ok(files.some((file) => file.endsWith(".js")) && files.some((file) => file.endsWith(".css")));
+    for (const file of files) assert.equal((await fetch(new URL(file, url))).status, 200, file);
 
     const conflict = spawnSync(process.execPath, [cliPath, "serve", "--directory", sample, "--port", new URL(url).port], { encoding: "utf8" });
     assert.equal(conflict.status, 1);

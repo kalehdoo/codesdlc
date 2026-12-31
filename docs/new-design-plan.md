@@ -16,9 +16,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
-- **Phase 6 — Read-only local web application:** In progress. The read-only server, its JSON API, and `codesdlc serve` are implemented; the React frontend is next.
+- **Phase 6 — Read-only local web application:** In progress. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen except change detail. Detected project-file mappings, recent activity, and `init --interface web` also remain.
 - **Phase 7:** Not started.
-- **Test suite:** 128/128 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 131/131 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -256,31 +256,31 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 
 ### Server and frontend
 
-- [ ] Add Fastify and React/Vite/TypeScript around shared core services.
+- [x] Add Fastify and React/Vite/TypeScript around shared core services.
   - [x] Fastify server with a read-only JSON API (`src/server/app.ts`), documented in `docs/cli-design.md`.
-  - [ ] React/Vite/TypeScript frontend, built into the npm package and served by the same server. React and Vite are build-time dependencies only.
+  - [x] React/Vite/TypeScript frontend (`web/`) with a collapsible sidebar and breadcrumbs, built into the npm package and served by the same server. React and Vite are build-time dependencies only.
 - [ ] Add the `codesdlc serve` command, and enable `init --interface web` once the UI exists. (`serve` is done.)
 - [x] Bind to `127.0.0.1`, default port `4317`. The address is deliberately not configurable.
 - [x] Restrict filesystem operations to the selected project and validate paths, including symlinks.
 
 ### Initial read-only screens
 
-- [ ] Project dashboard: open, active, blocked, and approval-pending work.
-- [ ] Change requests: list, filter, detail, status, and associated artifacts.
-- [ ] Artifact explorer: browse, search, inspect metadata/relationships, and open original files.
+- [x] Project dashboard: open, active, blocked, and approval-pending work.
+- [x] Change requests: list, filter, detail, status, and associated artifacts.
+- [x] Artifact explorer: browse, search, inspect metadata/relationships, and open original files. (The original is shown as read-only source; it is not opened in an editor.)
 - [ ] Change detail: artifact hierarchy and missing/pending items. Needs a core service first: the workflow gates list what a change is missing only once it is closed.
-- [ ] Project decisions: PDRs and related CDRs.
-- [ ] Configuration: settings, path validation, and detected project-file mappings.
-- [ ] Show validation issues in the UI. Files too malformed to catalogue appear only there, so the explorer must not look complete without them.
+- [x] Project decisions: PDRs and related CDRs.
+- [ ] Configuration: settings, path validation, and detected project-file mappings. (Settings and path validation are done.)
+- [x] Show validation issues in the UI. Files too malformed to catalogue appear only there, so the explorer must not look complete without them.
 - [ ] Recent activity on the dashboard (design §11.2). Needs `updated_at` in the catalog.
 
 ### Synchronization and safety
 
 - [x] Build an in-memory catalog (`ProjectStore`).
-- [ ] Refresh the catalog and the UI after external file changes. (The server is done: each request compares file details with the last scan, instead of running a file watcher, and rescans when something changed. The UI still needs to poll `revision`.)
+- [x] Refresh the catalog and the UI after external file changes. Each request compares file details with the last scan, instead of running a file watcher, and the UI polls `revision` every two seconds.
 - [x] Read project content from files and reuse CLI validation logic.
 - [x] Refuse cross-origin requests and unexpected `Host` headers. This covers reads as well as future writes, because DNS rebinding would otherwise let a website read the project.
-- [ ] Render artifact Markdown safely, without running HTML or scripts embedded in it.
+- [x] Render artifact Markdown safely, without running HTML or scripts embedded in it.
 - [ ] Keep the initial UI read-only; do not add editing or approval actions in this phase.
 
 **Exit criteria:** Users can browse and search without the CLI, external changes appear in the UI, and project files remain authoritative.

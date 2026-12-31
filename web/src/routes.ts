@@ -1,0 +1,62 @@
+/** Addresses live after `#`, so reloading or bookmarking a page needs no server support. */
+export interface Route {
+  path: string[];
+  query: URLSearchParams;
+}
+
+export interface Crumb {
+  label: string;
+  /** Absent for the current page. */
+  href?: string;
+}
+
+export const NAVIGATION = [
+  { path: "", label: "Dashboard", icon: "dashboard" },
+  { path: "changes", label: "Change requests", icon: "changes" },
+  { path: "artifacts", label: "Artifacts", icon: "artifacts" },
+  { path: "decisions", label: "Decisions", icon: "decisions" },
+  { path: "validation", label: "Validation", icon: "validation" },
+  { path: "configuration", label: "Configuration", icon: "configuration" }
+] as const;
+
+function decode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+export function parseRoute(hash: string): Route {
+  const [path, query = ""] = hash.replace(/^#/, "").split(/\?(.*)/s);
+  return { path: path.split("/").filter(Boolean).map(decode), query: new URLSearchParams(query) };
+}
+
+export function hrefTo(path: string, query: Record<string, string> = {}): string {
+  const entries = Object.entries(query).filter(([, value]) => value);
+  return `#/${path}${entries.length > 0 ? `?${new URLSearchParams(entries)}` : ""}`;
+}
+
+/** The section an artifact's page belongs to, from its ID. */
+export function sectionOf(id: string): "changes" | "decisions" | "artifacts" {
+  if (/^CR-/.test(id)) return "changes";
+  return /^(PDR|CDR)-/.test(id) ? "decisions" : "artifacts";
+}
+
+export function artifactHref(id: string): string {
+  return hrefTo(`${sectionOf(id)}/${encodeURIComponent(id)}`);
+}
+
+export function breadcrumbs({ path }: Route): Crumb[] {
+  const [section = "", ...rest] = path;
+  if (!section) return [{ label: "Dashboard" }];
+  const label = NAVIGATION.find((item) => item.path === section)?.label ?? "Page not found";
+  const trail = [{ label, path: section }, ...rest.map((segment, index) => ({
+    label: segment,
+    path: [section, ...rest.slice(0, index + 1)].map(encodeURIComponent).join("/")
+  }))];
+  return [
+    { label: "Dashboard", href: hrefTo("") },
+    ...trail.map((crumb, index) => index === trail.length - 1 ? { label: crumb.label } : { label: crumb.label, href: hrefTo(crumb.path) })
+  ];
+}
