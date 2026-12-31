@@ -1,9 +1,10 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse } from "yaml";
 
 export const DEFAULT_CONFIG_PATH = "sdlc/config/codesdlc.yml";
 export const LEGACY_CONFIG_PATH = "sdlc/config/nodeweave.yml";
+export const DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY = "sdlc/templates/artifacts";
 
 export function resolveProjectConfigPath(
   projectDirectory: string,
@@ -144,6 +145,29 @@ export function resolveArtifactDirectoryPath(
   return toCallerPath(projectDirectory, projectRoot, candidate);
 }
 
+/**
+ * The project's artifact-template directory: `artifacts.templates` when set,
+ * otherwise the default. Project-root-relative and checked like other paths.
+ */
+export function resolveArtifactTemplateDirectory(projectDirectory: string, config: unknown): string {
+  const artifacts = isRecord(config) && isRecord(config.artifacts) ? config.artifacts : {};
+  return resolveProjectRelativePath(
+    projectDirectory,
+    artifacts.templates ?? DEFAULT_ARTIFACT_TEMPLATE_DIRECTORY
+  );
+}
+
+/** A project's own copy of an artifact template when present, otherwise the bundled one. */
+export function findArtifactTemplate(
+  projectDirectory: string,
+  config: unknown,
+  templateName: string,
+  frameworkRoot: string
+): string {
+  const projectTemplate = join(resolveArtifactTemplateDirectory(projectDirectory, config), templateName);
+  return existsSync(projectTemplate) ? projectTemplate : join(frameworkRoot, "templates", templateName);
+}
+
 export function validateProjectConfigPaths(
   projectDirectory: string,
   config: unknown
@@ -215,6 +239,8 @@ export function validateProjectConfigPaths(
         }
       }
     }
+
+    if ("templates" in artifacts) addProjectPath("/artifacts/templates", artifacts.templates);
 
     const decisions = artifacts.decisions;
     if (isRecord(decisions)) {

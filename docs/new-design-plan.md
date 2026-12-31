@@ -16,7 +16,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phases 5–7:** Not started.
-- **Test suite:** 87/87 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 90/90 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -68,7 +68,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Add workflow-gate validation using project workflow configuration and exact-version approval evidence, including readiness requirements before active task work.
 - [ ] Ensure all CLI commands call shared core services rather than duplicating business logic.
   - [ ] Move business logic still outside core into core services: `src/validation/artifacts.ts` (~1,060 lines), `src/change-requests/create.ts` (~700 lines), and the inline rebuild logic in `src/commands/catalog.ts`.
-  - [ ] Resolve the project artifact-template directory from configuration; `create-artifact` currently hardcodes `sdlc/templates/artifacts`.
+  - [x] Resolve the project artifact-template directory from configuration: the new optional `artifacts.templates` (project-root-relative, default `sdlc/templates/artifacts`) is used by `init`, CR, PDR/CDR, and `create-artifact` creation through shared helpers in `src/core/config.ts`, and checked by config path validation.
 
 ### Finalize and implement configuration
 

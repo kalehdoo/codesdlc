@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { parse } from "yaml";
 import { artifactSequence } from "../core/artifact-ids.js";
 import { reserveNextArtifactId } from "../core/id-ledger.js";
-import { findProjectConfigPath, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
+import { findArtifactTemplate, findProjectConfigPath, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
 import { getFrameworkRoot } from "../utils/paths.js";
 
 export type DecisionRecordType = "pdr" | "cdr";
@@ -102,8 +102,7 @@ export function createDecisionRecord(
   try {
     const id = allocateId(projectDirectory, prefix);
     const templateName = type === "pdr" ? "project-decision-record.md" : "change-decision-record.md";
-    const localTemplate = join(projectDirectory, "sdlc/templates/artifacts", templateName);
-    const templatePath = existsSync(localTemplate) ? localTemplate : join(getFrameworkRoot(), "templates", templateName);
+    const templatePath = findArtifactTemplate(projectDirectory, config, templateName, getFrameworkRoot());
     let content = readFileSync(templatePath, "utf8");
     const today = now.toISOString().slice(0, 10);
     content = content

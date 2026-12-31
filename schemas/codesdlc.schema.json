@@ -125,6 +125,7 @@
           "type": "string",
           "minLength": 1
         },
+        "templates": { "$ref": "#/$defs/path" },
         "directories": {
           "type": "object",
           "additionalProperties": false,

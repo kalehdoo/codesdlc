@@ -4,7 +4,7 @@ import { parse, stringify } from "yaml";
 import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN } from "../core/artifact-definitions.js";
 import { reserveNextArtifactId } from "../core/id-ledger.js";
 import { buildArtifactCatalog } from "../core/catalog.js";
-import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
+import { findArtifactTemplate, findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
 import { getFrameworkRoot } from "../utils/paths.js";
 
 const TEMPLATE_BY_PREFIX: Record<string, string> = {
@@ -83,8 +83,7 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     collectionReferences.set(field, values);
   }
 
-  const localTemplate = join(projectDirectory, "sdlc/templates/artifacts", TEMPLATE_BY_PREFIX[prefix]);
-  const templatePath = existsSync(localTemplate) ? localTemplate : join(getFrameworkRoot(), "templates", TEMPLATE_BY_PREFIX[prefix]);
+  const templatePath = findArtifactTemplate(projectDirectory, config, TEMPLATE_BY_PREFIX[prefix], getFrameworkRoot());
   let content = readFileSync(templatePath, "utf8");
   const date = now.toISOString().slice(0, 10);
   const frontmatterMatch = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/);

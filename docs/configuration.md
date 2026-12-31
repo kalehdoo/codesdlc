@@ -127,6 +127,8 @@ Decision records remain under:
 
     docs/decisions/
 
+Artifact templates live in `sdlc/templates/artifacts/` by default. Set `artifacts.templates` to a project-root-relative directory to keep them elsewhere. `init` installs templates there, and the creation commands read a template from it, falling back to the template bundled with codesdlc when the project has no copy.
+
 The CLI must respect configured paths.
 
 ## 7. Git branching

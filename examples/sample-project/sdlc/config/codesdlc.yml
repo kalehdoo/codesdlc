@@ -50,6 +50,7 @@ documentation:
 
 artifacts:
   root: sdlc
+  templates: sdlc/templates/artifacts # project-root-relative
   directories:
     change_requests: registry/change-requests
     change_decisions: decisions
