@@ -11,7 +11,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection, artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** In progress. Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger; broader validation and compatibility tasks remain. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
@@ -105,7 +105,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - [x] Tie approval records to the exact artifact version approved and validate the evidence (target type, ID, current version, human approver, decision, date/time, and timezone).
 - [ ] Define artifact version bumping and preservation of superseded versions and decision history (design §7.5).
 - [ ] Validate that test cases inside test plans have stable IDs that are unique within each plan (design §7.5; the template uses `TC-001`, but nothing checks it).
-- [ ] Detect unauthorized changes to protected artifacts: original CR request text and accepted/approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2). There is no implementation or validation yet.
+- ~~Detect unauthorized changes to protected artifacts~~ — **Dropped (2026-12-30, owner decision):** automated detection is not needed. Protection of the original CR request text and approved artifact versions (design §6.1 and §12; `phase-0-decisions.md` §2) remains a rule that agents follow through the agent rules, with Git history as the record of changes.
 
 ### Enforce workflow profiles
 
