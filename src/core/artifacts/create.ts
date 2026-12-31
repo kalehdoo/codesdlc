@@ -115,9 +115,9 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   if (prefix === "APPROVAL") { metadata.created = date; metadata.updated = date; }
   const requiredFields = new Set([...(definition.requiredReferences ?? []), ...(definition.requiredReferenceCollections ?? [])]);
   // Drop the template's example links (plain or nested) so they cannot be
-  // mistaken for real references; keep the new artifact's own ID.
+  // mistaken for real references; keep the new artifact's own ID and title.
   for (const [field, value] of Object.entries(metadata)) {
-    if (field === "id" || requiredFields.has(field)) continue;
+    if (field === "id" || field === "title" || requiredFields.has(field)) continue;
     const containsArtifactId = /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/.test(JSON.stringify(value) ?? "");
     if (containsArtifactId) delete metadata[field];
   }

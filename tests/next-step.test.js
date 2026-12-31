@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { createChangeRequest, describeChange, describeChanges, findArtifact, loadProjectCatalog, validateProject } from "codesdlc";
+import { recordApprovalDecision } from "../dist/core/approvals/record.js";
+
+const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
+
+function withProject(run) {
+  const project = mkdtempSync(join(tmpdir(), "codesdlc-next-step-"));
+  try {
+    cpSync(join(repositoryRoot, "examples/sample-project"), project, { recursive: true });
+    const { id } = createChangeRequest(project, { title: 'Risky $(touch pwned) `title` "quoted"', createdBy: "Sam", type: "feature", requestText: "Do it." });
+    const overview = () => {
+      const { project: { config }, catalog } = loadProjectCatalog(project);
+      return describeChange(catalog, config, findArtifact(catalog, id));
+    };
+    const execute = (command, decision = "approved") => {
+      const args = [...command.matchAll(/"([^"]*)"|(\S+)/g)].map((match) => match[1] ?? match[2]);
+      assert.equal(args.shift(), "codesdlc");
+      if (args[0] === "record-approval") {
+        // The command itself runs only in an interactive terminal.
+        recordApprovalDecision(project, { approvalId: args[1], decision, approver: "Alex" });
+        return;
+      }
+      const result = spawnSync(process.execPath, [join(repositoryRoot, "dist/cli.js"), ...args, "--directory", project], { encoding: "utf8" });
+      assert.equal(result.status, 0, `${command}\n${result.stdout}${result.stderr}`);
+    };
+    const edit = (artifactId, from, to) => {
+      const file = join(project, findArtifact(loadProjectCatalog(project).catalog, artifactId).path);
+      const text = readFileSync(file, "utf8");
+      assert.match(text, from);
+      writeFileSync(file, text.replace(from, to));
+    };
+    run({ project, id, overview, execute, edit });
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+}
+
+test("following every suggested command takes a new change to a valid close", () => withProject(({ project, id, overview, execute }) => {
+  const stages = [];
+  let refusals = 1;
+  for (let count = 0; ; count++) {
+    assert.ok(count < 40, `still not closed after: ${stages.join(", ")}`);
+    const { nextStep, remaining } = overview();
+    if (!nextStep) {
+      assert.equal(remaining, 0);
+      break;
+    }
+    assert.ok(nextStep.command, nextStep.text);
+    assert.doesNotMatch(nextStep.command, /[$`\\;|&<>]|pwned/, "commands never include project text");
+    if (stages.at(-1) !== nextStep.stage) stages.push(nextStep.stage);
+    // Refuse the first approval, so that revising is covered as well.
+    const refuse = nextStep.command.includes("record-approval") && refusals-- > 0;
+    execute(nextStep.command, refuse ? "changes_requested" : "approved");
+  }
+  assert.deepEqual(stages, ["specification", "implementation_plan", "task_generation", "test_plan", "task_generation", "code_review", "human_validation", "implementation_report", undefined]);
+  const { catalog } = loadProjectCatalog(project);
+  assert.equal(findArtifact(catalog, id).status, "closed");
+  assert.equal(findArtifact(catalog, "SPEC-0002").version, 2);
+  const validation = validateProject(project);
+  assert.deepEqual([validation.configIssues, validation.artifacts.issues], [[], []]);
+}));
+
+test("a lighter workflow is suggested for approval first, and an unknown one for correction", () => withProject(({ id, overview, execute, edit }) => {
+  edit(id, /^version: 1$/m, "version: 1\nworkflow_profile: unknown");
+  assert.match(overview().nextStep.text, /Correct workflow_profile/);
+  assert.equal(overview().nextStep.command, undefined);
+
+  edit(id, /^workflow_profile: unknown$/m, "workflow_profile: trivial");
+  assert.match(overview().nextStep.command, /--stage workflow_profile$/);
+  execute(overview().nextStep.command);
+  assert.match(overview().nextStep.command, /^codesdlc record-approval /);
+  execute(overview().nextStep.command);
+  assert.equal(overview().nextStep.stage, "implementation_report");
+}));
+
+test("describing many changes at once stays fast and matches describing one", () => withProject(({ project }) => {
+  const { project: { config }, catalog } = loadProjectCatalog(project);
+  const template = catalog.filter((item) => item.prefix !== "PDR");
+  const many = Array.from({ length: 150 }, (_, index) => JSON.parse(
+    JSON.stringify(template).replace(/-(000\d)\b/g, (_match, number) => `-${1000 + index * 10 + Number(number)}`)
+  )).flat();
+  const start = performance.now();
+  const described = describeChanges(many, config);
+  assert.ok(performance.now() - start < 5000, "describes 300 changes in seconds");
+  assert.equal(described.length, 300);
+  const [first] = described;
+  assert.deepEqual(first.change, describeChange(many, config, first.changeRequest));
+}));

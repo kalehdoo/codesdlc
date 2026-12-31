@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -122,6 +122,8 @@ test("a change request lists its artifacts by stage and what is missing", () => 
   assert.ok(complete.approvals.some((item) => item.artifactId === "SPEC-0001"));
   assert.ok(complete.other.some((item) => item.id === "CDR-0001"));
   assert.equal((await send("/api/artifacts/SPEC-0001")).body.change, undefined);
+  assert.equal(complete.nextStep, undefined);
+  assert.deepEqual((await send("/api/changes")).body.changes, [{ path: "sdlc/registry/change-requests/2026/CR-0001-customer-csv-export.md", applies: true, remaining: 0, started: true }]);
 
   rmSync(join(project, "sdlc/reports/REPORT-0001.md"));
   edit("sdlc/tasks/TASK-0001.md", /^status: .*$/m, "status: blocked");
@@ -242,6 +244,17 @@ test("serve starts, reports a port conflict, and stops cleanly", { skip: process
     const files = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
     assert.ok(files.some((file) => file.endsWith(".js")) && files.some((file) => file.endsWith(".css")));
     for (const file of files) assert.equal((await fetch(new URL(file, url))).status, 200, file);
+
+    const help = await (await fetch(new URL("/api/help", url))).json();
+    const commandHelp = (...args) => spawnSync(process.execPath, [cliPath, ...args, "--help"], { encoding: "utf8" }).stdout;
+    const topLevel = [...commandHelp().split("Commands:")[1].matchAll(/^  ([a-z-]+)/gm)].map((match) => match[1]).filter((name) => name !== "help");
+    assert.deepEqual(help.commands.map(({ name }) => name.split(" ")[0]), topLevel, "every command is listed");
+    for (const { name, group, description, example, options } of help.commands) {
+      assert.ok(description && example?.startsWith(`codesdlc ${name}`) && group !== "Other", `${name} is explained`);
+      for (const [flag] of example.matchAll(/--[a-z-]+/g)) assert.ok(options.some((option) => option.name.includes(flag)), `${name} has ${flag}`);
+    }
+    assert.deepEqual(help.skills.map(({ name }) => name).sort(), readdirSync(join(repositoryRoot, "skills"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort());
+    assert.ok(help.skills.every(({ summary }) => summary));
 
     const conflict = spawnSync(process.execPath, [cliPath, "serve", "--directory", sample, "--port", new URL(url).port], { encoding: "utf8" });
     assert.equal(conflict.status, 1);

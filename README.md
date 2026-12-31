@@ -77,9 +77,10 @@ Not every change needs the same level of ceremony. A typo correction should not 
 ![A change request in the web application, showing which lifecycle stages are done and what is still needed](docs/images/change-progress.png)
 
 - **Dashboard:** validation problems, work that is waiting, blocked, or in progress, and recent updates.
-- **Change requests:** each change's artifacts by lifecycle stage, their approvals, and what is missing before it can be closed.
+- **Change requests:** each change's artifacts by lifecycle stage, their approvals, what is missing before it can be closed, and the next step with the command to run.
 - **Artifacts and decisions:** search, filter, read, and follow the links between them.
 - **Validation and configuration:** the same checks as `codesdlc validate`, and the project's settings.
+- **Help:** every command and agent skill, briefly explained.
 
 Pages update when project files change. The server runs only on your computer, never changes project files, and has no login, so other users and programs on the same computer can read the project while it runs. Use `--port` to choose another port.
 
@@ -158,7 +159,7 @@ The last command starts the web application with the sample project.
 
 ## Project status
 
-codesdlc is pre-1.0. The command line, web application, artifact templates, workflow profiles, approvals, validation, 14 agent skills, and support for Codex and Claude Code are implemented and tested. Editing in the web application is planned. Until 1.0, minor releases may include breaking changes, which the [changelog](CHANGELOG.md) calls out.
+codesdlc is pre-1.0. The command line, web application, artifact templates, workflow profiles, approvals, validation, 14 agent skills, and support for Codex and Claude Code are implemented and tested. The web application is read-only by design; editing stays in your editor and the command line. Until 1.0, minor releases may include breaking changes, which the [changelog](CHANGELOG.md) calls out.
 
 ## Repository structure
 

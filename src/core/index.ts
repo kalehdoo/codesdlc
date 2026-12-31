@@ -32,6 +32,7 @@ export { buildArtifactCatalog, type ArtifactCatalogItem } from "./catalog.js";
 export { DEFAULT_CATALOG_PATH, rebuildCatalogFile } from "./catalog-file.js";
 export {
   describeChange,
+  describeChanges,
   filterArtifacts,
   findArtifact,
   getArtifactRelationships,
@@ -47,6 +48,7 @@ export {
   type StatusSummary,
   type WorkSummary
 } from "./queries.js";
+export type { NextStep } from "./next-step.js";
 export { readArtifactFile } from "./artifacts/read.js";
 
 // Creating and changing artifacts
@@ -78,6 +80,9 @@ export {
   type WorkflowProfileName,
   type WorkflowStages
 } from "./workflow-profiles.js";
+
+// Help
+export { listSkills, type CommandHelp, type SkillHelp } from "./help.js";
 
 // Initialization
 export { initializeProject, type InitOptions, type InitResult } from "./init/initialize.js";

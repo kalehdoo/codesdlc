@@ -15,6 +15,8 @@ import { validateArtifacts } from "../dist/core/validation/artifacts.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const cliPath = join(repositoryRoot, "dist/cli.js");
+/** Artifacts must not be created after the fixed decision time, whatever day the tests run. */
+const createdOn = new Date("2026-12-29T12:00:00Z");
 const decisionTime = { now: new Date("2026-12-30T15:04:05Z"), timeZone: "America/New_York" };
 
 function withSampleCopy(run) {
@@ -37,8 +39,8 @@ function validate(projectRoot) {
 
 /** A draft specification under CR-0001 with a pending approval request for it. */
 function draftSpecWithApproval(projectRoot) {
-  const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-0001"] });
-  const approval = createArtifact(projectRoot, { type: "APPROVAL", title: "Approve JSON export", references: [`artifact_id=${spec.id}`] });
+  const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-0001"] }, createdOn);
+  const approval = createArtifact(projectRoot, { type: "APPROVAL", title: "Approve JSON export", references: [`artifact_id=${spec.id}`] }, createdOn);
   return { spec, approval };
 }
 
@@ -46,6 +48,8 @@ test("create-artifact writes the new ID and drops the template's example links",
   withSampleCopy((projectRoot) => {
     const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-0001"] });
     const metadata = frontmatter(projectRoot, spec.filePath);
+    const titled = createArtifact(projectRoot, { type: "SPEC", title: "Follow-up to SPEC-0001", references: ["change_request=CR-0001"] });
+    assert.equal(frontmatter(projectRoot, titled.filePath).title, "Follow-up to SPEC-0001", "a title may mention an artifact");
     assert.equal(metadata.id, "SPEC-0002");
     assert.equal(metadata.change_request, "CR-0001");
     assert.equal(metadata.related_artifacts, undefined);

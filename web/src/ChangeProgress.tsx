@@ -1,17 +1,8 @@
-import type { ChangeOverview, ChangeStage } from "../../src/core/index.js";
+import type { ChangeOverview, ChangeStage, NextStep } from "../../src/core/index.js";
 import type { Artifact } from "./api.js";
-import { ArtifactLinks, Status, words } from "./components.js";
-import { artifactHref } from "./routes.js";
+import { ArtifactLinks, CopyButton, STAGE_NAMES, Status, things, words } from "./components.js";
+import { artifactHref, splitArtifactIds } from "./routes.js";
 
-const STAGE_NAMES: Record<ChangeStage["stage"], string> = {
-  specification: "Specification",
-  implementation_plan: "Implementation plan",
-  task_generation: "Tasks",
-  test_plan: "Test plan",
-  code_review: "Review",
-  human_validation: "Human validation",
-  implementation_report: "Implementation report"
-};
 const STATE_NAMES: Record<ChangeStage["state"], string> = { done: "Done", unfinished: "Unfinished", missing: "Not started", optional: "Not required" };
 
 function summary(changeRequest: Artifact, change: ChangeOverview): { tone: string; text: string } {
@@ -20,13 +11,12 @@ function summary(changeRequest: Artifact, change: ChangeOverview): { tone: strin
       ? { tone: "neutral", text: `This change was closed as ${words(String(changeRequest.resolution))}, so nothing more is required.` }
       : { tone: "bad", text: "The project has no valid workflow configuration, so codesdlc cannot tell what this change needs." };
   }
-  const count = change.issues.length + change.stages.reduce((total, stage) => total + stage.missing.length + stage.issues.length, 0);
+  const count = change.remaining;
   const closed = changeRequest.status === "closed";
   if (count === 0) return { tone: "good", text: closed ? "Closed with every workflow check met." : "Every workflow check for closing this change is met." };
-  const things = `${count} ${count === 1 ? "thing" : "things"}`;
   return closed
-    ? { tone: "bad", text: `Closed, but ${things} the workflow requires ${count === 1 ? "is" : "are"} missing.` }
-    : { tone: "neutral", text: `${things} left before this change can be closed as completed.` };
+    ? { tone: "bad", text: `Closed, but ${things(count)} the workflow requires ${count === 1 ? "is" : "are"} missing.` }
+    : { tone: "neutral", text: `${things(count)} left before this change can be closed as completed.` };
 }
 
 function StageArtifact({ artifact, approvals }: { artifact: Artifact; approvals: Artifact[] }) {
@@ -51,6 +41,17 @@ function StageArtifact({ artifact, approvals }: { artifact: Artifact; approvals:
   );
 }
 
+function NextStepBox({ step }: { step: NextStep }) {
+  return (
+    <section className="next-step">
+      <h2>Next step</h2>
+      <p>{splitArtifactIds(step.text, () => true).map(({ text, id }, index) => id ? <a key={index} className="id" href={artifactHref(id)}>{text}</a> : text)}</p>
+      {step.command && <div className="command"><code>{step.command}</code><CopyButton text={step.command} label="Copy" /></div>}
+      {step.command && <p className="muted">Run it in a terminal, in the project folder.</p>}
+    </section>
+  );
+}
+
 /** A change request's artifacts by lifecycle stage, and what it still needs. */
 export function ChangeProgress({ changeRequest, change }: { changeRequest: Artifact; change: ChangeOverview }) {
   const { tone, text } = summary(changeRequest, change);
@@ -59,6 +60,7 @@ export function ChangeProgress({ changeRequest, change }: { changeRequest: Artif
   return (
     <div className="progress">
       <p className={`notice ${tone}`}>{text}</p>
+      {change.nextStep && <NextStepBox step={change.nextStep} />}
       {change.applies && change.profile && (
         <p className="muted">
           Follows the {words(change.profile)} workflow.

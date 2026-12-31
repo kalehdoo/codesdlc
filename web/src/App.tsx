@@ -6,6 +6,7 @@ import { ArtifactDetail } from "./pages/ArtifactDetail.js";
 import { Artifacts } from "./pages/Artifacts.js";
 import { Configuration } from "./pages/Configuration.js";
 import { Dashboard } from "./pages/Dashboard.js";
+import { Help } from "./pages/Help.js";
 import { Validation } from "./pages/Validation.js";
 import { breadcrumbs, hrefTo, NAVIGATION, parseRoute, type Route } from "./routes.js";
 
@@ -22,7 +23,7 @@ function useRoute(): Route {
 function Page({ route, project }: { route: Route; project: ProjectResponse }) {
   const [section = "", id, ...extra] = route.path;
   if (extra.length === 0) {
-    if (id && ["changes", "artifacts", "decisions"].includes(section)) return <ArtifactDetail key={id} id={id} />;
+    if (id && ["changes", "artifacts", "decisions"].includes(section)) return <ArtifactDetail key={id} id={id} directory={project.directory} />;
     if (!id) {
       switch (section) {
         case "": return <Dashboard project={project} />;
@@ -31,6 +32,7 @@ function Page({ route, project }: { route: Route; project: ProjectResponse }) {
         case "decisions": return <Artifacts key={section} route={route} section={section} title="Decisions" prefixes={["PDR", "CDR"]} />;
         case "validation": return <Validation />;
         case "configuration": return <Configuration />;
+        case "help": return <Help />;
       }
     }
   }

@@ -4,7 +4,10 @@ import type {
   ArtifactIssue,
   ArtifactRelationships,
   ChangeOverview,
+  ChangeStage,
+  CommandHelp,
   ProjectFileMapping,
+  SkillHelp,
   StatusSummary,
   ValidationIssue,
   WorkSummary
@@ -26,6 +29,9 @@ export interface ProjectResponse {
 }
 export interface StatusResponse extends StatusSummary { work: WorkSummary; recent: Artifact[] }
 export interface ArtifactsResponse { artifacts: Artifact[] }
+/** Where a change stands, matched to its change request by file path. */
+export interface ChangeSummary { path: string; applies: boolean; remaining: number; started: boolean; stage?: ChangeStage["stage"] }
+export interface ChangesResponse { changes: ChangeSummary[] }
 export interface ArtifactResponse extends ArtifactRelationships {
   artifact: Artifact;
   content: string;
@@ -39,6 +45,8 @@ export interface ValidationResponse {
   artifactIssues: ArtifactIssue[];
 }
 export interface ConfigResponse { path: string; found: boolean; issues: ValidationIssue[]; config?: Record<string, unknown>; projectFiles: ProjectFileMapping[] }
+
+export interface HelpResponse { commands: CommandHelp[]; skills: SkillHelp[] }
 
 const POLL_INTERVAL = 2000;
 
@@ -89,12 +97,13 @@ export function useProject(): { project?: ProjectResponse; error?: string; refre
   return { project: state.project, error: state.error, refreshKey: `${state.connection}:${state.project?.revision ?? 0}` };
 }
 
-/** Load an API path, and again when the project changes. Keeps showing the last data while reloading. */
-export function useApi<T>(path: string): { data?: T; error?: string } {
+/** Load an API path (nothing when undefined), and again when the project changes. Keeps showing the last data while reloading. */
+export function useApi<T>(path: string | undefined): { data?: T; error?: string } {
   const refreshKey = useContext(RefreshContext);
-  const [state, setState] = useState<{ path: string; data?: T; error?: string }>({ path });
+  const [state, setState] = useState<{ path?: string; data?: T; error?: string }>({ path });
 
   useEffect(() => {
+    if (path === undefined) return;
     const controller = new AbortController();
     get<T>(path, controller.signal).then(
       (data) => setState({ path, data }),

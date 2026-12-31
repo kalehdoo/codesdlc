@@ -713,6 +713,8 @@ No cloud service, PostgreSQL, Redis, or Docker dependency should be required.
 
 ## 11.3 Editing and governance
 
+> Superseded (owner decision, 2026-12-31): the web application stays read-only. See Phase 7 in [`new-design-plan.md`](new-design-plan.md).
+
 Later releases should support:
 - Creating and editing draft artifacts.
 - Reviewing specifications.

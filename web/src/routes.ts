@@ -16,7 +16,8 @@ export const NAVIGATION = [
   { path: "artifacts", label: "Artifacts", icon: "artifacts" },
   { path: "decisions", label: "Decisions", icon: "decisions" },
   { path: "validation", label: "Validation", icon: "validation" },
-  { path: "configuration", label: "Configuration", icon: "configuration" }
+  { path: "configuration", label: "Configuration", icon: "configuration" },
+  { path: "help", label: "Help", icon: "help" }
 ] as const;
 
 function decode(segment: string): string {
@@ -45,6 +46,19 @@ export function sectionOf(id: string): "changes" | "decisions" | "artifacts" {
 
 export function artifactHref(id: string): string {
   return hrefTo(`${sectionOf(id)}/${encodeURIComponent(id)}`);
+}
+
+/** Splits text around the artifact IDs in it that exist, so they can be linked. */
+export function splitArtifactIds(text: string, exists: (id: string) => boolean): { text: string; id?: string }[] {
+  return text.split(/\b([A-Z]+(?:-[A-Z]+)*-\d{4,})\b/)
+    .map((part, index) => index % 2 === 1 && exists(part) ? { text: part, id: part } : { text: part })
+    .filter((part) => part.text);
+}
+
+/** Opens a project file in VS Code, for people who have it installed. */
+export function editorHref(directory: string, path: string): string {
+  const absolute = `${directory}/${path}`.replace(/\\/g, "/").replace(/^\/*/, "/");
+  return `vscode://file${absolute.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 export function breadcrumbs({ path }: Route): Crumb[] {

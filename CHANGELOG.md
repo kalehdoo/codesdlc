@@ -4,6 +4,17 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Web application: the change request list shows each change's current stage and how much is left, and a change's progress suggests the next step with the command to run.
+- Web application: artifact IDs in documents are links, every artifact offers "Copy path" and "Open in VS Code", and priority and assignee are shown.
+- Web application: a Help page lists every command, with an example and its options, and every agent skill.
+- Core API: `describeChanges`, `listSkills`, and `remaining` and `nextStep` in change overviews. Catalog entries include `priority` and `assignedTo`.
+
+### Fixed
+
+- `create-artifact` no longer drops a title that mentions an artifact ID, such as "Approve SPEC-0002".
+
 ## [0.3.0] - 2026-12-30
 
 Adds a read-only web application for browsing a project.

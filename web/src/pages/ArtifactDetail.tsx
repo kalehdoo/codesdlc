@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useApi, type Artifact, type ArtifactResponse } from "../api.js";
-import { ArtifactLinks, Loading, PageTitle, Status, words } from "../components.js";
+import { ArtifactLinks, CopyButton, Loading, PageTitle, Status, words } from "../components.js";
 import { ChangeProgress } from "../ChangeProgress.js";
 import { Markdown, markdownBody } from "../Markdown.js";
+import { editorHref } from "../routes.js";
 
 type View = "progress" | "document" | "source";
 
-export function ArtifactDetail({ id }: { id: string }) {
+export function ArtifactDetail({ id, directory }: { id: string; directory: string }) {
   const { data, error } = useApi<ArtifactResponse>(`/api/artifacts/${encodeURIComponent(id)}`);
   const [chosen, setChosen] = useState<View>();
   if (!data) return error ? <><PageTitle title={id} /><Loading error={error} /></> : <Loading />;
@@ -22,6 +23,8 @@ export function ArtifactDetail({ id }: { id: string }) {
   }
   const facts: [string, string | undefined][] = [
     ["Type", words(artifact.type)],
+    ["Priority", artifact.priority],
+    ["Assigned to", artifact.assignedTo],
     ["Version", String(artifact.version)],
     ["Created", artifact.createdAt],
     ["Updated", artifact.updatedAt],
@@ -46,7 +49,7 @@ export function ArtifactDetail({ id }: { id: string }) {
             ))}
           </div>
           {view === "progress" && change && <ChangeProgress changeRequest={artifact} change={change} />}
-          {view === "document" && <Markdown text={markdownBody(content)} />}
+          {view === "document" && <Markdown text={markdownBody(content)} artifactIds={[...targets.values()].map((target) => target.id)} />}
           {view === "source" && <pre className="source">{content}</pre>}
         </article>
         <aside aria-label="Artifact details">
@@ -54,6 +57,10 @@ export function ArtifactDetail({ id }: { id: string }) {
             {facts.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             <div><dt>File</dt><dd className="path">{artifact.path}</dd></div>
           </dl>
+          <p className="file-actions">
+            <CopyButton text={artifact.path} label="Copy path" />
+            <a className="button" href={editorHref(directory, artifact.path)}>Open in VS Code</a>
+          </p>
           <h2>Refers to</h2>
           {outgoing.length === 0 ? <p className="muted">Nothing.</p> : <ArtifactLinks artifacts={[...targets.values()]} />}
           {missing.size > 0 && <p className="notice bad">Not found: {[...missing].join(", ")}</p>}

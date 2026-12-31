@@ -24,7 +24,7 @@ test("CLI commands leave file and YAML handling to core services", () => {
     for (const specifier of importsOf(file)) {
       assert.ok(!["node:fs", "fs", "yaml", "ajv"].includes(specifier), `${relative(repositoryRoot, file)} imports ${specifier}; move that logic into src/core`);
       if (specifier.startsWith(".")) {
-        const allowed = specifier.startsWith("../core/") || (file.endsWith("serve.ts") && specifier === "../server/app.js");
+        const allowed = specifier.startsWith("../core/") || (file.endsWith("serve.ts") && ["../server/app.js", "./describe.js"].includes(specifier));
         assert.ok(allowed, `${relative(repositoryRoot, file)} imports ${specifier}; commands depend only on core`);
       }
     }
