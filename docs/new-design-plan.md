@@ -17,7 +17,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite; release tasks remain.
 - **Phases 6–7:** Not started.
-- **Test suite:** 104/104 passing on macOS as of 2026-12-30 (`npm test`).
+- **Test suite:** 113/113 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -229,7 +229,12 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
 - [ ] Record remaining limitations from the pilot. (The demo's hand-edited version bump is now `codesdlc bump-version`; it still edits `version` by hand only to show validation catching that mistake.)
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
   - [x] Rewrite `docs/cli-design.md` as an accurate reference for every implemented command, with planned commands (`serve`, `doctor`, `update`) listed separately.
-  - [ ] Add `CHANGELOG.md` and either create `adapters/` or remove it from `package.json` `files`; both are listed but neither exists.
+  - [x] Add `CHANGELOG.md` (Keep a Changelog format, with the 0.1.0 contents) and remove `adapters/` from `package.json` `files`; adapters are defined in code (`src/installer/adapters.ts`).
+  - [x] Add package metadata (repository, homepage, bugs, keywords), a `prepack` build, and exclude source maps from the package. `tests/package.test.js` checks that `files` entries exist and that the packed contents include what the CLI needs at runtime and exclude `src/`, `tests/`, `docs/`, and source maps.
+  - [x] Verify the packed tarball installs and works: `codesdlc --version`, brownfield `init --yes` with both agents, `validate`, and the bundled demo.
+  - [x] Fix `init` installing a hardcoded list of 10 skills; it now installs every canonical skill, so the four skills added later reach projects. A test checks every agent's skill folder.
+  - [x] Add installation instructions to the README, refresh its status and repository structure, and add a maintainer release checklist (`docs/development/releasing.md`).
+  - [ ] Update the repository URLs in `package.json` after the GitHub repository rename.
 - [ ] Publish only after the Phase 1 exit criteria are met.
 
 ---
