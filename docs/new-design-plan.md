@@ -15,8 +15,9 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; web-interface integration remains reserved.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the four skills missing from design §9.3 remain; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
-- **Phases 5–7:** Not started.
-- **Test suite:** 98/98 passing on macOS as of 2026-12-30 (`npm test`).
+- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite; release tasks remain.
+- **Phases 6–7:** Not started.
+- **Test suite:** 104/104 passing on macOS as of 2026-12-30 (`npm test`).
 
 ---
 
@@ -214,12 +215,18 @@ The pilot uses the existing reference project, `examples/sample-project/`, in pl
 
 The demo is for developers evaluating codesdlc. It should cover as many use cases as possible, so they can relate the features to their own work: every artifact type and creation command, approvals and rejections, gates blocking work, per-change workflow profiles, decision records, the deferred-work backlog, catalog navigation (`list`, `show --related`, `search`, `status`, `catalog rebuild`), and validation catching real mistakes.
 
-- [ ] Add a repeatable demo that copies `examples/sample-project/` to a scratch directory and runs the complete workflow there with the CLI. `CR-0001` already shows a finished change; the demo takes a second change request from intake to closure: create the CR, its SPEC, PLAN, TASK, TEST-PLAN, REVIEW, approvals, and REPORT, and run `validate` and `status` at each stage.
-- [ ] Include re-initialization: run `codesdlc init` on the copy and show that the existing config, artifacts, and edited files are preserved.
-- [ ] Show governance working: a missing approval blocking the gate, readiness blocking task work, and a weaker per-change `workflow_profile` rejected until a human approves it.
-- [ ] Run the demo in the automated test suite so it cannot silently break, and document how to run it in `examples/sample-project/README.md`.
-- [ ] Fix pilot gaps, prioritize safe preservation and traceability, and record remaining limitations. Recording approvals still means editing APPROVAL files by hand; the Phase 4 approval command would make the demo smoother.
+- [x] Add a repeatable demo, `examples/demo/run-demo.mjs` (`npm run demo`), that copies `examples/sample-project/` to a scratch directory and runs the real CLI there in 32 narrated, self-checking steps. A second change request (CR-0002, JSON export) goes from intake to closure with a PDR and CDR, a spec approved as version 2 after changes were requested, a plan, a test plan, a task, a backlog item, a review, a report, and human validation.
+- [x] Include re-initialization: `init` adds Codex and Claude Code support to the copy, and a second run preserves a customized `AGENTS.md`.
+- [x] Show governance working: an agent's self-approval refused, readiness blocking a started task, an early close rejected, a weaker per-change `workflow_profile` rejected until approved, a rejected request, a stricter profile, and validation catching a broken link, an unapproved version change, a stale approval request, and an agent running `record-approval`.
+- [x] Run the demo in the automated test suite (`tests/demo.test.js`) and document it in `examples/sample-project/README.md` and the main README.
+- [x] Fix pilot gaps found while building the demo:
+  - `create-artifact` never added backlog items to the agent-backlog index, so every AB created through the CLI failed validation.
+  - Changing a CR or AB status meant editing the artifact and its index by hand. New `codesdlc set-status <id> <status> [--resolution]` updates both, and refuses statuses that need a recorded human approval.
+  - `create-decision-record` lost piped answers and exited successfully without creating anything; it now reads answers like `create-change-request` and fails clearly when input ends early.
+  - Any approval of an earlier artifact version was a validation error, so revising an artifact after a decision broke the project. Decided approvals of earlier versions are now kept as history; only a pending request for a superseded version is reported (stale).
+- [ ] Record remaining limitations from the pilot (for example, there is no command to bump an artifact's version yet, so the demo edits it by hand).
 - [ ] Verify package metadata, executable naming, install instructions, and release documentation.
+  - [x] Rewrite `docs/cli-design.md` as an accurate reference for every implemented command, with planned commands (`serve`, `doctor`, `update`) listed separately.
   - [ ] Add `CHANGELOG.md` and either create `adapters/` or remove it from `package.json` `files`; both are listed but neither exists.
 - [ ] Publish only after the Phase 1 exit criteria are met.
 

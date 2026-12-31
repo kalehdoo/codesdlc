@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseDocument } from "yaml";
+import { FRONTMATTER_PATTERN as FRONTMATTER, updateFrontmatter } from "../core/frontmatter.js";
 import { buildArtifactCatalog, type ArtifactCatalogItem } from "../core/catalog.js";
 import { findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../core/config.js";
 import { writeRegistryTextFile } from "../core/registry.js";
@@ -19,7 +19,6 @@ const STATUS_TARGETS = ["SPEC", "PLAN", "TEST-PLAN"];
 /** Target statuses that can still receive an approval decision. */
 const DECIDABLE_TARGET_STATUSES = ["draft", "in_review", "changes_requested", "approved"];
 
-const FRONTMATTER = /^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 
 export interface ApprovalDecisionInput {
   approvalId: string;
@@ -122,15 +121,6 @@ function zonedParts(date: Date, timeZone: string): { date: string; dateTime: str
   const offset = parts.timeZoneName === "GMT" ? "+00:00" : String(parts.timeZoneName).replace("GMT", "");
   const day = `${parts.year}-${parts.month}-${parts.day}`;
   return { date: day, dateTime: `${day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, offset };
-}
-
-function updateFrontmatter(content: string, values: Record<string, string>): string {
-  const match = content.match(FRONTMATTER);
-  if (!match) throw new Error("The artifact has no YAML frontmatter.");
-  const document = parseDocument(match[2]);
-  // New plain scalars, so an empty quoted template value does not keep its quotes.
-  for (const [key, value] of Object.entries(values)) document.set(key, document.createNode(value));
-  return `${match[1]}${document.toString().trimEnd()}${match[3]}${content.slice(match[0].length)}`;
 }
 
 function singleLine(value: string): string {

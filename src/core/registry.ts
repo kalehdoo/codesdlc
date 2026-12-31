@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname } from "node:path";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 
 export interface RegistryYearEntry {
   year: number;
@@ -79,4 +79,48 @@ export function writeRegistryTextFile(path: string, content: string): void {
 
 export function writeRegistryFile(path: string, registry: unknown): void {
   writeRegistryTextFile(path, stringify(registry));
+}
+
+export interface RegistryIndexEntry {
+  id: string;
+  file: string;
+  status: string;
+}
+
+/**
+ * Add or update an artifact's entry in a registry index (the `index.yml`
+ * beside CR and AB files), keeping entries in ID order. Returns the index's
+ * previous content, or null if it did not exist, so callers can roll back.
+ */
+export function upsertRegistryIndexEntry(indexPath: string, entry: RegistryIndexEntry): string | null {
+  const original = existsSync(indexPath) ? readFileSync(indexPath, "utf8") : null;
+  const index = original === null ? { version: 1, items: [] } : parse(original) as unknown;
+  if (!isRecord(index) || !Array.isArray(index.items)) {
+    throw new Error(`Registry index ${indexPath} must contain an items array.`);
+  }
+
+  const items = index.items as unknown[];
+  const position = items.findIndex((item) => isRecord(item) && item.id === entry.id);
+  if (position >= 0) {
+    items[position] = { ...(items[position] as Record<string, unknown>), ...entry };
+  } else {
+    items.push({ ...entry });
+  }
+  items.sort((left, right) => {
+    const leftId = isRecord(left) && typeof left.id === "string" ? left.id : "";
+    const rightId = isRecord(right) && typeof right.id === "string" ? right.id : "";
+    return leftId.localeCompare(rightId, undefined, { numeric: true });
+  });
+
+  writeRegistryFile(indexPath, index);
+  return original;
+}
+
+/** Restore a file to content captured earlier (null means it did not exist). */
+export function restoreRegistryTextFile(path: string, original: string | null): void {
+  if (original === null) {
+    if (existsSync(path)) unlinkSync(path);
+  } else {
+    writeRegistryTextFile(path, original);
+  }
 }

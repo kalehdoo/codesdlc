@@ -839,9 +839,12 @@ function validateApprovals(
       continue;
     }
 
-    if (target.version !== approval.artifactVersion) {
+    // A decided approval of an earlier version is preserved history; workflow
+    // gates separately require an approval of the current version. Only a
+    // pending request for a superseded version is a problem.
+    if (target.version !== approval.artifactVersion && approval.status === "pending") {
       addIssue(
-        `Approval references version ${approval.artifactVersion} of ${approval.artifactId}, but the current artifact version is ${target.version}.`
+        `Pending approval request for version ${approval.artifactVersion} of ${approval.artifactId} is stale: the current version is ${target.version}. Create a new approval request for version ${target.version}.`
       );
     }
 

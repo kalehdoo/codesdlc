@@ -51,6 +51,17 @@ A typical change moves through the following stages. The exact workflow can be c
 
 Not every change needs the same level of ceremony. A typo correction should not require the same process as a database redesign. codesdlc will support configurable workflows and approval requirements based on change type and risk.
 
+### See it in action
+
+From the repository root, run the end-to-end demo:
+
+```sh
+npm install
+npm run demo
+```
+
+It walks through exploring a project, adding agent support, taking a change from request to delivery with approvals, lighter and stricter workflows, and validation catching mistakes, all on a copy of `examples/sample-project/`. The [CLI reference](docs/cli-design.md) describes every command.
+
 ### Creating a change request
 
 From the root of a codesdlc-enabled project, run:

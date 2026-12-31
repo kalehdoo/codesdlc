@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse, stringify } from "yaml";
 import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN } from "../core/artifact-definitions.js";
 import { reserveNextArtifactId } from "../core/id-ledger.js";
+import { upsertRegistryIndexEntry } from "../core/registry.js";
 import { buildArtifactCatalog } from "../core/catalog.js";
 import { findArtifactTemplate, findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveProjectRelativePath, resolveSelectedProjectPath } from "../core/config.js";
 import { getFrameworkRoot } from "../utils/paths.js";
@@ -147,6 +148,15 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${id}.md`);
   writeFileSync(path, content, { flag: "wx" });
+  if (prefix === "AB") {
+    // Backlog items are listed in the registry index beside them.
+    try {
+      upsertRegistryIndexEntry(join(directory, "index.yml"), { id, file: `${id}.md`, status: String(metadata.status ?? "open") });
+    } catch (error) {
+      rmSync(path, { force: true });
+      throw error;
+    }
+  }
   return { id, filePath: relative(projectDirectory, path) };
 }
 

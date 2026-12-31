@@ -179,3 +179,20 @@ test("the CLI refuses to record a decision outside an interactive terminal", () 
     assert.equal(readFileSync(join(projectRoot, approval.filePath), "utf8"), before);
   });
 });
+
+test("a decision on an earlier version is history, but a pending request for it is stale", () => {
+  withSampleCopy((projectRoot) => {
+    const { spec, approval } = draftSpecWithApproval(projectRoot);
+    const specPath = join(projectRoot, spec.filePath);
+    recordApprovalDecision(projectRoot, { approvalId: approval.id, decision: "changes_requested", approver: "Alex Rivera", ...decisionTime });
+    writeFileSync(specPath, readFileSync(specPath, "utf8").replace(/^version: 1$/m, "version: 2"));
+    assert.equal(validate(projectRoot).valid, true, JSON.stringify(validate(projectRoot).issues));
+
+    const stale = createArtifact(projectRoot, { type: "APPROVAL", title: "Approve v2", references: [`artifact_id=${spec.id}`] });
+    writeFileSync(specPath, readFileSync(specPath, "utf8").replace(/^version: 2$/m, "version: 3"));
+    const messages = validate(projectRoot).issues.map((issue) => issue.message).join("\n");
+    assert.match(messages, new RegExp(`Pending approval request for version 2 of ${spec.id} is stale`));
+    assert.doesNotMatch(messages, new RegExp(`${approval.id}`));
+    assert.ok(stale.id);
+  });
+});
