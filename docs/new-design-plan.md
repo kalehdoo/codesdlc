@@ -15,7 +15,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; `--interface web` installs the same files and points to `codesdlc serve`.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
-- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package is verified for release; publishing awaits the owner.
+- **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package has been published to npm since 0.1.0; recording the pilot's remaining limitations is left.
 - **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
 - **Phase 7:** Not started.
 - **Test suite:** 135/135 passing on macOS as of 2026-12-30 (`npm test`).
@@ -248,7 +248,7 @@ The demo is for developers evaluating codesdlc. It should cover as many use case
   - [x] Fix `init` installing a hardcoded list of 10 skills; it now installs every canonical skill, so the four skills added later reach projects. A test checks every agent's skill folder.
   - [x] Add installation instructions to the README, refresh its status and repository structure, and add a maintainer release checklist (`docs/development/releasing.md`).
   - [x] Update the repository URLs in `package.json` after the GitHub repository rename (now `kalehdoo/codesdlc`).
-- [ ] Publish only after the Phase 1 exit criteria are met. (Met 2026-12-30; publishing is an owner action following `docs/development/releasing.md`.)
+- [x] Publish only after the Phase 1 exit criteria are met. (Met 2026-12-30, then 0.2.0 was published; publishing is an owner action following `docs/development/releasing.md`.)
 
 ---
 

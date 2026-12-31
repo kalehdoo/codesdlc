@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+Adds a read-only web application for browsing a project.
+
 ### Added
 
 - `codesdlc serve` starts a read-only web application for the project on `127.0.0.1:4317`, with a dashboard, change requests, artifacts with search and links, decisions, validation, and configuration. Change requests show their progress by lifecycle stage and what is missing before they can be closed. It follows file changes and refuses requests from other websites.
