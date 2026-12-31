@@ -132,3 +132,22 @@ dt { color: var(--muted); font-size: 0.8125rem; }
 .markdown pre { padding: 14px; overflow-x: auto; border-radius: 6px; background: var(--raised); }
 .markdown blockquote { margin-inline: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
 .markdown :not(pre) > code { padding: 1px 4px; border-radius: 3px; background: var(--raised); }
+
+.progress { display: grid; gap: 16px; }
+.notice.neutral { background: var(--raised); }
+.stages { padding: 0; list-style: none; }
+.stages > li { position: relative; display: grid; gap: 6px; padding: 0 0 22px 30px; }
+.stages > li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 13px; height: 13px; border: 2px solid var(--muted); border-radius: 50%; background: var(--page); z-index: 1; }
+.stages > li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 20px; bottom: -4px; width: 1px; background: var(--line); }
+.stages > .done::before { border-color: var(--good); background: var(--good); }
+.stages > .unfinished::before { border-color: var(--wait); background: var(--wait); }
+.stages > .missing::before { border-color: var(--wait); }
+.stages > .optional::before { border-color: var(--line); }
+.stages h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.stages .state { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+.stages .done .state { color: var(--good); }
+.stages .unfinished .state, .stages .missing .state { color: var(--wait); }
+.stages p, .stages ul { overflow-wrap: anywhere; }
+.stages .problem { color: var(--bad); }
+.stages ul { display: grid; gap: 6px; padding: 0; list-style: none; }
+.stages ul ul { margin-top: 6px; padding-left: 16px; border-left: 1px solid var(--line); }

@@ -3,6 +3,7 @@ import type {
   ArtifactCatalogItem,
   ArtifactIssue,
   ArtifactRelationships,
+  ChangeOverview,
   StatusSummary,
   ValidationIssue,
   WorkSummary
@@ -11,6 +12,8 @@ import type {
 export type Artifact = ArtifactCatalogItem;
 
 export interface ProjectResponse {
+  /** Identifies the web application the server has. */
+  build: string;
   revision: number;
   directory: string;
   name?: string;
@@ -22,7 +25,12 @@ export interface ProjectResponse {
 }
 export interface StatusResponse extends StatusSummary { work: WorkSummary }
 export interface ArtifactsResponse { artifacts: Artifact[] }
-export interface ArtifactResponse extends ArtifactRelationships { artifact: Artifact; content: string }
+export interface ArtifactResponse extends ArtifactRelationships {
+  artifact: Artifact;
+  content: string;
+  /** Change requests only. */
+  change?: ChangeOverview;
+}
 export interface ValidationResponse {
   configFound: boolean;
   configIssues: ValidationIssue[];
@@ -50,10 +58,14 @@ export function useProject(): { project?: ProjectResponse; error?: string; refre
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let build: string | undefined;
     const poll = async () => {
       if (!document.hidden) {
         try {
           const project = await get<ProjectResponse>("/api/project", controller.signal);
+          // Moving between pages never reloads the application, so a tab left open would keep running an old one.
+          if (build !== undefined && build !== project.build) return window.location.reload();
+          build = project.build;
           setState((previous) => {
             // A restarted server counts revisions from 1 again, so reload after any interruption.
             if (previous.error) return { project, connection: previous.connection + 1 };

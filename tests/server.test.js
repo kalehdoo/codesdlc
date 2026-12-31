@@ -42,6 +42,7 @@ test("the API describes the project, its status, validation, and configuration",
   const project = await send("/api/project");
   assert.equal(project.status, 200);
   assert.equal(project.body.valid, true);
+  assert.match(project.body.build, /^[0-9a-f]{16}$/);
   assert.equal(project.body.configPath, "sdlc/config/codesdlc.yml");
 
   const status = (await send("/api/status")).body;
@@ -66,6 +67,34 @@ test("artifacts can be filtered, searched, and read with their relationships", (
   assert.equal((await send("/api/artifacts/SPEC-9999")).status, 404);
   assert.equal((await send("/api/artifacts/..%2F..%2Fpackage.json")).status, 404);
   assert.equal((await send("/nowhere")).status, 404);
+}));
+
+test("a change request lists its artifacts by stage and what is missing", () => withServer(async ({ project, send }) => {
+  const change = async () => (await send("/api/artifacts/CR-0001")).body.change;
+  const stage = (overview, name) => overview.stages.find((item) => item.stage === name);
+  const edit = (path, from, to) => {
+    const file = join(project, path);
+    const text = readFileSync(file, "utf8");
+    assert.match(text, from);
+    writeFileSync(file, text.replace(from, to));
+  };
+
+  const complete = await change();
+  assert.equal(complete.profile, "standard");
+  assert.ok(complete.stages.every((item) => item.state === "done"));
+  assert.deepEqual(stage(complete, "human_validation").artifacts.map((item) => item.artifactId), ["CR-0001"]);
+  assert.ok(complete.approvals.some((item) => item.artifactId === "SPEC-0001"));
+  assert.ok(complete.other.some((item) => item.id === "CDR-0001"));
+  assert.equal((await send("/api/artifacts/SPEC-0001")).body.change, undefined);
+
+  rmSync(join(project, "sdlc/reports/REPORT-0001.md"));
+  edit("sdlc/tasks/TASK-0001.md", /^status: .*$/m, "status: blocked");
+  edit(specPath, /^version: 1$/m, "version: 2");
+  const broken = await change();
+  assert.equal(stage(broken, "implementation_report").state, "missing");
+  assert.equal(stage(broken, "task_generation").state, "unfinished");
+  assert.match(stage(broken, "specification").issues[0].message, /SPEC-0001 version 2/);
+  assert.equal(stage(broken, "specification").state, "unfinished");
 }));
 
 test("changes made outside the server appear in the next response", () => withServer(async ({ project, send }) => {

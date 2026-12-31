@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { useApi, type Artifact, type ArtifactResponse } from "../api.js";
 import { ArtifactLinks, Loading, PageTitle, Status, words } from "../components.js";
+import { ChangeProgress } from "../ChangeProgress.js";
 import { Markdown, markdownBody } from "../Markdown.js";
+
+type View = "progress" | "document" | "source";
 
 export function ArtifactDetail({ id }: { id: string }) {
   const { data, error } = useApi<ArtifactResponse>(`/api/artifacts/${encodeURIComponent(id)}`);
-  const [source, setSource] = useState(false);
+  const [chosen, setChosen] = useState<View>();
   if (!data) return error ? <><PageTitle title={id} /><Loading error={error} /></> : <Loading />;
 
-  const { artifact, outgoing, incoming, content } = data;
+  const { artifact, outgoing, incoming, content, change } = data;
+  const views: View[] = change ? ["progress", "document", "source"] : ["document", "source"];
+  const view = chosen ?? views[0];
   const targets = new Map<string, Artifact>();
   const missing = new Set<string>();
   for (const { reference, target } of outgoing) {
@@ -34,10 +39,13 @@ export function ArtifactDetail({ id }: { id: string }) {
       <div className="detail">
         <article>
           <div className="views" role="group" aria-label="View">
-            <button type="button" aria-pressed={!source} onClick={() => setSource(false)}>Document</button>
-            <button type="button" aria-pressed={source} onClick={() => setSource(true)}>Source</button>
+            {views.map((name) => (
+              <button key={name} type="button" className="capital" aria-pressed={view === name} onClick={() => setChosen(name)}>{name}</button>
+            ))}
           </div>
-          {source ? <pre className="source">{content}</pre> : <Markdown text={markdownBody(content)} />}
+          {view === "progress" && change && <ChangeProgress changeRequest={artifact} change={change} />}
+          {view === "document" && <Markdown text={markdownBody(content)} />}
+          {view === "source" && <pre className="source">{content}</pre>}
         </article>
         <aside aria-label="Artifact details">
           <dl>

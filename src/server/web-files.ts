@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,11 @@ const CONTENT_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml"
 };
+
+/** Identifies a build of the web application. The page names its scripts by content, so it changes with them. */
+export function webBuildId(files: Map<string, WebFile>): string {
+  return createHash("sha256").update(files.get("/index.html")?.body ?? "").digest("hex").slice(0, 16);
+}
 
 /**
  * The built web application, keyed by URL path. It ships inside the package

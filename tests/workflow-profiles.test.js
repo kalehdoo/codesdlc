@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateWorkflowGates } from "../dist/core/workflow-gates.js";
+import { evaluateChangeCompletion, validateWorkflowGates } from "../dist/core/workflow-gates.js";
 import { effectiveWorkflowStages, loadWorkflowProfiles } from "../dist/core/workflow-profiles.js";
 
 function artifact(id, status, references = {}, extra = {}) {
@@ -157,4 +157,39 @@ test("a change closed without delivery skips completion checks", () => {
     messages(validateWorkflowGates([artifact("CR-0001", "closed", {}, { resolution: "abandoned" })], config("standard"))),
     /unknown resolution "abandoned"/
   );
+});
+
+test("an open change lists what validation would require once it is closed", () => {
+  const change = (status, extra) => [
+    artifact("CR-0001", status, {}, extra),
+    artifact("SPEC-0001", "approved", { change_request: "CR-0001" }),
+    artifact("TASK-0001", "in_progress", { change_request: "CR-0001", specification: "SPEC-0001" }),
+    approval("APPROVAL-0001", "SPEC-0001", "specification"),
+    artifact("SPEC-0002", "draft", { change_request: "CR-0002" }),
+    artifact("CR-0002", "open")
+  ];
+  for (const profile of ["trivial", "standard", "high_impact"]) {
+    const open = change("in_progress");
+    const completion = evaluateChangeCompletion(open[0], open, config(profile));
+    const missing = completion.stages.flatMap((stage) => stage.missing);
+    const closedIssues = validateWorkflowGates(change("closed"), config(profile)).filter(({ message }) => message.includes("is closed, but"));
+    assert.deepEqual(
+      missing.map((requirement) => `CR-0001 is closed, but its ${profile} profile requires ${requirement}.`),
+      closedIssues.map(({ message }) => message)
+    );
+    assert.ok(missing.length > 0);
+    assert.deepEqual(completion.members.map(({ id }) => id), ["SPEC-0001", "TASK-0001", "APPROVAL-0001"]);
+    assert.ok(completion.issues.every(({ message }) => !message.includes("is closed, but")));
+
+    const closed = change("closed");
+    assert.deepEqual(evaluateChangeCompletion(closed[0], closed, config(profile)), {
+      ...completion
+    }, "closing does not change what is missing");
+  }
+
+  const rejected = change("closed", { resolution: "rejected" });
+  const undelivered = evaluateChangeCompletion(rejected[0], rejected, config("standard"));
+  assert.equal(undelivered.applies, false);
+  assert.ok(undelivered.stages.every((stage) => !stage.required && stage.missing.length === 0));
+  assert.equal(evaluateChangeCompletion(rejected[0], rejected, undefined).profile, undefined);
 });
