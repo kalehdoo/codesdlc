@@ -190,6 +190,8 @@ The current JSON Schema supports configuration version `1`. Validation rejects a
 
 The canonical path for new projects is `sdlc/config/codesdlc.yml`. For compatibility, codesdlc reads `sdlc/config/nodeweave.yml` only when the canonical file is absent. If both exist, the canonical file takes precedence.
 
+Version 0.1.0 wrote `skills.source: nodeweave`. Validation accepts that value in the legacy file only; use `codesdlc` in `sdlc/config/codesdlc.yml`.
+
 Support for the legacy path is deprecated. While a project relies on it, every CLI command prints a deprecation warning to standard error and otherwise behaves normally. The fallback will be removed only in a later breaking release that is announced in advance.
 
 Initialization is not a migration command. When the legacy config is the active config, initialization preserves it, does not create a competing canonical config, and uses its configured artifact locations where available. It never silently renames, rewrites, or deletes the legacy file.

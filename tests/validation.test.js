@@ -1376,6 +1376,34 @@ test("commands warn on stderr when the legacy config is active", () => {
   }
 });
 
+test("the skills source written by 0.1.0 is accepted only in the legacy config", () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-legacy-source-"));
+  const legacyPath = join(projectRoot, "sdlc/config/nodeweave.yml");
+  const canonicalPath = join(projectRoot, "sdlc/config/codesdlc.yml");
+  try {
+    initializeProject(projectRoot, { template: "brownfield", agents: [] });
+    const current = readFileSync(canonicalPath, "utf8");
+    const legacy = current.replace("source: codesdlc", "source: nodeweave");
+    assert.notEqual(legacy, current);
+    rmSync(canonicalPath);
+    writeFileSync(legacyPath, legacy);
+
+    const accepted = runCli(projectRoot, ["validate"]);
+    assert.equal(accepted.status, 0, accepted.output);
+    assert.equal(readFileSync(legacyPath, "utf8"), legacy);
+
+    writeFileSync(legacyPath, current.replace("source: codesdlc", "source: other"));
+    assert.match(runCli(projectRoot, ["validate"]).output, /\/skills\/source/);
+
+    writeFileSync(canonicalPath, legacy);
+    const rejected = runCli(projectRoot, ["validate"]);
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.output, /\/skills\/source/);
+  } finally {
+    cleanup(projectRoot);
+  }
+});
+
 test("commands do not warn when no config exists", () => {
   const projectRoot = mkdtempSync(join(tmpdir(), "codesdlc-no-config-"));
   try {

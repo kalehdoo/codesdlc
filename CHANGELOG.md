@@ -10,7 +10,7 @@ First release under the codesdlc name throughout. The CLI, configuration, and do
 
 ### Changed
 
-- **Breaking:** configuration validation accepts only `codesdlc` for `skills.source`. Projects initialized with 0.1.0 have `source: nodeweave` and fail `validate` until it is changed to `source: codesdlc`.
+- `skills.source` is now `codesdlc`. The `nodeweave` value written by 0.1.0 is still accepted in `sdlc/config/nodeweave.yml`; change it when moving the settings to `sdlc/config/codesdlc.yml`.
 - `init` now writes `sdlc/config/codesdlc.yml` instead of `sdlc/config/nodeweave.yml`, and keeps canonical skills in `.codesdlc/` instead of `.nodeweave/`. Re-running it on a 0.1.0 project adds the new skills and templates but keeps the existing agent instructions and skills, which need a manual review.
 - The CLI commands now call shared core services; artifact folders are resolved in one place, so the catalog, validation, and creation always agree.
 
