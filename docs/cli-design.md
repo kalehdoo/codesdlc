@@ -100,11 +100,15 @@ Starts a new version of a SPEC, PLAN, or TEST-PLAN after a material change.
 
 The previous content remains in version control; the version history table and approval records trace each version.
 
-#### `codesdlc record-approval <approval-id> --decision approved|rejected|changes_requested`
+#### `codesdlc record-approval <id> --decision approved|rejected|changes_requested`
 
-Records a human decision on a pending APPROVAL draft.
+Records a human decision on an artifact. Name the artifact, or a pending APPROVAL.
 
-    codesdlc record-approval APPROVAL-0006 --decision approved --comments "Scope approved."
+    codesdlc record-approval SPEC-0005 --decision approved --comments "Scope approved."
+    codesdlc record-approval CR-0002 --stage human_validation --decision approved
+    codesdlc record-approval APPROVAL-0006 --decision approved
+
+Given an artifact, it uses the pending approval of the artifact's current version, or creates the approval record once the approver confirms. A change request without a pending approval needs `--stage human_validation` or `--stage workflow_profile`.
 
 The command:
 
@@ -130,15 +134,17 @@ Shows an artifact's type, status, version, file, and its full content. `--relate
 
 Searches artifact metadata and full Markdown content. Filter with `--type` and `--status`.
 
-#### `codesdlc status`
+#### `codesdlc status [change-request]`
 
-Counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
+With a change request ID, such as `codesdlc status CR-0001`, shows each lifecycle stage with its artifacts, what is missing before the change can be closed, and the next step with the command to run. Exits with status 1 when the change breaks a workflow rule; unfinished work alone does not.
+
+Without an ID, counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
 
 #### `codesdlc serve`
 
 Serves a read-only web application for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. There is no login.
 
-The pages are the dashboard, change requests, artifacts, decisions, validation, configuration, and help (every command and skill). A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed, and the next step with a command to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
+The pages are the dashboard, change requests, artifacts, decisions, validation, configuration, and help (the suggested workflow, and every command and skill). A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed, and the next step with a command to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
 
 The pages use a JSON API, which is not a stable interface yet:
 

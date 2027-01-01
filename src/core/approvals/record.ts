@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FRONTMATTER_PATTERN as FRONTMATTER, updateFrontmatter } from "../frontmatter.js";
+import { APPROVAL_STAGE_TARGETS, createArtifact } from "../artifacts/create.js";
 import type { ArtifactCatalogItem } from "../catalog.js";
 import { loadProjectCatalog } from "../project.js";
 import { findArtifact } from "../queries.js";
@@ -82,21 +83,83 @@ export function findPendingApproval(projectDirectory: string, approvalId: string
     );
   }
 
-  let targetStatusOnApproval: string | undefined;
-  if (STATUS_TARGETS.includes(target.prefix)) {
-    if (!DECIDABLE_TARGET_STATUSES.includes(target.status)) {
-      throw new Error(`${target.id} is ${target.status}, so it can no longer be approved.`);
-    }
-    if (target.status !== "approved") targetStatusOnApproval = "approved";
-  }
-
   return {
     approval,
     target,
     approvalPath: join(projectDirectory, approval.path),
     targetPath: join(projectDirectory, target.path),
-    targetStatusOnApproval
+    targetStatusOnApproval: statusOnApproval(target)
   };
+}
+
+/** The status approval gives the target, if it changes. Throws when the target can no longer be approved. */
+function statusOnApproval(target: ArtifactCatalogItem): string | undefined {
+  if (!STATUS_TARGETS.includes(target.prefix)) return undefined;
+  if (!DECIDABLE_TARGET_STATUSES.includes(target.status)) {
+    throw new Error(`${target.id} is ${target.status}, so it can no longer be approved.`);
+  }
+  return target.status === "approved" ? undefined : "approved";
+}
+
+/** What a person is asked to decide: an existing pending approval, or one still to be created. */
+export interface ApprovalRequest extends Pick<PendingApproval, "target" | "targetStatusOnApproval"> {
+  /** Absent when no approval record exists yet for this version and stage. */
+  approval?: ArtifactCatalogItem;
+  stage?: string;
+}
+
+/**
+ * Find what to decide from an approval ID, or from the ID of the artifact to
+ * approve. For an artifact, uses the pending approval of its current version
+ * when there is one. Writes nothing.
+ */
+export function findApprovalRequest(projectDirectory: string, id: string, stage?: string): ApprovalRequest {
+  const catalog = loadCatalog(projectDirectory);
+  const item = findArtifact(catalog, id);
+  if (item.prefix === "APPROVAL") {
+    if (stage !== undefined && stage !== item.approvalStage) {
+      throw new Error(`${id} is for stage ${item.approvalStage ?? "(not set)"}, not ${stage}.`);
+    }
+    return { ...findPendingApproval(projectDirectory, id), stage: item.approvalStage };
+  }
+
+  const stages = Object.keys(APPROVAL_STAGE_TARGETS).filter((name) => APPROVAL_STAGE_TARGETS[name] === item.type);
+  if (stages.length === 0) throw new Error(`${id} is a ${item.type}, which has no approval stage.`);
+  if (stage !== undefined && !stages.includes(stage)) {
+    throw new Error(`Stage ${stage} cannot approve ${id}; use ${stages.join(" or ")}.`);
+  }
+
+  const approvals = catalog.filter((record) => record.prefix === "APPROVAL" && record.artifactId === id &&
+    record.artifactVersion === item.version && (stage === undefined || record.approvalStage === stage));
+  const pending = approvals.filter(({ status }) => status === "pending");
+  if (pending.length > 1) {
+    throw new Error(`${id} has more than one pending approval: ${pending.map((record) => record.id).join(", ")}. Name the one to decide.`);
+  }
+  if (pending.length === 1) return { ...findPendingApproval(projectDirectory, pending[0].id), stage: pending[0].approvalStage };
+
+  const newStage = stage ?? (stages.length === 1 ? stages[0] : undefined);
+  if (!newStage) throw new Error(`Add --stage to say what you are deciding about ${id}: ${stages.join(" or ")}.`);
+  const approved = approvals.find((record) => record.status === "approved" && record.approvalStage === newStage);
+  if (approved) throw new Error(`${id} version ${item.version} is already approved for ${newStage} by ${approved.id}.`);
+  return { target: item, stage: newStage, targetStatusOnApproval: statusOnApproval(item) };
+}
+
+/**
+ * The ID of the approval record for a request, creating the record when there
+ * is none. Refuses when the artifact has changed version since it was shown.
+ */
+export function ensureApprovalRecord(projectDirectory: string, shown: ApprovalRequest, now = new Date()): string {
+  if (shown.approval) return shown.approval.id;
+  const { target, approval } = findApprovalRequest(projectDirectory, shown.target.id, shown.stage);
+  if (target.version !== shown.target.version) {
+    throw new Error(`${target.id} changed from version ${shown.target.version} to ${target.version} while you were deciding. Review the new version and try again.`);
+  }
+  return approval?.id ?? createArtifact(projectDirectory, {
+    type: "APPROVAL",
+    title: `${shown.stage === "human_validation" ? "Validate" : shown.stage === "workflow_profile" ? "Workflow profile for" : "Approve"} ${target.id} version ${target.version}`,
+    references: [`artifact_id=${target.id}`],
+    stage: shown.stage
+  }, now).id;
 }
 
 function zonedParts(date: Date, timeZone: string): { date: string; dateTime: string; offset: string } {

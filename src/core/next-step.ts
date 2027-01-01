@@ -37,14 +37,15 @@ export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit
   const last = (items: ArtifactCatalogItem[], ...statuses: string[]) =>
     items.filter((item) => statuses.length === 0 || statuses.includes(item.status)).at(-1);
 
-  const create = (type: string, title: string, references: [string, string | undefined][], extra = "") => references.every(([, id]) => id)
-    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}${extra}`)
+  const create = (type: string, title: string, references: [string, string | undefined][]) => references.every(([, id]) => id)
+    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}`)
     : undefined;
   const setStatus = (id: string, status: string) => command([id], `set-status ${id} ${status}`);
+  const approve = (id: string, stageName?: string) => command([id], `record-approval ${id}${stageName ? ` --stage ${stageName}` : ""} --decision approved`);
   const decide = (approval: ArtifactCatalogItem, name?: StageName): NextStep => ({
     stage: name,
     text: `${approval.id} is waiting for a person to decide. The approver runs this in a terminal, with rejected or changes_requested in place of approved if needed.`,
-    command: command([approval.id], `record-approval ${approval.id} --decision approved`)
+    command: approve(approval.id)
   });
   const approvalsOf = (target: ArtifactCatalogItem, name: string) => [...stage("human_validation").artifacts, ...change.approvals, ...change.other]
     .filter((item) => item.prefix === "APPROVAL" && item.artifactId === target.id && item.artifactVersion === target.version && item.approvalStage === name);
@@ -55,8 +56,8 @@ export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit
     if (pending) return decide(pending);
     if (isWorkflowProfileName(changeRequest.workflowProfile) && approvals.length === 0) {
       return {
-        text: `Request approval for ${cr} to use the lighter ${changeRequest.workflowProfile} workflow, or remove workflow_profile from it.`,
-        command: create("APPROVAL", `Workflow profile for ${cr}`, [["artifact_id", cr]], " --stage workflow_profile")
+        text: `A person decides whether ${cr} may use the lighter ${changeRequest.workflowProfile} workflow. The approver runs this in a terminal. Otherwise, remove workflow_profile from it.`,
+        command: approve(cr, "workflow_profile")
       };
     }
     return { text: `Correct workflow_profile in ${cr}. ${change.issues[0].message}` };
@@ -96,8 +97,8 @@ export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit
     }
     return {
       stage: name,
-      text: `Request approval for ${target.id} version ${target.version} once it has been reviewed.`,
-      command: create("APPROVAL", `Approve ${target.id} version ${target.version}`, [["artifact_id", target.id]])
+      text: `Review ${target.id} version ${target.version}. The approver then runs this in a terminal, with rejected or changes_requested in place of approved if needed.`,
+      command: approve(target.id)
     };
   };
 
@@ -140,8 +141,8 @@ export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit
       stage: "human_validation",
       text: refused
         ? `The last validation of ${cr} was not approved. Address the comments, then ask a person to validate it again.`
-        : `Ask a person to check that ${cr} does what was requested.`,
-      command: create("APPROVAL", `Validate ${cr}`, [["artifact_id", cr]], " --stage human_validation")
+        : `A person checks that ${cr} does what was requested, then runs this in a terminal.`,
+      command: approve(cr, "human_validation")
     };
   }
 

@@ -49,6 +49,7 @@ Create a `REPORT` artifact with `codesdlc create-artifact --type REPORT --title 
 
 3. **Implementation**
    - Brief description of behavior delivered.
+   - Pull request link, or a statement that none was opened and why.
    - Files created, modified, deleted, or renamed.
    - Important technical decisions and references to accepted PDRs.
 

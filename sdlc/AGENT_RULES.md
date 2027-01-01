@@ -165,6 +165,7 @@ Branching is a project-wide setting defined by `git.branching` in `sdlc/config/c
 - With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name`. For example, `codesdlc/{change_request_id}` gives `codesdlc/CR-0012` for CR-0012.
 - With `create: require_approval`, request human approval before creating the branch. With `create: automatic`, you may create and switch to the change request's branch without asking, provided no uncommitted work is affected.
 - Never switch to any other branch, commit, or push without authorization. Contributors push the branch and open pull requests themselves unless they authorize the agent to do so.
+- Give each change request its own pull request, from its branch to `base_branch`, titled `<CR-ID>: <change request title>` (for example, `CR-0012: JSON export`). Do not mix changes in one pull request. Ask for authorization before pushing or opening it, and never merge it.
 - If no branching policy is configured, or the project is not a Git repository, do not create branches; ask the human how to proceed.
 
 The CLI does not yet enforce this policy; agents apply it by following these rules.

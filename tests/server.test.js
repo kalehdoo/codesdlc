@@ -255,6 +255,10 @@ test("serve starts, reports a port conflict, and stops cleanly", { skip: process
     }
     assert.deepEqual(help.skills.map(({ name }) => name).sort(), readdirSync(join(repositoryRoot, "skills"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort());
     assert.ok(help.skills.every(({ summary }) => summary));
+    for (const { title, skills = [], commands = [] } of help.workflow) {
+      for (const skill of skills) assert.ok(help.skills.some(({ name }) => name === skill), `${title}: ${skill} exists`);
+      for (const command of commands) assert.ok(help.commands.some(({ name }) => command.startsWith(`codesdlc ${name}`)), `${title}: ${command} exists`);
+    }
 
     const conflict = spawnSync(process.execPath, [cliPath, "serve", "--directory", sample, "--port", new URL(url).port], { encoding: "utf8" });
     assert.equal(conflict.status, 1);

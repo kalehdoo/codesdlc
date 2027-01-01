@@ -103,7 +103,7 @@ If the project already uses codesdlc, you only need `codesdlc serve`. The web ap
 - **Change requests:** each change's artifacts by lifecycle stage, their approvals, what is missing before it can be closed, and the next step with the command to run.
 - **Artifacts and decisions:** search, filter, read, and follow the links between them.
 - **Validation and configuration:** the same checks as `codesdlc validate`, and the project's settings.
-- **Help:** every command and agent skill, briefly explained.
+- **Help:** the suggested workflow step by step, and every command and agent skill, briefly explained.
 
 Pages update when project files change. The server runs only on your computer, never changes project files, and has no login, so other users and programs on the same computer can read the project while it runs.
 
@@ -118,7 +118,8 @@ Pages update when project files change. The server runs only on your computer, n
 | `set-status` | Change an artifact's status |
 | `bump-version` | Start a new version after a material change |
 | `record-approval` | Record a human decision, in an interactive terminal only |
-| `list`, `show`, `search`, `status` | Explore artifacts and see what is blocked |
+| `status CR-0001` | See where a change stands and what to do next; without an ID, summarize the project |
+| `list`, `show`, `search` | Explore artifacts |
 | `serve` | Start the web application |
 | `validate`, `validate-artifacts` | Check the configuration, artifacts, links, approvals, and workflow rules |
 | `catalog rebuild` | Rebuild the generated artifact catalog |
@@ -137,17 +138,17 @@ The interactive prompts populate the project's change-request template when it u
 
 ### Requesting and recording an approval
 
-An agent or developer requests a human decision by creating a pending approval draft for the exact artifact version:
+Once you have reviewed an artifact, record your decision from an interactive terminal:
+
+```sh
+codesdlc record-approval SPEC-0002 --decision approved --comments "Scope approved."
+codesdlc record-approval CR-0002 --stage human_validation --decision approved
+```
+
+codesdlc uses the pending approval request for that version, or creates the approval record for you. Agents can request a decision, but not record one:
 
 ```sh
 codesdlc create-artifact --type APPROVAL --title "Approve export specification" --reference artifact_id=SPEC-0002
-codesdlc create-artifact --type APPROVAL --title "Validate export" --reference artifact_id=CR-0002 --stage human_validation
-```
-
-The approver then records the decision from an interactive terminal:
-
-```sh
-codesdlc record-approval APPROVAL-0005 --decision approved --comments "Scope approved."
 ```
 
 The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.

@@ -82,7 +82,7 @@ export {
 } from "./workflow-profiles.js";
 
 // Help
-export { listSkills, type CommandHelp, type SkillHelp } from "./help.js";
+export { listSkills, WORKFLOW_GUIDE, type CommandHelp, type SkillHelp, type WorkflowStep } from "./help.js";
 
 // Initialization
 export { initializeProject, type InitOptions, type InitResult } from "./init/initialize.js";
