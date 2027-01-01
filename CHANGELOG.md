@@ -4,6 +4,8 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
 Lets several developers work on separate branches without clashing artifacts.
 
 **Everyone on a project should upgrade at the same time.** Earlier versions reject the new IDs.
