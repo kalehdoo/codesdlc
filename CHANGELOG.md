@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+Approve an artifact by its ID, check one change request from the terminal, and follow a workflow guide.
+
 ### Added
 
 - `record-approval` accepts the ID of the artifact to decide on, such as `record-approval SPEC-0005 --decision approved`. It uses the pending approval for the current version, or creates the approval record when the approver confirms. `--stage` says what is being decided about a change request.

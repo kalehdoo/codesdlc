@@ -1,6 +1,6 @@
 {
   "name": "codesdlc",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "An open, agent-agnostic framework for human-governed Agentic SDLC.",
   "license": "MIT",
   "repository": {
