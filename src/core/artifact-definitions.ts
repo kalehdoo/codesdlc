@@ -1,3 +1,5 @@
+import { idsInText } from "./id-pattern.js";
+
 export interface ArtifactDefinition {
   readonly type: string;
   readonly directory: string;
@@ -86,5 +88,5 @@ export const ARTIFACT_TYPE_PREFIXES = Object.fromEntries(
   ARTIFACT_DEFINITIONS.map(({ type, prefix }) => [type, prefix])
 ) as Readonly<Record<string, string>>;
 
-export const ARTIFACT_REFERENCE_PATTERN =
-  /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/g;
+/** Finds the IDs of known artifact types in text. */
+export const ARTIFACT_REFERENCE_PATTERN = idsInText(ARTIFACT_DEFINITIONS.map(({ prefix }) => prefix).join("|"));

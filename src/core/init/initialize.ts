@@ -14,14 +14,6 @@ import { parse, stringify } from "yaml";
 import { findProjectConfigPath, readProjectConfig, resolveArtifactDirectoryPath, resolveArtifactTemplateDirectory, resolveProjectRelativePath, resolveSelectedProjectPath } from "../config.js";
 import { getFrameworkRoot } from "../paths.js";
 import { AGENT_ADAPTERS } from "./adapters.js";
-import {
-  createYearRegistry,
-  isRootRegistry,
-  registerYear,
-  writeRegistryFile,
-  type RootRegistry,
-  type YearRegistry
-} from "../registry.js";
 
 export interface InitOptions {
   template: "greenfield" | "brownfield";
@@ -171,63 +163,6 @@ function configureProject(
 }
 
 
-function readRootRegistry(
-  indexPath: string
-): RootRegistry | null {
-  if (!existsSync(indexPath)) {
-    return null;
-  }
-
-  try {
-    const parsed = parse(readFileSync(indexPath, "utf8"));
-
-    if (!isRootRegistry(parsed)) {
-      return null;
-    }
-
-    return parsed as RootRegistry;
-  } catch {
-    return null;
-  }
-}
-
-function initializeCurrentYearRegistry(
-  registryDirectory: string,
-  result: InitResult
-): void {
-
-  const rootIndexPath = join(registryDirectory, "index.yml");
-  const rootRegistry = readRootRegistry(rootIndexPath);
-
-  // An existing flat registry is a legacy registry.
-  // Do not rewrite it or attempt an implicit migration.
-  if (!rootRegistry) {
-    return;
-  }
-
-  const year = new Date().getFullYear();
-  const yearDirectory = join(registryDirectory, String(year));
-  const yearIndexPath = join(yearDirectory, "index.yml");
-  mkdirSync(yearDirectory, { recursive: true });
-
-  if (!existsSync(yearIndexPath)) {
-    const yearRegistry: YearRegistry = createYearRegistry(year);
-
-    writeRegistryFile(yearIndexPath, yearRegistry);
-
-    result.created.push(yearIndexPath);
-  }
-
-  const alreadyRegistered = rootRegistry.years.some(
-    (entry) => entry.year === year
-  );
-
-  if (!alreadyRegistered) {
-    registerYear(rootRegistry, year);
-    writeRegistryFile(rootIndexPath, rootRegistry);
-  }
-}
-
 export function initializeProject(
   projectDirectory: string,
   options: InitOptions
@@ -305,14 +240,6 @@ export function initializeProject(
     ["sdlc-agent-rules.md", "sdlc/AGENT_RULES.md"],
     ["codesdlc.yml", "sdlc/config/codesdlc.yml"],
     [
-      "change-request-index.yml",
-      relative(projectDirectory, join(artifactLocations.change_requests, "index.yml"))
-    ],
-    [
-      "agent-backlog-index.yml",
-      relative(projectDirectory, join(artifactLocations.agent_backlog, "index.yml"))
-    ],
-    [
       "change-request.md",
       artifactTemplate("change-request.md")
     ],
@@ -369,8 +296,6 @@ export function initializeProject(
       options.projectFileMappings
     );
   }
-
-  initializeCurrentYearRegistry(artifactLocations.change_requests, result);
 
   // Every canonical skill shipped with codesdlc: a folder under skills/ with a SKILL.md.
   const skillDirectories = readdirSync(skills, { withFileTypes: true })

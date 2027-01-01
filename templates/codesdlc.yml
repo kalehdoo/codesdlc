@@ -71,6 +71,7 @@ artifacts:
       prefix: CDR
 
 numbering:
+  id_length: 6 # random characters in new IDs, 6 to 16
   change_request: CR
   agent_backlog: AB
   specification: SPEC

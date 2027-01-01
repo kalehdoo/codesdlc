@@ -1,5 +1,6 @@
 import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
+import { timeOrder } from "./dates.js";
 import type { ArtifactReference } from "./relationships.js";
 import { suggestNextStep, type NextStep } from "./next-step.js";
 import {
@@ -31,13 +32,20 @@ export function filterArtifacts(catalog: ArtifactCatalogItem[], filter: Artifact
 }
 
 /**
- * The one catalog item with this ID. Throws when it is missing or when the ID
- * is used by more than one file. `label` names the artifact in messages.
+ * The one catalog item with this ID, or whose ID starts with it, ignoring case.
+ * Throws when there is none, when the start fits several IDs, or when the ID is
+ * used by more than one file. `label` names the artifact in messages.
  */
 export function findArtifact(catalog: ArtifactCatalogItem[], id: string, label = "Artifact"): ArtifactCatalogItem {
-  const matches = catalog.filter((item) => item.id === id);
+  const wanted = id.trim().toUpperCase();
+  let matches = catalog.filter((item) => item.id === wanted);
+  if (matches.length === 0) {
+    matches = catalog.filter((item) => item.id.startsWith(wanted) && wanted.length > item.prefix.length + 1);
+    const found = [...new Set(matches.map((item) => item.id))];
+    if (found.length > 1) throw new Error(`${label} ${id} could be ${found.join(", ")}. Type more of the ID.`);
+  }
   if (matches.length === 0) throw new Error(`${label} ${id} was not found in the configured artifact directories.`);
-  if (matches.length > 1) throw new Error(`${label} ID ${id} is used by more than one file: ${matches.map((item) => item.path).join(", ")}.`);
+  if (matches.length > 1) throw new Error(`${label} ID ${matches[0].id} is used by more than one file: ${matches.map((item) => item.path).join(", ")}.`);
   return matches[0];
 }
 
@@ -175,12 +183,12 @@ function describeWith(
 }
 
 /**
- * The artifacts changed most recently, newest first, by the dates recorded in
- * them. Those are whole days, so the order within a day carries no meaning.
+ * The artifacts changed most recently, newest first, by the times recorded in
+ * them. Artifacts from before 0.7.0 record whole days.
  */
 export function recentArtifacts(catalog: ArtifactCatalogItem[], limit: number): ArtifactCatalogItem[] {
-  const dateOf = (item: ArtifactCatalogItem) => item.updatedAt ?? item.createdAt ?? "";
-  return catalog.filter(dateOf).sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || a.id.localeCompare(b.id)).slice(0, limit);
+  const order = (item: ArtifactCatalogItem) => timeOrder(item.updatedAt ?? item.createdAt);
+  return catalog.filter(order).sort((a, b) => order(b) - order(a) || a.id.localeCompare(b.id)).slice(0, limit);
 }
 
 export interface WorkSummary {

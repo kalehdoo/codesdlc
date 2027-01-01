@@ -200,6 +200,7 @@
         "report"
       ],
       "properties": {
+        "id_length": { "type": "integer", "minimum": 6, "maximum": 16 },
         "change_request": {
           "$ref": "#/$defs/prefix"
         },

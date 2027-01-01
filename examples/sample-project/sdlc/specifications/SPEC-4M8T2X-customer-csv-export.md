@@ -1,25 +1,25 @@
 ---
-id: SPEC-0001
+id: SPEC-4M8T2X
 title: Customer CSV export
 status: approved
-created_at: 2026-12-20
-updated_at: 2026-12-21
+created_at: 2026-12-20T11:10:00.000-05:00
+updated_at: 2026-12-21T16:10:00.000-05:00
 version: 1
-change_request: CR-0001
+change_request: CR-7K3F9Q
 related_artifacts:
   decisions:
-    - CDR-0001
-  implementation_plan: PLAN-0001
-  test_plan: TEST-PLAN-0001
+    - CDR-M1T6YB
+  implementation_plan: PLAN-9QH3ZB
+  test_plan: TEST-PLAN-H5W0KD
   reviews:
-    - REVIEW-0001
+    - REVIEW-N2J7GA
 ---
 
-# SPEC-0001: Customer CSV export
+# SPEC-4M8T2X: Customer CSV export
 
 ## Summary
 
-Implement the request in CR-0001 according to CDR-0001.
+Implement the request in CR-7K3F9Q according to CDR-M1T6YB.
 
 ## Requirements
 

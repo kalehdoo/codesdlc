@@ -21,18 +21,6 @@ import { detectProject } from "../dist/core/init/detect.js";
 import { buildArtifactCatalog } from "../dist/core/catalog.js";
 import { createArtifact } from "../dist/core/artifacts/create.js";
 import { readProjectConfig } from "../dist/core/config.js";
-import {
-  artifactSequence,
-  assertArtifactId,
-  nextArtifactId
-} from "../dist/core/artifact-ids.js";
-import {
-  createRootRegistry,
-  createYearRegistry,
-  isRootRegistry,
-  isYearRegistry,
-  registerYear
-} from "../dist/core/registry.js";
 
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
 const cliPath = resolve(currentDir, "../dist/cli.js");
@@ -57,41 +45,7 @@ function createProject() {
     mkdirSync(join(projectRoot, directory), { recursive: true });
   }
 
-  // Change-request root index
-  const changeRequestDirectory = join(
-    projectRoot,
-    "sdlc/registry/change-requests"
-  );
-
-  mkdirSync(join(changeRequestDirectory, "2026"), {
-    recursive: true,
-  });
-
-  writeFileSync(
-    join(changeRequestDirectory, "index.yml"),
-    `version: 1
-years:
-  - year: 2026
-    path: 2026/index.yml
-`
-  );
-
-  // Change-request yearly index
-  writeFileSync(
-    join(changeRequestDirectory, "2026/index.yml"),
-    `version: 1
-year: 2026
-items: []
-`
-  );
-
-  // Agent-backlog index
-  writeFileSync(
-    join(projectRoot, "sdlc/registry/agent-backlog/index.yml"),
-    `version: 1
-items: []
-`
-  );
+  mkdirSync(join(projectRoot, "sdlc/registry/change-requests/2026"), { recursive: true });
 
   return projectRoot;
 }
@@ -237,7 +191,6 @@ function writeSpecification(projectRoot, options = {}) {
   } = options;
 
   writeChangeRequest(projectRoot);
-  writeChangeRequestIndex(projectRoot);
   const content = `---
 id: ${id}
 title: Customer export specification
@@ -305,60 +258,11 @@ ${body}
   return content;
 }
 
-function writeChangeRequestIndex(projectRoot, options = {}) {
-  const {
-    id = "CR-0001",
-    file = `${id}-add-customer-export-capability.md`,
-    status = "open",
-  } = options;
-
-  const content = `version: 1
-year: 2026
-items:
-  - id: ${id}
-    file: ${file}
-    status: ${status}
-`;
-
-  writeFileSync(
-    join(
-      projectRoot,
-      "sdlc/registry/change-requests/2026/index.yml"
-    ),
-    content
-  );
-}
-
 function cleanup(projectRoot) {
   rmSync(projectRoot, { recursive: true, force: true });
 }
 
-test("core artifact ID helpers validate prefixes and allocate the next sequence", () => {
-  assert.equal(artifactSequence("CR-0007", "CR"), 7);
-  assert.equal(artifactSequence("SPEC-0007", "CR"), null);
-  assert.equal(artifactSequence("CR-7", "CR"), null);
-  assert.equal(nextArtifactId("CR", ["CR-0002", "CR-0012", "SPEC-0009"]), "CR-0013");
-  assert.equal(assertArtifactId("SPEC-0009", "SPEC", "Sample index"), "SPEC-0009");
-  assert.throws(() => assertArtifactId("CR-0001", "SPEC", "Sample index"), /wrong prefix/i);
-});
-
-test("core registry helpers validate and register yearly indexes consistently", () => {
-  const root = createRootRegistry();
-  registerYear(root, 2026);
-  registerYear(root, 2025);
-  registerYear(root, 2026);
-
-  assert.deepEqual(root.years, [
-    { year: 2025, path: "2025/index.yml" },
-    { year: 2026, path: "2026/index.yml" }
-  ]);
-  assert.equal(isRootRegistry(root), true);
-  assert.equal(isRootRegistry({ version: 1, years: [{ year: 2026, path: "../outside.yml" }] }), false);
-  assert.equal(isYearRegistry(createYearRegistry(2026), 2026), true);
-  assert.equal(isYearRegistry(createYearRegistry(2026), 2025), false);
-});
-
-test("accepts an initialized project with empty registries", () => {
+test("accepts a project without artifacts", () => {
   const projectRoot = createProject();
 
   try {
@@ -371,12 +275,11 @@ test("accepts an initialized project with empty registries", () => {
   }
 });
 
-test("accepts a valid change request and matching registry entry", () => {
+test("accepts a valid change request", () => {
   const projectRoot = createProject();
 
   try {
     writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot);
 
     const result = runValidator(projectRoot);
 
@@ -391,7 +294,6 @@ test("rejects a change request with an invalid status", () => {
 
   try {
     writeChangeRequest(projectRoot, { status: "invalid" });
-    writeChangeRequestIndex(projectRoot, { status: "invalid" });
 
     const result = runValidator(projectRoot);
 
@@ -425,7 +327,6 @@ Related request: CR-9999
 `
     );
 
-    writeChangeRequestIndex(projectRoot);
 
     const result = runValidator(projectRoot);
 
@@ -474,7 +375,6 @@ test("decision creation honors configured PDR and CDR directories", () => {
     mkdirSync(join(projectRoot, "sdlc/config"), { recursive: true });
     writeFileSync(configPath, `version: 1\nartifacts:\n  root: sdlc\n  directories:\n    change_requests: registry/change-requests\n    change_decisions: change-decisions\n  decisions:\n    project:\n      root: governance/decisions\n      prefix: PDR\n    change:\n      root: change-decisions\n      prefix: CDR\n`);
     writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot);
     const input = {
       title: "Export decision",
       createdBy: "Project owner",
@@ -484,20 +384,18 @@ test("decision creation honors configured PDR and CDR directories", () => {
     };
     const pdr = createDecisionRecord(projectRoot, "pdr", input);
     const cdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
-    assert.equal(pdr.filePath, "governance/decisions/PDR-0001.md");
-    assert.equal(cdr.filePath, "sdlc/change-decisions/CDR-0001.md");
+    assert.equal(pdr.filePath, `governance/decisions/${pdr.id}-export-decision.md`);
+    assert.equal(cdr.filePath, `sdlc/change-decisions/${cdr.id}-export-decision.md`);
   } finally {
     cleanup(projectRoot);
   }
 });
 
-test("creates PDRs and CDRs from configured templates with sequential IDs", () => {
+test("creates PDRs and CDRs from configured templates", () => {
   const projectRoot = createProject();
   try {
     writeValidConfig(projectRoot);
     writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot);
-    writeFileSync(join(projectRoot, "archived-decision.md"), `---\nid: PDR-0003\ntitle: Archived PDR\n---\n`);
     const input = {
       title: "Export behavior",
       createdBy: "Project owner",
@@ -507,41 +405,12 @@ test("creates PDRs and CDRs from configured templates with sequential IDs", () =
     };
     const pdr = createDecisionRecord(projectRoot, "pdr", input, new Date("2026-12-24T12:00:00Z"));
     const cdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" }, new Date("2026-12-24T12:00:00Z"));
-    assert.equal(pdr.id, "PDR-0004");
-    assert.equal(cdr.id, "CDR-0001");
+    assert.match(pdr.id, /^PDR-[0-9A-Z]{6}$/);
+    assert.match(cdr.id, /^CDR-[0-9A-Z]{6}$/);
     assert.match(readFileSync(join(projectRoot, pdr.filePath), "utf8"), /The export needs a stable format/);
     assert.match(readFileSync(join(projectRoot, cdr.filePath), "utf8"), /change_request: CR-0001/);
     const validation = validateArtifacts(projectRoot, { artifacts: { root: "sdlc", directories: { change_requests: "registry/change-requests", agent_backlog: "registry/agent-backlog", specifications: "specifications", plans: "plans", tasks: "tasks", test_plans: "test-plans", reviews: "reviews", approvals: "approvals", reports: "reports", change_decisions: "decisions" }, decisions: { project: { root: "docs/decisions" }, change: { root: "decisions" } } } });
     assert.equal(validation.valid, true, JSON.stringify(validation.issues));
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("never reuses decision-record IDs after their files are deleted", () => {
-  const projectRoot = createProject();
-  try {
-    writeValidConfig(projectRoot);
-    writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot);
-    const input = {
-      title: "Export behavior",
-      createdBy: "Project owner",
-      context: "The export needs a stable format.",
-      decision: "Use CSV.",
-      consequences: "The client can consume a simple file."
-    };
-    const firstPdr = createDecisionRecord(projectRoot, "pdr", input);
-    const firstCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
-    rmSync(join(projectRoot, firstPdr.filePath));
-    rmSync(join(projectRoot, firstCdr.filePath));
-    const secondPdr = createDecisionRecord(projectRoot, "pdr", input);
-    const secondCdr = createDecisionRecord(projectRoot, "cdr", { ...input, changeRequest: "CR-0001" });
-    assert.equal(secondPdr.id, "PDR-0002");
-    assert.equal(secondCdr.id, "CDR-0002");
-    const ledger = parse(readFileSync(join(projectRoot, ".codesdlc/internal/id-ledger.yml"), "utf8"));
-    assert.deepEqual(ledger.reserved.PDR, ["PDR-0001", "PDR-0002"]);
-    assert.deepEqual(ledger.reserved.CDR, ["CDR-0001", "CDR-0002"]);
   } finally {
     cleanup(projectRoot);
   }
@@ -568,7 +437,6 @@ test("change decision records require a valid change-request relationship", () =
   const projectRoot = createProject();
   try {
     writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot);
     mkdirSync(join(projectRoot, "sdlc/decisions"), { recursive: true });
     writeArtifact(
       projectRoot,
@@ -644,22 +512,6 @@ A valid target artifact.
     const result = runValidator(projectRoot);
     assert.notEqual(result.status, 0);
     assert.match(result.output, /Reference SPEC-0002 in change_request must target CR artifact/);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("rejects a registry entry that does not match its artifact", () => {
-  const projectRoot = createProject();
-
-  try {
-    writeChangeRequest(projectRoot);
-    writeChangeRequestIndex(projectRoot, { status: "closed" });
-
-    const result = runValidator(projectRoot);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /registry|status/i);
   } finally {
     cleanup(projectRoot);
   }
@@ -899,58 +751,6 @@ Specification content.
     cleanup(projectRoot);
   }
 });
-
-test("rejects duplicate registry entries", () => {
-  const projectRoot = createProject();
-
-  try {
-    writeChangeRequest(projectRoot);
-
-    writeFileSync(
-      join(
-        projectRoot,
-        "sdlc/registry/change-requests/2026/index.yml"
-      ),
-      `version: 1
-year: 2026
-items:
-  - id: CR-0001
-    file: CR-0001-add-customer-export-capability.md
-    status: open
-  - id: CR-0001
-    file: CR-0001-add-customer-export-capability.md
-    status: open
-`
-    );
-
-    const result = runValidator(projectRoot);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /duplicate index entry: CR-0001/i);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("rejects artifacts missing from their registry index", () => {
-  const projectRoot = createProject();
-
-  try {
-    writeChangeRequest(projectRoot);
-
-    const result = runValidator(projectRoot);
-
-    assert.notEqual(result.status, 0);
-    
-    assert.match(
-  result.stderr,
-  /artifact CR-0001 is missing from its yearly registry index/i
-);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
 
 test("rejects an approval with an invalid artifact type", () => {
   const projectRoot = createProject();
@@ -1351,7 +1151,7 @@ test("initialization preserves an active legacy config without shadowing it", ()
     initializeProject(projectRoot, { template: "brownfield", agents: [] });
     assert.equal(readFileSync(legacyPath, "utf8"), original);
     assert.ok(!existsSync(join(projectRoot, "sdlc/config/codesdlc.yml")));
-    assert.ok(existsSync(join(projectRoot, "legacy-workflow/requests/index.yml")));
+    assert.ok(existsSync(join(projectRoot, "legacy-workflow/requests")));
   } finally {
     cleanup(projectRoot);
   }
@@ -1426,9 +1226,8 @@ test("initialization uses existing custom artifact directories", () => {
       `version: 1\nartifacts:\n  root: workflow-data\n  directories:\n    change_requests: requests\n    agent_backlog: backlog\n`
     );
     initializeProject(projectRoot, { template: "brownfield", agents: [] });
-    assert.ok(existsSync(join(projectRoot, "workflow-data/requests/index.yml")));
-    assert.ok(existsSync(join(projectRoot, "workflow-data/backlog/index.yml")));
-    assert.ok(!existsSync(join(projectRoot, "sdlc/registry/change-requests/index.yml")));
+    assert.ok(existsSync(join(projectRoot, "workflow-data/requests")));
+    assert.ok(existsSync(join(projectRoot, "workflow-data/backlog")));
     for (const template of [
       "change-request.md",
       "change-decision-record.md",
@@ -1490,13 +1289,13 @@ test("artifact catalog and list command expose sample artifacts consistently", (
   const projectRoot = resolve(currentDir, "../examples/sample-project");
   const catalog = buildArtifactCatalog(projectRoot, readProjectConfig(join(projectRoot, "sdlc/config/codesdlc.yml")));
   assert.equal(catalog.length, 13);
-  assert.ok(catalog.some((item) => item.id === "CDR-0001" && item.references.some((reference) => reference.id === "CR-0001")));
+  assert.ok(catalog.some((item) => item.id === "CDR-M1T6YB" && item.references.some((reference) => reference.id === "CR-7K3F9Q")));
 
   const result = runCli(projectRoot, ["list"]);
   assert.equal(result.status, 0, result.output);
   assert.match(result.output, /Artifacts \(13\)/);
-  assert.match(result.output, /CR-0001/);
-  assert.match(result.output, /CDR-0001/);
+  assert.match(result.output, /CR-7K3F9Q/);
+  assert.match(result.output, /CDR-M1T6YB/);
 });
 
 test("create-artifact ties approval drafts to an existing exact artifact version", () => {
@@ -1522,7 +1321,7 @@ test("create-artifact ties approval drafts to an existing exact artifact version
       stage: "human_validation"
     });
     const content = readFileSync(join(projectRoot, approval.filePath), "utf8");
-    assert.match(content, /^id: APPROVAL-0001$/m);
+    assert.match(content, new RegExp(`^id: ${approval.id}$`, "m"));
     assert.match(content, /artifact_type: change_request/);
     assert.match(content, /artifact_id: CR-0001/);
     assert.match(content, /artifact_version: 1/);
@@ -1575,15 +1374,12 @@ test("create-artifact allocates a unique ID and writes from the configured templ
   try {
     writeValidConfig(projectRoot);
     const first = createArtifact(projectRoot, { type: "AB", title: "Review deferred improvement" });
-    assert.equal(first.id, "AB-0001");
+    assert.match(first.id, /^AB-[0-9A-Z]{6}$/);
     assert.ok(existsSync(join(projectRoot, first.filePath)));
     const firstContent = readFileSync(join(projectRoot, first.filePath), "utf8");
     assert.match(firstContent, /title: Review deferred improvement|title: "Review deferred improvement"/);
     assert.doesNotMatch(firstContent, /^source_change_request:/m);
     assert.doesNotMatch(firstContent.split("\n---\n")[1] ?? "", /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/);
-    rmSync(join(projectRoot, first.filePath));
-    const second = createArtifact(projectRoot, { type: "AB", title: "Second improvement" });
-    assert.equal(second.id, "AB-0002");
   } finally {
     cleanup(projectRoot);
   }
@@ -1630,7 +1426,7 @@ test("search and status summarize the shared artifact catalog", () => {
   const search = runCli(projectRoot, ["search", "CSV"]);
   assert.equal(search.status, 0, search.output);
   assert.match(search.output, /Search results \(\d+\)/);
-  assert.match(search.output, /CDR-0001/);
+  assert.match(search.output, /CDR-M1T6YB/);
 
   const status = runCli(projectRoot, ["status"]);
   assert.equal(status.status, 0, status.output);
@@ -1644,16 +1440,16 @@ test("search and status summarize the shared artifact catalog", () => {
 
 test("show displays an artifact and reports unknown IDs", () => {
   const projectRoot = resolve(currentDir, "../examples/sample-project");
-  const shown = runCli(projectRoot, ["show", "CDR-0001"]);
+  const shown = runCli(projectRoot, ["show", "CDR-M1T6YB"]);
   assert.equal(shown.status, 0, shown.output);
-  assert.match(shown.output, /CDR-0001 — Export customer records as CSV/);
-  assert.match(shown.output, /change_request: CR-0001/);
+  assert.match(shown.output, /CDR: Export customer records as CSV \(CDR-M1T6YB\)/);
+  assert.match(shown.output, /change_request: CR-7K3F9Q/);
 
-  const related = runCli(projectRoot, ["show", "CR-0001", "--related"]);
+  const related = runCli(projectRoot, ["show", "CR-7K3F9Q", "--related"]);
   assert.equal(related.status, 0, related.output);
   assert.match(related.output, /Relationships/);
   assert.match(related.output, /Incoming:/);
-  assert.match(related.output, /CDR-0001/);
+  assert.match(related.output, /CDR-M1T6YB/);
 
   const missing = runCli(projectRoot, ["show", "CDR-9999"]);
   assert.notEqual(missing.status, 0);
@@ -1680,7 +1476,7 @@ test("validate command accepts a valid configuration and initialized project", (
 
     assert.equal(result.status, 0, result.output);
     assert.match(result.output, /configuration is valid/i);
-    assert.match(result.output, /artifacts and registry indexes are valid/i);
+    assert.match(result.output, /artifacts are valid/i);
     assert.match(result.output, /codesdlc validation passed/i);
   } finally {
     cleanup(projectRoot);
@@ -1773,24 +1569,6 @@ test("validate-artifacts command accepts a valid initialized project", () => {
 
     assert.equal(result.status, 0, result.output);
     assert.match(result.output, /all artifacts are valid/i);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("validate-artifacts command rejects missing registry indexes", () => {
-  const projectRoot = createProject();
-
-  try {
-    rmSync(
-      join(projectRoot, "sdlc/registry/change-requests/index.yml")
-    );
-
-    const result = runCli(projectRoot, ["validate-artifacts"]);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /registry index is missing/i);
-    assert.match(result.output, /artifact validation failed/i);
   } finally {
     cleanup(projectRoot);
   }

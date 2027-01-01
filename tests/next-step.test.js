@@ -58,7 +58,7 @@ test("following every suggested command takes a new change to a valid close", ()
     if (nextStep.skill) {
       const { name, id: target, prompt } = nextStep.skill;
       assert.ok(existsSync(join(repositoryRoot, "skills", name, "SKILL.md")), `${name} exists`);
-      assert.match(target, /^[A-Z-]+-\d{4}$/);
+      assert.match(target, /^[A-Z-]+-[0-9A-Z]{6}$/);
       assert.equal(prompt, `Use the ${name} skill for ${target}`);
       if (skills.at(-1) !== name) skills.push(name);
     }
@@ -73,7 +73,7 @@ test("following every suggested command takes a new change to a valid close", ()
   assert.deepEqual(skills, ["specification", "spec-review", "specification", "spec-review", "implementation-planning", "ticket-generation", "test-planning", "implementation", "code-review", "human-validation-preparation", "implementation-report"]);
   const { catalog } = loadProjectCatalog(project);
   assert.equal(findArtifact(catalog, id).status, "closed");
-  assert.equal(findArtifact(catalog, "SPEC-0002").version, 2);
+  assert.equal(catalog.find((item) => item.prefix === "SPEC" && item.references.some((reference) => reference.id === id)).version, 2);
   const validation = validateProject(project);
   assert.deepEqual([validation.configIssues, validation.artifacts.issues], [[], []]);
 }));
@@ -95,7 +95,7 @@ test("a lighter workflow is suggested for approval first, and an unknown one for
   assert.equal(overview().nextStep.command, undefined);
 
   edit(id, /^workflow_profile: unknown$/m, "workflow_profile: trivial");
-  assert.match(overview().nextStep.command, /^codesdlc record-approval CR-\d+ --stage workflow_profile /);
+  assert.match(overview().nextStep.command, /^codesdlc record-approval CR-\w+ --stage workflow_profile /);
   execute(overview().nextStep.command);
   assert.equal(overview().nextStep.stage, "implementation_report");
 }));
@@ -104,7 +104,7 @@ test("describing many changes at once stays fast and matches describing one", ()
   const { project: { config }, catalog } = loadProjectCatalog(project);
   const template = catalog.filter((item) => item.prefix !== "PDR");
   const many = Array.from({ length: 150 }, (_, index) => JSON.parse(
-    JSON.stringify(template).replace(/-(000\d)\b/g, (_match, number) => `-${1000 + index * 10 + Number(number)}`)
+    JSON.stringify(template).replace(/-(?=[A-Z]*\d)([0-9A-Z]{6})\b/g, (_match, code) => `-${code}${String(index).padStart(3, "0")}`)
   )).flat();
   const start = performance.now();
   const described = describeChanges(many, config);

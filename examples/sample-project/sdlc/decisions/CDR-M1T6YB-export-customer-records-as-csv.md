@@ -1,18 +1,18 @@
 ---
-id: CDR-0001
+id: CDR-M1T6YB
 title: Export customer records as CSV
 status: accepted
-created_at: 2026-12-20
-updated_at: 2026-12-20
+created_at: 2026-12-20T10:10:00.000-05:00
+updated_at: 2026-12-20T16:10:00.000-05:00
 version: 1
-change_request: CR-0001
+change_request: CR-7K3F9Q
 ---
 
-# CDR-0001: Export customer records as CSV
+# CDR-M1T6YB: Export customer records as CSV
 
 ## Context
 
-CR-0001 requests an offline customer list for support staff.
+CR-7K3F9Q requests an offline customer list for support staff.
 
 ## Decision
 

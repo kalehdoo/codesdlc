@@ -2,7 +2,7 @@ import { Command } from "commander";
 import { resolve } from "node:path";
 import { loadProjectCatalog } from "../core/project.js";
 import { describeChange, findArtifact, summarizeStatus, type ChangeStage } from "../core/queries.js";
-import type { ArtifactCatalogItem } from "../core/catalog.js";
+import { artifactName, type ArtifactCatalogItem } from "../core/catalog.js";
 
 const STAGE_LABELS: Record<ChangeStage["stage"], string> = {
   specification: "Specification",
@@ -26,11 +26,12 @@ function printChangeStatus(catalog: ArtifactCatalogItem[], config: unknown, id: 
     throw new Error(`${id} is a ${changeRequest.type}; status takes a change request. Use codesdlc show ${id} --related instead.`);
   }
   const change = describeChange(catalog, config, changeRequest);
-  console.log(`\n${changeRequest.id}: ${changeRequest.title}`);
+  console.log(`\n${artifactName(changeRequest)} (${changeRequest.id})`);
   console.log(`Status: ${changeRequest.status}${changeRequest.resolution ? ` (${changeRequest.resolution})` : ""}${change.profile ? `, ${change.profile} workflow` : ""}\n`);
   for (const { stage, state, artifacts, missing, issues } of change.stages) {
-    const found = artifacts.map((item) => `${item.id} (${item.status})`).join(", ");
-    console.log(`${STAGE_LABELS[stage].padEnd(21)}${STATE_LABELS[state].padEnd(14)}${found}`.trimEnd());
+    const lines = artifacts.map((item) => `${item.title}  ${item.id} (${item.status})`);
+    console.log(`${STAGE_LABELS[stage].padEnd(21)}${STATE_LABELS[state].padEnd(14)}${lines[0] ?? ""}`.trimEnd());
+    for (const line of lines.slice(1)) console.log(`${"".padEnd(35)}${line}`);
     for (const requirement of missing) console.log(`  - Needs ${requirement}.`);
     for (const issue of issues) console.log(`  - ${issue.message}`);
   }
@@ -57,7 +58,7 @@ export function registerStatusCommand(program: Command): void {
   program
     .command("status")
     .description("Show where a change request stands and its next step, or summarize the whole project")
-    .argument("[change-request]", "Change request to report on, for example CR-0001")
+    .argument("[change-request]", "Change request to report on, for example CR-7K3F9Q")
     .option("-d, --directory <path>", "Project directory", process.cwd())
     .option("-t, --type <type>", "Limit the summary to an artifact type or ID prefix")
     .action((id: string | undefined, options: { directory: string; type?: string }) => {

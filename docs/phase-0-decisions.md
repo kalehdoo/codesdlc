@@ -18,8 +18,8 @@ This note resolves the Phase 0 questions in [`new-design-plan.md`](new-design-pl
 
 ## 2. IDs, versions, statuses, and approvals
 
-- IDs use the configured artifact-type prefix and a zero-padded sequential number. Each artifact type has its own monotonically increasing sequence; the prefix makes IDs unambiguous across types. CR numbering is one sequence across all years.
-- IDs are never reused, including after rejection, cancellation, or deletion. Allocators must check both artifact files and indexes and handle concurrent creation safely.
+- IDs use the artifact-type prefix and a short random code, such as `CR-7K3F9Q` (owner decision 2027-01-01, replacing sequential numbers, which clashed between branches). `numbering.id_length` sets the length, 6 to 16, default 6. Numbered IDs created earlier stay valid; nothing creates them any more.
+- IDs are not reused after rejection, cancellation, or deletion; a repeated random code is very unlikely. Artifact files are the only record of IDs; there is no ledger or index.
 - Artifacts that participate in review/approval carry a positive integer `version`, beginning at `1`. A material content change increments the version. Approval evidence references the exact approved version; a later material change does not inherit approval automatically.
 - Use ISO 8601 dates/timestamps. Approval timestamps include a timezone.
 - Initial status vocabulary follows `docs/artifact-standards.md`: CR `open | in_progress | closed`; AB `open | accepted | closed | rejected`; SPEC `draft | in_review | changes_requested | approved | superseded | rejected`; PLAN and TEST-PLAN `draft | in_review | approved | superseded`; TASK `todo | in_progress | blocked | in_review | completed | cancelled`; PDR `proposed | accepted | rejected | superseded`; REVIEW `in_progress | completed`; APPROVAL `pending | approved | rejected | changes_requested`; REPORT `draft | final`.

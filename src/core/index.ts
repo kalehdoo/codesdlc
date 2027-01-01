@@ -28,7 +28,7 @@ export { ARTIFACT_DIRECTORY_KEYS, resolveArtifactDirectory, resolveArtifactLocat
 export type { ArtifactReference } from "./relationships.js";
 
 // Catalog and queries
-export { buildArtifactCatalog, type ArtifactCatalogItem } from "./catalog.js";
+export { artifactName, buildArtifactCatalog, type ArtifactCatalogItem } from "./catalog.js";
 export { DEFAULT_CATALOG_PATH, rebuildCatalogFile } from "./catalog-file.js";
 export {
   describeChange,

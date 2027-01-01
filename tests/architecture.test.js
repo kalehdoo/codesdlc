@@ -31,12 +31,13 @@ test("CLI commands leave file and YAML handling to core services", () => {
   }
 });
 
-test("the web application shares only types with the rest of the code", () => {
+test("the web application shares only types and the ID pattern with the rest of the code", () => {
   for (const file of typeScriptFiles(join(repositoryRoot, "web/src"))) {
     for (const [statement, specifier] of readFileSync(file, "utf8").matchAll(/^import[\s\S]*?from\s+"([^"]+)";/gm)) {
-      if (specifier.includes("/src/")) assert.match(statement, /^import type /, `${relative(repositoryRoot, file)} imports ${specifier}`);
+      if (specifier.includes("/src/") && !specifier.endsWith("/src/core/id-pattern.js")) assert.match(statement, /^import type /, `${relative(repositoryRoot, file)} imports ${specifier}`);
     }
   }
+  assert.deepEqual(importsOf(join(source, "core/id-pattern.ts")), [], "the ID pattern also runs in the browser");
 });
 
 test("the server reaches project files only through the core API", () => {
@@ -95,13 +96,13 @@ test("core queries read the sample project", async () => {
   const sample = join(repositoryRoot, "examples/sample-project");
   const { project, catalog } = loadProjectCatalog(sample, { validate: true });
 
-  const spec = findArtifact(catalog, "SPEC-0001");
+  const spec = findArtifact(catalog, "SPEC-4M8T2X");
   const { outgoing, incoming } = getArtifactRelationships(catalog, spec);
-  assert.ok(outgoing.some(({ reference, target }) => reference.id === "CR-0001" && target?.id === "CR-0001"));
-  assert.ok(incoming.some((item) => item.id === "PLAN-0001"));
+  assert.ok(outgoing.some(({ reference, target }) => reference.id === "CR-7K3F9Q" && target?.id === "CR-7K3F9Q"));
+  assert.ok(incoming.some((item) => item.id === "PLAN-9QH3ZB"));
   assert.throws(() => findArtifact(catalog, "SPEC-9999"), /SPEC-9999 was not found/);
 
-  assert.ok(searchArtifacts(sample, catalog, "csv", { type: "SPEC" }).some((item) => item.id === "SPEC-0001"));
+  assert.ok(searchArtifacts(sample, catalog, "csv", { type: "SPEC" }).some((item) => item.id === "SPEC-4M8T2X"));
   const summary = summarizeStatus(catalog, project.config);
   assert.equal(summary.total, catalog.length);
   assert.deepEqual(summary.gateIssues, []);

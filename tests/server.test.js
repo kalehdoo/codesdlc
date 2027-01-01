@@ -10,7 +10,7 @@ import { createServer } from "../dist/server/app.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const cliPath = join(repositoryRoot, "dist/cli.js");
-const specPath = "sdlc/specifications/SPEC-0001.md";
+const specPath = "sdlc/specifications/SPEC-4M8T2X-customer-csv-export.md";
 
 async function withServer(run) {
   const root = mkdtempSync(join(tmpdir(), "codesdlc-server-"));
@@ -54,15 +54,15 @@ test("the API describes the project, its status, validation, and configuration",
 
 test("artifacts can be filtered, searched, and read with their relationships", () => withServer(async ({ project, send }) => {
   const specs = (await send("/api/artifacts?type=SPEC")).body.artifacts;
-  assert.deepEqual(specs.map((item) => item.id), ["SPEC-0001"]);
-  assert.deepEqual((await send("/api/artifacts?type=SPEC&q=csv")).body.artifacts.map((item) => item.id), ["SPEC-0001"]);
+  assert.deepEqual(specs.map((item) => item.id), ["SPEC-4M8T2X"]);
+  assert.deepEqual((await send("/api/artifacts?type=SPEC&q=csv")).body.artifacts.map((item) => item.id), ["SPEC-4M8T2X"]);
   assert.deepEqual((await send("/api/artifacts?q=no-such-text")).body.artifacts, []);
   assert.equal((await send("/api/artifacts?q=a&q=b")).status, 400);
 
-  const detail = (await send("/api/artifacts/SPEC-0001")).body;
+  const detail = (await send("/api/artifacts/SPEC-4M8T2X")).body;
   assert.equal(detail.content, readFileSync(join(project, specPath), "utf8"));
-  assert.ok(detail.outgoing.some(({ target }) => target?.id === "CR-0001"));
-  assert.ok(detail.incoming.some((item) => item.id === "PLAN-0001"));
+  assert.ok(detail.outgoing.some(({ target }) => target?.id === "CR-7K3F9Q"));
+  assert.ok(detail.incoming.some((item) => item.id === "PLAN-9QH3ZB"));
 
   assert.equal((await send("/api/artifacts/SPEC-9999")).status, 404);
   assert.equal((await send("/api/artifacts/..%2F..%2Fpackage.json")).status, 404);
@@ -75,10 +75,10 @@ test("recent activity follows the dates recorded in artifacts", () => withServer
   assert.ok(dates.length > 0 && dates.length <= 8);
   assert.deepEqual(dates, [...dates].sort().reverse());
 
-  const file = join(project, "sdlc/approvals/APPROVAL-0001.md");
+  const file = join(project, "sdlc/approvals/APPROVAL-2D8VKC-specification-approval-for-customer-csv-export.md");
   writeFileSync(file, readFileSync(file, "utf8").replace(/^updated: .*$/m, "updated: 2027-01-05"));
   const [latest] = await recent();
-  assert.deepEqual([latest.id, latest.updatedAt], ["APPROVAL-0001", "2027-01-05"]);
+  assert.deepEqual([latest.id, latest.updatedAt], ["APPROVAL-2D8VKC", "2027-01-05"]);
 }));
 
 test("configured, absent, and unmapped project files are listed and followed", () => withServer(async ({ root, project, send }) => {
@@ -106,7 +106,7 @@ test("configured, absent, and unmapped project files are listed and followed", (
 }));
 
 test("a change request lists its artifacts by stage and what is missing", () => withServer(async ({ project, send }) => {
-  const change = async () => (await send("/api/artifacts/CR-0001")).body.change;
+  const change = async () => (await send("/api/artifacts/CR-7K3F9Q")).body.change;
   const stage = (overview, name) => overview.stages.find((item) => item.stage === name);
   const edit = (path, from, to) => {
     const file = join(project, path);
@@ -118,20 +118,20 @@ test("a change request lists its artifacts by stage and what is missing", () => 
   const complete = await change();
   assert.equal(complete.profile, "standard");
   assert.ok(complete.stages.every((item) => item.state === "done"));
-  assert.deepEqual(stage(complete, "human_validation").artifacts.map((item) => item.artifactId), ["CR-0001"]);
-  assert.ok(complete.approvals.some((item) => item.artifactId === "SPEC-0001"));
-  assert.ok(complete.other.some((item) => item.id === "CDR-0001"));
-  assert.equal((await send("/api/artifacts/SPEC-0001")).body.change, undefined);
+  assert.deepEqual(stage(complete, "human_validation").artifacts.map((item) => item.artifactId), ["CR-7K3F9Q"]);
+  assert.ok(complete.approvals.some((item) => item.artifactId === "SPEC-4M8T2X"));
+  assert.ok(complete.other.some((item) => item.id === "CDR-M1T6YB"));
+  assert.equal((await send("/api/artifacts/SPEC-4M8T2X")).body.change, undefined);
   assert.equal(complete.nextStep, undefined);
-  assert.deepEqual((await send("/api/changes")).body.changes, [{ path: "sdlc/registry/change-requests/2026/CR-0001-customer-csv-export.md", applies: true, remaining: 0, started: true }]);
+  assert.deepEqual((await send("/api/changes")).body.changes, [{ path: "sdlc/registry/change-requests/2026/CR-7K3F9Q-customer-csv-export.md", applies: true, remaining: 0, started: true }]);
 
-  rmSync(join(project, "sdlc/reports/REPORT-0001.md"));
-  edit("sdlc/tasks/TASK-0001.md", /^status: .*$/m, "status: blocked");
+  rmSync(join(project, "sdlc/reports/REPORT-X3P9FS-customer-csv-export-delivery-report.md"));
+  edit("sdlc/tasks/TASK-C6R1VE-implement-safe-csv-serialization.md", /^status: .*$/m, "status: blocked");
   edit(specPath, /^version: 1$/m, "version: 2");
   const broken = await change();
   assert.equal(stage(broken, "implementation_report").state, "missing");
   assert.equal(stage(broken, "task_generation").state, "unfinished");
-  assert.match(stage(broken, "specification").issues[0].message, /SPEC-0001 version 2/);
+  assert.match(stage(broken, "specification").issues[0].message, /SPEC-4M8T2X version 2/);
   assert.equal(stage(broken, "specification").state, "unfinished");
 }));
 
@@ -144,16 +144,16 @@ test("changes made outside the server appear in the next response", () => withSe
   const original = readFileSync(file, "utf8");
   writeFileSync(file, original.replace(/^title: .*$/m, "title: Changed elsewhere"));
   assert.equal(await revision(), 2);
-  assert.equal((await send("/api/artifacts/SPEC-0001")).body.artifact.title, "Changed elsewhere");
+  assert.equal((await send("/api/artifacts/SPEC-4M8T2X")).body.artifact.title, "Changed elsewhere");
 
   writeFileSync(join(project, "sdlc/specifications/SPEC-0002.md"), original);
-  const duplicate = await send("/api/artifacts/SPEC-0001");
+  const duplicate = await send("/api/artifacts/SPEC-4M8T2X");
   assert.equal(duplicate.status, 409);
   assert.equal(duplicate.body.paths.length, 2);
   rmSync(join(project, "sdlc/specifications/SPEC-0002.md"));
 
   rmSync(file);
-  assert.equal((await send("/api/artifacts/SPEC-0001")).status, 404);
+  assert.equal((await send("/api/artifacts/SPEC-4M8T2X")).status, 404);
   assert.equal((await send("/api/project")).body.valid, false);
 }));
 
@@ -164,7 +164,7 @@ test("changing or breaking the configuration is picked up and explained", () => 
 
   renameSync(join(project, "sdlc/tasks"), join(project, "sdlc/work"));
   writeFileSync(config, original.replace("tasks: tasks", "tasks: work"));
-  assert.equal((await send("/api/artifacts/TASK-0001")).body.artifact.path, "sdlc/work/TASK-0001.md");
+  assert.equal((await send("/api/artifacts/TASK-C6R1VE")).body.artifact.path, "sdlc/work/TASK-C6R1VE-implement-safe-csv-serialization.md");
 
   writeFileSync(config, original.replace("version: 1", "version: 99"));
   const broken = (await send("/api/config")).body;
@@ -198,7 +198,7 @@ test("requests from other sites are refused, including reads through DNS rebindi
 
 test("the server is read-only", () => withServer(async ({ send }) => {
   for (const method of ["POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
-    for (const path of ["/api/project", "/api/artifacts/SPEC-0001", "/nowhere"]) {
+    for (const path of ["/api/project", "/api/artifacts/SPEC-4M8T2X", "/nowhere"]) {
       assert.equal((await send(path, { method })).status, 405, `${method} ${path}`);
     }
   }
@@ -209,15 +209,15 @@ test("files outside the project are never served through symlinks", () => withSe
   const outside = join(root, "outside");
   mkdirSync(outside);
   const secret = readFileSync(join(project, specPath), "utf8").replace(/^title: .*$/m, "title: Outside secret");
-  writeFileSync(join(outside, "SPEC-0001.md"), secret);
+  writeFileSync(join(outside, "SPEC-4M8T2X-customer-csv-export.md"), secret);
 
   rmSync(join(project, specPath));
-  symlinkSync(join(outside, "SPEC-0001.md"), join(project, specPath));
-  assert.equal((await send("/api/artifacts/SPEC-0001")).status, 404, "a linked file is not an artifact");
+  symlinkSync(join(outside, "SPEC-4M8T2X-customer-csv-export.md"), join(project, specPath));
+  assert.equal((await send("/api/artifacts/SPEC-4M8T2X")).status, 404, "a linked file is not an artifact");
 
   rmSync(join(project, "sdlc/specifications"), { recursive: true });
   symlinkSync(outside, join(project, "sdlc/specifications"));
-  for (const path of ["/api/artifacts/SPEC-0001", "/api/artifacts?q=secret", "/api/validation"]) {
+  for (const path of ["/api/artifacts/SPEC-4M8T2X", "/api/artifacts?q=secret", "/api/validation"]) {
     assert.doesNotMatch(JSON.stringify((await send(path)).body), /Outside secret/, path);
   }
 }));

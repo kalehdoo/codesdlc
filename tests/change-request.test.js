@@ -49,11 +49,6 @@ numbering:
     join(projectRoot, "sdlc/templates/artifacts/change-request.md"),
     readFileSync(join(repositoryRoot, "templates/change-request.md"), "utf8")
   );
-  writeFileSync(
-    join(registryDirectory, "index.yml"),
-    "version: 1\nyears: []\n"
-  );
-
   return projectRoot;
 }
 
@@ -98,35 +93,11 @@ function cleanup(projectRoot) {
   rmSync(projectRoot, { recursive: true, force: true });
 }
 
-function writeExistingRequest(projectRoot, year, id, filename) {
-  const yearDirectory = join(
-    projectRoot,
-    "sdlc/registry/change-requests",
-    String(year)
-  );
-  mkdirSync(yearDirectory, { recursive: true });
-  writeFileSync(
-    join(yearDirectory, filename),
-    `---
-id: ${id}
-title: Existing request
-status: open
-created_at: ${year}-01-01
-updated_at: ${year}-01-01
-version: 1
----
-
-Existing content.
-`
-  );
-}
-
 test("creates change requests in the configured non-default directory", () => {
   const projectRoot = createProject();
   try {
     const customDirectory = join(projectRoot, "sdlc/requests");
     mkdirSync(customDirectory, { recursive: true });
-    writeFileSync(join(customDirectory, "index.yml"), "version: 1\nyears: []\n");
     writeFileSync(
       join(projectRoot, "sdlc/config/codesdlc.yml"),
       `version: 1\nartifacts:\n  root: sdlc\n  directories:\n    change_requests: requests\nnumbering:\n  change_request: CR\n`
@@ -135,49 +106,16 @@ test("creates change requests in the configured non-default directory", () => {
     const result = runCreate(projectRoot);
     assert.equal(result.status, 0, result.output);
     assert.match(result.output, /sdlc\/requests\//);
-    assert.ok(existsSync(join(customDirectory, String(new Date().getFullYear()), "index.yml")));
+    assert.ok(existsSync(join(customDirectory, String(new Date().getFullYear()))));
   } finally {
     cleanup(projectRoot);
   }
 });
 
-test("creates a templated request and updates both yearly indexes", () => {
+test("creates a request from the template, named after its ID and title", () => {
   const projectRoot = createProject();
 
   try {
-    const previousYear = new Date().getFullYear() - 1;
-    const currentYear = new Date().getFullYear();
-    const registryDirectory = join(
-      projectRoot,
-      "sdlc/registry/change-requests"
-    );
-    const oldFilename = "CR-0012-previous-request.md";
-    const oldYearIndex = join(
-      registryDirectory,
-      String(previousYear),
-      "index.yml"
-    );
-
-    writeExistingRequest(projectRoot, previousYear, "CR-0012", oldFilename);
-    writeFileSync(
-      oldYearIndex,
-      `version: 1
-year: ${previousYear}
-items:
-  - id: CR-0012
-    file: ${oldFilename}
-    status: open
-`
-    );
-    writeFileSync(
-      join(registryDirectory, "index.yml"),
-      `version: 1
-years:
-  - year: ${previousYear}
-    path: ${previousYear}/index.yml
-`
-    );
-
     const result = runCreate(
       projectRoot,
       promptInput({
@@ -189,26 +127,16 @@ years:
     );
 
     assert.equal(result.status, 0, result.output);
-    assert.match(result.output, /Created CR-0013/);
     assert.doesNotMatch(
       result.output,
       /Background and motivation|Expected outcome|Business or user impact|In scope|Open questions/
     );
+    const [, id, path] = result.output.match(/Created (CR-[0-9A-Z]{6}): (\S+)/);
+    assert.ok(path.endsWith(join("sdlc/registry/change-requests", String(new Date().getFullYear()), `${id}-add-cafe-export-api.md`)), path);
 
-    const filename = "CR-0013-add-cafe-export-api.md";
-    const requestPath = join(
-      registryDirectory,
-      String(currentYear),
-      filename
-    );
-    const request = readFileSync(requestPath, "utf8");
-    const frontmatter = request.match(
-      /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/
-    );
-    assert.ok(frontmatter);
-    const metadata = parse(frontmatter[1]);
-
-    assert.equal(metadata.id, "CR-0013");
+    const request = readFileSync(path, "utf8");
+    const metadata = parse(request.split(/^---$/m)[1]);
+    assert.equal(metadata.id, id);
     assert.equal(metadata.title, "Add Café Export API");
     assert.equal(metadata.status, "open");
     assert.equal(metadata.version, 1);
@@ -218,166 +146,6 @@ years:
     assert.match(request, /Add a stable export endpoint\./);
     assert.doesNotMatch(request, /Customers currently export records manually/);
     assert.doesNotMatch(request, /\{\{[a-z_]+\}\}/);
-
-    const rootIndex = parse(
-      readFileSync(join(registryDirectory, "index.yml"), "utf8")
-    );
-    const yearIndex = parse(
-      readFileSync(
-        join(registryDirectory, String(currentYear), "index.yml"),
-        "utf8"
-      )
-    );
-
-    assert.deepEqual(
-      rootIndex.years.map((entry) => entry.year),
-      [previousYear, currentYear]
-    );
-    assert.deepEqual(yearIndex.items, [
-      {
-        id: "CR-0013",
-        file: filename,
-        status: "open"
-      }
-    ]);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("allocates sequential IDs and never overwrites an existing request file", () => {
-  const projectRoot = createProject();
-
-  try {
-    const first = runCreate(projectRoot);
-    assert.equal(first.status, 0, first.output);
-    assert.match(first.output, /Created CR-0001/);
-
-    const currentYear = new Date().getFullYear();
-    const registryDirectory = join(
-      projectRoot,
-      "sdlc/registry/change-requests"
-    );
-    const protectedPath = join(
-      registryDirectory,
-      String(currentYear),
-      "CR-0002-add-a-customer-export.md"
-    );
-
-    writeFileSync(protectedPath, "Keep this file unchanged.\n");
-
-    const second = runCreate(projectRoot);
-
-    assert.equal(second.status, 0, second.output);
-    assert.match(second.output, /Created CR-0003/);
-    assert.equal(
-      readFileSync(protectedPath, "utf8"),
-      "Keep this file unchanged.\n"
-    );
-    assert.equal(
-      existsSync(
-        join(
-          registryDirectory,
-          String(currentYear),
-          "CR-0003-add-a-customer-export.md"
-        )
-      ),
-      true
-    );
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("rejects duplicate IDs already present in artifact files", () => {
-  const projectRoot = createProject();
-
-  try {
-    const year = new Date().getFullYear() - 1;
-
-    writeExistingRequest(projectRoot, year, "CR-0001", "CR-0001-first.md");
-    writeExistingRequest(projectRoot, year, "CR-0001", "CR-0001-second.md");
-
-    const result = runCreate(projectRoot);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /Duplicate change-request ID CR-0001/);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("refuses a concurrent creation lock without writing a request", () => {
-  const projectRoot = createProject();
-
-  try {
-    const registryDirectory = join(
-      projectRoot,
-      "sdlc/registry/change-requests"
-    );
-    const lockDirectory = join(
-      registryDirectory,
-      ".create-change-request.lock"
-    );
-
-    mkdirSync(lockDirectory);
-
-    const result = runCreate(projectRoot);
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /Another change request is being created/);
-    assert.equal(
-      readFileSync(join(registryDirectory, "index.yml"), "utf8"),
-      "version: 1\nyears: []\n"
-    );
-    assert.equal(
-      existsSync(
-        join(registryDirectory, String(new Date().getFullYear()))
-      ),
-      false
-    );
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("never reuses a change-request ID after its file and index entry are deleted", () => {
-  const projectRoot = createProject();
-
-  try {
-    const first = runCreate(projectRoot);
-    assert.equal(first.status, 0, first.output);
-    assert.match(first.output, /Created CR-0001/);
-
-    const registryDirectory = join(projectRoot, "sdlc/registry/change-requests");
-    rmSync(join(registryDirectory, String(new Date().getFullYear())), { recursive: true, force: true });
-    writeFileSync(join(registryDirectory, "index.yml"), "version: 1\nyears: []\n");
-
-    const second = runCreate(projectRoot);
-    assert.equal(second.status, 0, second.output);
-    assert.match(second.output, /Created CR-0002/);
-
-    const ledger = parse(readFileSync(join(projectRoot, ".codesdlc/internal/id-ledger.yml"), "utf8"));
-    assert.deepEqual(ledger.reserved.CR, ["CR-0001", "CR-0002"]);
-  } finally {
-    cleanup(projectRoot);
-  }
-});
-
-test("refuses change-request creation while the shared ID ledger is locked", () => {
-  const projectRoot = createProject();
-
-  try {
-    mkdirSync(join(projectRoot, ".codesdlc/internal/.id-ledger.lock"), { recursive: true });
-
-    const result = runCreate(projectRoot);
-    const registryDirectory = join(projectRoot, "sdlc/registry/change-requests");
-
-    assert.notEqual(result.status, 0);
-    assert.match(result.output, /Another artifact ID allocation is active/);
-    assert.equal(readFileSync(join(registryDirectory, "index.yml"), "utf8"), "version: 1\nyears: []\n");
-    assert.equal(existsSync(join(registryDirectory, ".create-change-request.lock")), false);
-    assert.equal(existsSync(join(registryDirectory, String(new Date().getFullYear()))), false);
   } finally {
     cleanup(projectRoot);
   }

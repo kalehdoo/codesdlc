@@ -1,16 +1,15 @@
 import { readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import { ARTIFACT_DEFINITIONS } from "../artifact-definitions.js";
 import { loadProjectCatalog } from "../project.js";
 import { findArtifact } from "../queries.js";
 import { updateFrontmatter } from "../frontmatter.js";
-import { restoreRegistryTextFile, upsertRegistryIndexEntry, writeRegistryTextFile } from "../registry.js";
+import { timestamp } from "../dates.js";
+import { writeTextFile } from "../files.js";
 import { CHANGE_REQUEST_RESOLUTIONS } from "../workflow-gates.js";
 
 /** Artifact types whose `approved` status must come from a recorded human approval. */
 const APPROVAL_GATED = ["SPEC", "PLAN", "TEST-PLAN"];
-/** Artifact types listed in a registry index beside their files. */
-const INDEXED = ["CR", "AB"];
 
 export interface SetStatusInput {
   id: string;
@@ -26,17 +25,10 @@ export interface StatusChange {
   from: string;
   to: string;
   resolution?: string;
-  /** Project-relative path of the registry index that was updated, if any. */
-  indexPath?: string;
-}
-
-function localDate(now: Date): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 /**
- * Change an artifact's status, and its registry index entry for CRs and
- * backlog items, in one step. Statuses that need human approval evidence are
+ * Change an artifact's status. Statuses that need human approval evidence are
  * refused: those come from `record-approval`.
  */
 export function setArtifactStatus(projectDirectory: string, input: SetStatusInput): StatusChange {
@@ -68,22 +60,11 @@ export function setArtifactStatus(projectDirectory: string, input: SetStatusInpu
 
   const filePath = join(projectDirectory, artifact.path);
   const original = readFileSync(filePath, "utf8");
-  const fields: Record<string, string | undefined> = { status: input.status, updated_at: localDate(input.now ?? new Date()) };
+  const fields: Record<string, string | undefined> = { status: input.status, updated_at: timestamp(input.now ?? new Date()) };
   if (resolution) fields.resolution = resolution;
   // Reopening a CR clears a resolution that no longer applies.
   if (artifact.prefix === "CR" && input.status !== "closed") fields.resolution = undefined;
-  writeRegistryTextFile(filePath, updateFrontmatter(original, fields));
+  writeTextFile(filePath, updateFrontmatter(original, fields));
 
-  const change: StatusChange = { id: artifact.id, path: artifact.path, from: artifact.status, to: input.status, resolution };
-  if (INDEXED.includes(artifact.prefix)) {
-    const indexPath = join(dirname(filePath), "index.yml");
-    try {
-      upsertRegistryIndexEntry(indexPath, { id: artifact.id, file: basename(filePath), status: input.status });
-    } catch (error) {
-      restoreRegistryTextFile(filePath, original);
-      throw new Error(`Unable to update ${indexPath}; the status was not changed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-    change.indexPath = join(dirname(artifact.path), "index.yml");
-  }
-  return change;
+  return { id: artifact.id, path: artifact.path, from: artifact.status, to: input.status, resolution };
 }

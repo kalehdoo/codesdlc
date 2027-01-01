@@ -1,5 +1,6 @@
 import type { ArtifactCatalogItem } from "./catalog.js";
 import type { ChangeOverview, ChangeStage } from "./queries.js";
+import { ANY_PREFIX, idPattern } from "./id-pattern.js";
 import { isWorkflowProfileName } from "./workflow-profiles.js";
 
 export interface NextStep {
@@ -18,7 +19,7 @@ export interface NextStep {
 
 type Suggestion = Pick<NextStep, "stage" | "text" | "command"> & { skill?: [name: string, id: string] };
 
-const ID = /^[A-Z]+(?:-[A-Z]+)*-\d{4,}$/;
+const ID = idPattern(ANY_PREFIX);
 
 /**
  * Commands are meant to be copied into a shell, so they are built only from

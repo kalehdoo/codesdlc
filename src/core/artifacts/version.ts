@@ -4,7 +4,8 @@ import type { ArtifactCatalogItem } from "../catalog.js";
 import { loadProjectCatalog } from "../project.js";
 import { findArtifact } from "../queries.js";
 import { updateFrontmatter } from "../frontmatter.js";
-import { writeRegistryTextFile } from "../registry.js";
+import { localDate, timestamp } from "../dates.js";
+import { writeTextFile } from "../files.js";
 
 /** Artifact types that carry a reviewed, approvable version and a version history table. */
 export const VERSIONED_TYPES = ["SPEC", "PLAN", "TEST-PLAN"] as const;
@@ -35,10 +36,6 @@ export interface VersionBump {
   historySectionAdded: boolean;
   /** Decided approvals of earlier versions, kept as history. */
   previousApprovals: { id: string; version: number; decision: string }[];
-}
-
-function localDate(now: Date): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 function tableCell(value: string): string {
@@ -98,11 +95,11 @@ export function bumpArtifactVersion(projectDirectory: string, input: BumpVersion
   const date = localDate(now);
   const toVersion = artifact.version + 1;
   const filePath = join(projectDirectory, artifact.path);
-  let content = updateFrontmatter(readFileSync(filePath, "utf8"), { version: toVersion, status: toStatus, updated_at: date });
+  let content = updateFrontmatter(readFileSync(filePath, "utf8"), { version: toVersion, status: toStatus, updated_at: timestamp(now) });
   const row = `| ${toVersion} | ${date} | ${tableCell(input.author ?? "")} | ${tableCell(reason)} |`;
   const withHistory = appendVersionHistoryRow(content, row);
   content = withHistory ?? `${content.trimEnd()}\n\n## Version history\n\n| Version | Date | Author | Description |\n|---|---|---|---|\n${row}\n`;
-  writeRegistryTextFile(filePath, content);
+  writeTextFile(filePath, content);
 
   return {
     id: artifact.id,

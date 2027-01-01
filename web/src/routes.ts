@@ -1,3 +1,5 @@
+import { ANY_PREFIX, idsInText } from "../../src/core/id-pattern.js";
+
 /** Addresses live after `#`, so reloading or bookmarking a page needs no server support. */
 export interface Route {
   path: string[];
@@ -48,9 +50,11 @@ export function artifactHref(id: string): string {
   return hrefTo(`${sectionOf(id)}/${encodeURIComponent(id)}`);
 }
 
+const ARTIFACT_ID = new RegExp(`(${idsInText(ANY_PREFIX).source})`);
+
 /** Splits text around the artifact IDs in it that exist, so they can be linked. */
 export function splitArtifactIds(text: string, exists: (id: string) => boolean): { text: string; id?: string }[] {
-  return text.split(/\b([A-Z]+(?:-[A-Z]+)*-\d{4,})\b/)
+  return text.split(ARTIFACT_ID)
     .map((part, index) => index % 2 === 1 && exists(part) ? { text: part, id: part } : { text: part })
     .filter((part) => part.text);
 }

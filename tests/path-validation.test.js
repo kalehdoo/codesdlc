@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test from "node:test";
@@ -37,14 +37,17 @@ test("rejects absolute and traversal paths in config", () => {
 
 test("artifact validation uses configured artifact directories", () => {
   withProject((project) => {
+    for (const directory of ["custom-artifacts/requests", "sdlc/registry/change-requests"]) {
+      mkdirSync(join(project, directory), { recursive: true });
+      writeFileSync(join(project, directory, "CR-7K3F9Q.md"), "No frontmatter.\n");
+    }
     const result = validateArtifacts(project, {
       artifacts: {
         root: "custom-artifacts",
         directories: { change_requests: "requests" }
       }
     });
-    assert.ok(result.issues.some((issue) => issue.file === "custom-artifacts/requests/index.yml"));
-    assert.ok(!result.issues.some((issue) => issue.file === "sdlc/registry/change-requests/index.yml"));
+    assert.deepEqual(result.issues.map((issue) => issue.file), ["custom-artifacts/requests/CR-7K3F9Q.md"]);
   });
 });
 
@@ -75,11 +78,12 @@ test("resolved paths stay under a project directory reached through a symlink", 
     const requests = resolveArtifactDirectoryPath(linkedProject, "sdlc", "registry/change-requests");
     assert.equal(relative(linkedProject, requests), join("sdlc", "registry", "change-requests"));
 
+    mkdirSync(join(realProject, "custom-artifacts/requests"), { recursive: true });
+    writeFileSync(join(realProject, "custom-artifacts/requests/CR-7K3F9Q.md"), "No frontmatter.\n");
     const result = validateArtifacts(linkedProject, {
       artifacts: { root: "custom-artifacts", directories: { change_requests: "requests" } }
     });
-    assert.ok(result.issues.some((issue) => issue.file === "custom-artifacts/requests/index.yml"));
-    assert.ok(!result.issues.some((issue) => issue.file?.startsWith("..")));
+    assert.deepEqual(result.issues.map((issue) => issue.file), ["custom-artifacts/requests/CR-7K3F9Q.md"]);
   } finally {
     rmSync(linkParent, { recursive: true, force: true });
     rmSync(realProject, { recursive: true, force: true });

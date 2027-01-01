@@ -118,7 +118,7 @@ Pages update when project files change. The server runs only on your computer, n
 | `set-status` | Change an artifact's status |
 | `bump-version` | Start a new version after a material change |
 | `record-approval` | Record a human decision, in an interactive terminal only |
-| `status CR-0001` | See where a change stands and what to do next; without an ID, summarize the project |
+| `status CR-7K3F9Q` | See where a change stands and what to do next; without an ID, summarize the project |
 | `list`, `show`, `search` | Explore artifacts |
 | `serve` | Start the web application |
 | `validate`, `validate-artifacts` | Check the configuration, artifacts, links, approvals, and workflow rules |
@@ -134,21 +134,27 @@ From the root of a codesdlc-enabled project, run:
 codesdlc create-change-request
 ```
 
-The interactive prompts populate the project's change-request template when it uses the supported placeholders, otherwise the bundled template. codesdlc assigns the next project-wide `CR-NNNN` ID, creates a slugged Markdown file under the current year's change-request directory, and updates both the yearly and root indexes. Existing IDs and files are checked before writing; if another creation is already in progress, retry after it finishes.
+The interactive prompts populate the project's change-request template when it uses the supported placeholders, otherwise the bundled template. codesdlc gives the request a random ID and creates a file named after the ID and title under the current year's change-request directory, such as `CR-7K3F9Q-customer-csv-export.md`.
+
+Lists show names first, such as **CR: Customer CSV export**. Commands accept the start of an ID: `codesdlc status CR-7K3`.
+
+### Working as a team
+
+Developers can create artifacts on separate branches without clashing, because IDs are random and there is no shared list to update. Keep everyone on the same codesdlc version, and run `codesdlc validate` on every pull request. See the [team guide](docs/team-guide.md).
 
 ### Requesting and recording an approval
 
 Once you have reviewed an artifact, record your decision from an interactive terminal:
 
 ```sh
-codesdlc record-approval SPEC-0002 --decision approved --comments "Scope approved."
-codesdlc record-approval CR-0002 --stage human_validation --decision approved
+codesdlc record-approval SPEC-4M8T2X --decision approved --comments "Scope approved."
+codesdlc record-approval CR-7K3F9Q --stage human_validation --decision approved
 ```
 
 codesdlc uses the pending approval request for that version, or creates the approval record for you. Agents can request a decision, but not record one:
 
 ```sh
-codesdlc create-artifact --type APPROVAL --title "Approve export specification" --reference artifact_id=SPEC-0002
+codesdlc create-artifact --type APPROVAL --title "Approve export specification" --reference artifact_id=SPEC-4M8T2X
 ```
 
 The command shows the artifact and exact version, asks for the approver's name (suggesting `git config user.name`) and an explicit `yes`, then completes the approval record with the decision, time, and time zone. Approving a specification, plan, or test plan also sets its status to `approved`. Decisions are `approved`, `rejected`, or `changes_requested`; a recorded decision is never changed. The command refuses to run outside an interactive terminal, so scripts and AI agents cannot record approvals.
@@ -156,7 +162,7 @@ The command shows the artifact and exact version, asks for the approver's name (
 After a material change to an approved specification, plan, or test plan, start a new version, which then needs its own approval:
 
 ```sh
-codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --status in_review
+codesdlc bump-version SPEC-4M8T2X --reason "Add the empty-list requirement" --status in_review
 ```
 
 ## Design goals

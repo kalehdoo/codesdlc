@@ -11,14 +11,14 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 ## Current summary
 
 - **Phase 0 — Baseline and product decisions:** Complete. Decisions are recorded in [`phase-0-decisions.md`](phase-0-decisions.md); implementation of those decisions continues in Phase 1.
-- **Phase 1 — Framework foundation:** Complete (exit criteria met; owner decision 2026-12-30). Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs through the shared ledger. The remaining unchecked Phase 1 items are post-release improvements and do not block publishing. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
+- **Phase 1 — Framework foundation:** Complete (exit criteria met; owner decision 2026-12-30). Naming/config alignment, artifact relationships, decision records, sample files, and substantial validation are implemented, and every creation command allocates IDs (through a shared ledger until Phase 7 replaced it). The remaining unchecked Phase 1 items are post-release improvements and do not block publishing. A 2026-12-30 review against `new-design.md` added previously untracked items, since partly completed: workflow-profile enforcement (done except high-impact controls), protected-artifact detection (later dropped), artifact version history, and test-case ID validation.
 - **Phase 2 — Initialization:** Core greenfield/brownfield flows and agent selection are implemented; `--interface web` installs the same files and points to `codesdlc serve`.
 - **Phase 3 — Agent integration:** Adapters and managed skill installation are implemented; the skills from design §9.3, including a separate `project-discovery`, exist and use the CLI; cross-agent consistency testing remains intentionally deferred.
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package has been published to npm since 0.1.0; recording the pilot's remaining limitations is left.
 - **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
-- **Phase 7 — Team support:** Planned, not started. Short random IDs, so that developers working on separate branches do not create clashing artifacts.
-- **Test suite:** 138/138 passing on macOS as of 2026-12-31 (`npm test`).
+- **Phase 7 — Team support:** Complete. Short random IDs, so that developers working on separate branches do not create clashing artifacts. A test merges two Git branches that each take a change from request to approval.
+- **Test suite:** 135/135 passing on macOS as of 2027-01-01 (`npm test`).
 
 ---
 
@@ -310,28 +310,28 @@ The web application stays read-only (owner decision, 2026-12-31). Editing belong
 
 ### IDs
 
-- [ ] Generate codes with a cryptographic random source from 32 unambiguous uppercase characters (no I, L, O, or U). Include at least one digit, so that words such as `SPEC-REVIEW` are not read as IDs. Pick another code when one is already used in the project.
-- [ ] Add `numbering.id_length` to the schema, template, and `docs/configuration.md`. It is optional, so existing configurations stay valid. Reject values outside 6 to 16.
-- [ ] Accept both formats, and any code length from 6 to 16 whatever the setting, in validation, references, and links. Define the ID pattern once, with numbered IDs as one alternative in it; it is now repeated across the core and the web application.
-- [ ] Accept the first characters of an ID in commands (`codesdlc status CR-7K3`), ignoring case. Refuse an ambiguous start and list the matches. Artifact files always hold full IDs.
+- [x] Generate codes with a cryptographic random source from 32 unambiguous uppercase characters (no I, L, O, or U). Include at least one digit, so that words such as `SPEC-REVIEW` are not read as IDs. Pick another code when one is already used in the project.
+- [x] Add `numbering.id_length` to the schema, template, and `docs/configuration.md`. It is optional, so existing configurations stay valid. Reject values outside 6 to 16.
+- [x] Accept both formats, and any code length from 6 to 16 whatever the setting, in validation, references, and links. Define the ID pattern once, with numbered IDs as one alternative in it; it is now repeated across the core and the web application.
+- [x] Accept the first characters of an ID in commands (`codesdlc status CR-7K3`), ignoring case. Refuse an ambiguous start and list the matches. Artifact files always hold full IDs.
 
 ### Names and order
 
-- [ ] Include the title in the file name of every new artifact (`SPEC-4M8T2X-customer-csv-export.md`). Renaming a title does not rename the file.
-- [ ] Show the type and title first, with the ID beside them, in the web application and CLI output.
-- [ ] Record the creation time with its time zone, not only the date. Sort lists by it, and use it wherever the order of IDs now means "latest", including the next-step logic. Artifacts that have only a date keep working.
+- [x] Include the title in the file name of every new artifact (`SPEC-4M8T2X-customer-csv-export.md`). Renaming a title does not rename the file.
+- [x] Show the type and title first, with the ID beside them, in the web application and CLI output.
+- [x] Record the creation time with its time zone, not only the date. Sort lists by it, and use it wherever the order of IDs now means "latest", including the next-step logic. Artifacts that have only a date keep working.
 
 ### Shared files
 
-- [ ] Delete the ID ledger and the next-number logic. Random codes need no record of past IDs.
-- [ ] Delete the registry indexes (`index.yml` for change requests and the agent backlog): stop creating, updating, and validating them, and read change requests and backlog items from their files.
-- [ ] Ignore `id-ledger.yml` and `index.yml` files that existing projects have committed. Never delete them automatically; the changelog says they can be removed.
+- [x] Delete the ID ledger and the next-number logic. Random codes need no record of past IDs.
+- [x] Delete the registry indexes (`index.yml` for change requests and the agent backlog): stop creating, updating, and validating them, and read change requests and backlog items from their files.
+- [x] Ignore `id-ledger.yml` and `index.yml` files that existing projects have committed. Never delete them automatically; the changelog says they can be removed.
 
 ### Documentation and tests
 
-- [ ] Update `phase-0-decisions.md` §2 (sequential IDs), `artifact-standards.md`, `artifact-validation.md`, skills, agent rules, templates, examples, and the Help page.
-- [ ] Add a guide for teams: pull before creating, run `validate` on every pull request, and how to resolve a clash between older numbered IDs.
-- [ ] Test with two Git branches that create every artifact type and merge without conflicts, and with a project that mixes old and new IDs.
+- [x] Update `phase-0-decisions.md` §2 (sequential IDs), `artifact-standards.md`, `artifact-validation.md`, skills, agent rules, templates, examples, and the Help page.
+- [x] Add a guide for teams: pull before creating, run `validate` on every pull request, and how to resolve a clash between older numbered IDs.
+- [x] Test with two Git branches that create every artifact type and merge without conflicts, and with a project that mixes old and new IDs.
 
 **Not planned:** full UUIDs (too long to type and read), developer-specific prefixes, a length for each type, a renumbering or conversion command, and removing support for the legacy `nodeweave.yml` configuration, which is a separate cleanup.
 

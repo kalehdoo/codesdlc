@@ -70,7 +70,7 @@ export function Artifacts({ route, section, title, prefixes = TYPE_ORDER }: Prop
     <>
       <PageTitle title={title} />
       <search className="filters">
-        <label>Search <input type="search" value={search} maxLength={500} placeholder="ID, title, or text" onChange={(event) => setSearch(event.target.value)} /></label>
+        <label>Search <input type="search" value={search} maxLength={500} placeholder="Title, ID, or text" onChange={(event) => setSearch(event.target.value)} /></label>
         {prefixes.length > 1 && (
           <label>Type <select value={filters.type} onChange={(event) => change({ type: event.target.value })}>
             <option value="">All types</option>
@@ -86,7 +86,7 @@ export function Artifacts({ route, section, title, prefixes = TYPE_ORDER }: Prop
       {shown && inSection
         ? <>
           <p className="muted" role="status">{shown.length === inSection.length ? `${shown.length} in total` : `${shown.length} of ${inSection.length}`}</p>
-          <ArtifactTable artifacts={shown} columns={columns} empty={inSection.length === 0 ? "There are none in this project yet." : "Nothing matches these filters."} />
+          <ArtifactTable artifacts={[...shown].reverse()} columns={columns} empty={inSection.length === 0 ? "There are none in this project yet." : "Nothing matches these filters."} />
         </>
         : <Loading error={all.error ?? found.error} />}
     </>

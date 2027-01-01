@@ -40,7 +40,7 @@ export function registerValidateCommand(program: Command): void {
       console.log("\n2. Artifact validation");
       console.log(`Artifacts checked: ${result.artifacts.checked}`);
       if (result.artifacts.valid) {
-        console.log("Artifacts and registry indexes are valid.");
+        console.log("Artifacts are valid.");
       } else {
         failed = true;
         for (const issue of result.artifacts.issues) console.error(`- ${issue.file}: ${issue.message}`);

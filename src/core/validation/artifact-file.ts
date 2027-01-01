@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, basename } from "node:path";
 import { parse } from "yaml";
 import { ARTIFACT_REFERENCE_PATTERN, type ArtifactDefinition } from "../artifact-definitions.js";
+import { isBefore, isRecordedTime } from "../dates.js";
+import { idPattern } from "../id-pattern.js";
 import { extractArtifactReferences } from "../relationships.js";
 import { isRecord, type ArtifactIssue, type ArtifactMetadata, type ArtifactRecord } from "./types.js";
 export function findMarkdownFiles(directory: string): string[] {
@@ -52,23 +54,6 @@ export function readFrontmatter(
   }
 }
 
-export function validateDate(value: unknown): boolean {
-  if (typeof value !== "string") {
-    return false;
-  }
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-  );
-}
-
 export function validateArtifactFile(
   file: string,
   definition: ArtifactDefinition,
@@ -103,35 +88,24 @@ export function validateArtifactFile(
   const metadata = parsed.metadata as ArtifactMetadata;
   const filename = basename(file, ".md");
 
-  const expectedId = new RegExp(
-    `^${definition.prefix}-\\d{4,}$`
-  );
-
   if (typeof metadata.id !== "string" || !metadata.id.trim()) {
     issues.push({
       file: displayFile,
       message: "Missing required metadata field: id."
     });
   } else {
-    if (!expectedId.test(metadata.id)) {
+    if (!idPattern(definition.prefix).test(metadata.id)) {
       issues.push({
         file: displayFile,
-        message: `ID must use the ${definition.prefix}-NNNN format.`
+        message: `ID must be ${definition.prefix}- and a code such as 7K3F9Q, or the number of an older artifact.`
       });
     }
 
-    const isChangeRequest = definition.prefix === "CR";
-
-    const validFilename = isChangeRequest
-      ? new RegExp(`^${definition.prefix}-\\d{4,}(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?$`).test(filename)
-      : filename === metadata.id;
-
-    if (!validFilename) {
+    const rest = filename.startsWith(metadata.id) ? filename.slice(metadata.id.length) : undefined;
+    if (rest === undefined || !/^(?:-[a-z0-9]+)*$/.test(rest)) {
       issues.push({
         file: displayFile,
-        message: isChangeRequest
-          ? `Filename must use ${metadata.id}-short-description.md format.`
-          : `Filename must be ${metadata.id}.md to match its ID.`
+        message: `Filename must be ${metadata.id}.md or ${metadata.id}-short-description.md to match its ID.`
       });
     }
   }
@@ -213,26 +187,24 @@ export function validateArtifactFile(
   const updatedField =
     definition.prefix === "APPROVAL" ? "updated" : "updated_at";
 
-  if (!validateDate(createdDate)) {
+  if (!isRecordedTime(createdDate)) {
     issues.push({
       file: displayFile,
-      message: `${createdField} must be a valid YYYY-MM-DD date.`
+      message: `${createdField} must be a valid date (YYYY-MM-DD) or time with a time zone.`
     });
   }
 
-  if (!validateDate(updatedDate)) {
+  if (!isRecordedTime(updatedDate)) {
     issues.push({
       file: displayFile,
-      message: `${updatedField} must be a valid YYYY-MM-DD date.`
+      message: `${updatedField} must be a valid date (YYYY-MM-DD) or time with a time zone.`
     });
   }
 
   if (
-    typeof createdDate === "string" &&
-    typeof updatedDate === "string" &&
-    validateDate(createdDate) &&
-    validateDate(updatedDate) &&
-    updatedDate < createdDate
+    isRecordedTime(createdDate) &&
+    isRecordedTime(updatedDate) &&
+    isBefore(updatedDate, createdDate)
   ) {
     issues.push({
       file: displayFile,
