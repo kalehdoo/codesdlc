@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- The next step of a change also names the agent skill that does it, with a prompt to copy, in the web application and in `status CR-0001`. Steps show the skill, the command, or both, whichever apply.
+
 ## [0.5.0] - 2026-12-31
 
 Approve an artifact by its ID, check one change request from the terminal, and follow a workflow guide.

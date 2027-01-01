@@ -46,8 +46,20 @@ function NextStepBox({ step }: { step: NextStep }) {
     <section className="next-step">
       <h2>Next step</h2>
       <p>{splitArtifactIds(step.text, () => true).map(({ text, id }, index) => id ? <a key={index} className="id" href={artifactHref(id)}>{text}</a> : text)}</p>
-      {step.command && <div className="command"><code>{step.command}</code><CopyButton text={step.command} label="Copy" /></div>}
-      {step.command && <p className="muted">Run it in a terminal, in the project folder.</p>}
+      {step.skill && (
+        <div className="option">
+          <h3>Ask your agent</h3>
+          <div className="command"><code>{step.skill.prompt}</code><CopyButton text={step.skill.prompt} label="Copy" /></div>
+          <p className="muted">Paste it into Claude Code or Codex. In Claude Code you can also type <code>/{step.skill.name} {step.skill.id}</code>.</p>
+        </div>
+      )}
+      {step.command && (
+        <div className="option">
+          <h3>{step.commandLabel}</h3>
+          <div className="command"><code>{step.command}</code><CopyButton text={step.command} label="Copy" /></div>
+          <p className="muted">{step.commandNote}</p>
+        </div>
+      )}
     </section>
   );
 }

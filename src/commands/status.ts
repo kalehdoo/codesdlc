@@ -45,7 +45,9 @@ function printChangeStatus(catalog: ArtifactCatalogItem[], config: unknown, id: 
   }
   if (change.nextStep) {
     console.log(`\nNext step: ${change.nextStep.text}`);
-    if (change.nextStep.command) console.log(`  ${change.nextStep.command}`);
+    const { skill, command, commandLabel, commandNote } = change.nextStep;
+    if (skill) console.log(`\nAsk your agent:\n  ${skill.prompt}`);
+    if (command) console.log(`\n${commandLabel}:\n  ${command}\n  ${commandNote}`);
   }
   // Unfinished work is normal; only broken workflow rules count as a failure.
   if (change.issues.length > 0 || change.stages.some(({ issues }) => issues.length > 0)) process.exitCode = 1;
