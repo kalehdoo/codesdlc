@@ -17,6 +17,7 @@ This plan tracks the work to evolve NodeWeave into **codesdlc**, based on [`new-
 - **Phase 4 — CLI workflow and artifact management:** In progress. Shared in-memory and persisted/rebuildable catalogs, `list`, `show`, `search`, `status`, and template-backed artifact creation are implemented; lifecycle readiness diagnostics and remaining migration/recovery tasks remain.
 - **Phase 5 — Sample-project pilot and release:** In progress. The end-to-end demo runs on a copy of the sample project and in the test suite, and the package has been published to npm since 0.1.0; recording the pilot's remaining limitations is left.
 - **Phase 6 — Read-only local web application:** Complete. The read-only server, its JSON API, and `codesdlc serve` are implemented, as is a React application covering every initial screen.
+- **Phase 7 — Team support:** Planned, not started. Short random IDs, so that developers working on separate branches do not create clashing artifacts.
 - **Test suite:** 138/138 passing on macOS as of 2026-12-31 (`npm test`).
 
 ---
@@ -285,6 +286,56 @@ The web application stays read-only (owner decision, 2026-12-31). Editing belong
 - [x] Keep the initial UI read-only; do not add editing or approval actions in this phase.
 
 **Exit criteria — met:** Users can browse and search without the CLI, external changes appear in the UI, and project files remain authoritative.
+
+---
+
+## Phase 7 — Team support
+
+**Goal:** Two or more developers create artifacts on separate branches and merge them without renumbering anything.
+
+**Problem (reproduced with two Git branches, 2027-01-01):** each developer's CLI takes the next number from local files, so both create `SPEC-0005`.
+
+- Artifacts with the same file name conflict in Git, and choosing one side loses the other document.
+- Change request files include the title, so two requests with the same ID merge without a conflict on the documents. `validate` reports the duplicate.
+- Keeping one developer's specification and the other's approval makes the approval count for a document its approver never saw, and `validate` passes.
+- `index.yml` and `id-ledger.yml` can conflict even when the IDs differ.
+
+### Design (owner decision, 2027-01-01)
+
+- New IDs are the type prefix and a short random code, such as `CR-7K3F9Q`, for every project. There is one format, not a separate team mode.
+- One setting, `numbering.id_length`, sets the code length for all types: 6 to 16, default 6. Use 8 when expecting more than a few thousand artifacts of one type. Changing it affects only new IDs.
+- People see names first, such as "CR: Customer CSV export", with the ID beside them. Links between artifacts always use the ID, because titles can change and repeat.
+- One clean system for everything new. Support for numbered IDs such as `CR-0005` is limited to reading them: existing artifacts stay valid and are never converted, but nothing creates numbered IDs any more. There is no setting for the old style and no conversion tool.
+- The artifact files are the only record. The ID ledger and the registry indexes are removed, not kept alongside the new IDs.
+
+### IDs
+
+- [ ] Generate codes with a cryptographic random source from 32 unambiguous uppercase characters (no I, L, O, or U). Include at least one digit, so that words such as `SPEC-REVIEW` are not read as IDs. Pick another code when one is already used in the project.
+- [ ] Add `numbering.id_length` to the schema, template, and `docs/configuration.md`. It is optional, so existing configurations stay valid. Reject values outside 6 to 16.
+- [ ] Accept both formats, and any code length from 6 to 16 whatever the setting, in validation, references, and links. Define the ID pattern once, with numbered IDs as one alternative in it; it is now repeated across the core and the web application.
+- [ ] Accept the first characters of an ID in commands (`codesdlc status CR-7K3`), ignoring case. Refuse an ambiguous start and list the matches. Artifact files always hold full IDs.
+
+### Names and order
+
+- [ ] Include the title in the file name of every new artifact (`SPEC-4M8T2X-customer-csv-export.md`). Renaming a title does not rename the file.
+- [ ] Show the type and title first, with the ID beside them, in the web application and CLI output.
+- [ ] Record the creation time with its time zone, not only the date. Sort lists by it, and use it wherever the order of IDs now means "latest", including the next-step logic. Artifacts that have only a date keep working.
+
+### Shared files
+
+- [ ] Delete the ID ledger and the next-number logic. Random codes need no record of past IDs.
+- [ ] Delete the registry indexes (`index.yml` for change requests and the agent backlog): stop creating, updating, and validating them, and read change requests and backlog items from their files.
+- [ ] Ignore `id-ledger.yml` and `index.yml` files that existing projects have committed. Never delete them automatically; the changelog says they can be removed.
+
+### Documentation and tests
+
+- [ ] Update `phase-0-decisions.md` §2 (sequential IDs), `artifact-standards.md`, `artifact-validation.md`, skills, agent rules, templates, examples, and the Help page.
+- [ ] Add a guide for teams: pull before creating, run `validate` on every pull request, and how to resolve a clash between older numbered IDs.
+- [ ] Test with two Git branches that create every artifact type and merge without conflicts, and with a project that mixes old and new IDs.
+
+**Not planned:** full UUIDs (too long to type and read), developer-specific prefixes, a length for each type, a renumbering or conversion command, and removing support for the legacy `nodeweave.yml` configuration, which is a separate cleanup.
+
+**Exit criteria:** Two branches that each take a change from request to approval merge without conflicts in codesdlc files, `validate` passes afterwards, and projects with numbered IDs keep working unchanged.
 
 ---
 
