@@ -157,6 +157,9 @@ dt { color: var(--muted); font-size: 0.8125rem; }
 .button:hover { background: var(--raised); }
 .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .next-step { padding: 14px 16px; border-radius: 6px; background: var(--selected); }
+.next-step .option { display: grid; gap: 6px; margin-top: 14px; }
+.next-step .option > * { margin: 0; }
+.next-step h3 { font-size: 0.875rem; }
 .next-step .muted { font-size: 0.8125rem; color: inherit; }
 .command { display: flex; gap: 12px; align-items: center; }
 .command code { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 5px; background: var(--page); overflow-wrap: anywhere; }

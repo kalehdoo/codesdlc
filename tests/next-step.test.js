@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -45,6 +45,7 @@ function withProject(run) {
 
 test("following every suggested command takes a new change to a valid close", () => withProject(({ project, id, overview, execute }) => {
   const stages = [];
+  const skills = [];
   let refusals = 1;
   for (let count = 0; ; count++) {
     assert.ok(count < 40, `still not closed after: ${stages.join(", ")}`);
@@ -53,7 +54,15 @@ test("following every suggested command takes a new change to a valid close", ()
       assert.equal(remaining, 0);
       break;
     }
-    assert.ok(nextStep.command, nextStep.text);
+    assert.ok(nextStep.command && nextStep.commandLabel && nextStep.commandNote, nextStep.text);
+    if (nextStep.skill) {
+      const { name, id: target, prompt } = nextStep.skill;
+      assert.ok(existsSync(join(repositoryRoot, "skills", name, "SKILL.md")), `${name} exists`);
+      assert.match(target, /^[A-Z-]+-\d{4}$/);
+      assert.equal(prompt, `Use the ${name} skill for ${target}`);
+      if (skills.at(-1) !== name) skills.push(name);
+    }
+    if (nextStep.command.includes("record-approval")) assert.match(nextStep.commandLabel, nextStep.skill ? /^Then record/ : /^Record/);
     assert.doesNotMatch(nextStep.command, /[$`\\;|&<>]|pwned/, "commands never include project text");
     if (stages.at(-1) !== nextStep.stage) stages.push(nextStep.stage);
     // Refuse the first approval, so that revising is covered as well.
@@ -61,11 +70,23 @@ test("following every suggested command takes a new change to a valid close", ()
     execute(nextStep.command, refuse ? "changes_requested" : "approved");
   }
   assert.deepEqual(stages, ["specification", "implementation_plan", "task_generation", "test_plan", "task_generation", "code_review", "human_validation", "implementation_report", undefined]);
+  assert.deepEqual(skills, ["specification", "spec-review", "specification", "spec-review", "implementation-planning", "ticket-generation", "test-planning", "implementation", "code-review", "human-validation-preparation", "implementation-report"]);
   const { catalog } = loadProjectCatalog(project);
   assert.equal(findArtifact(catalog, id).status, "closed");
   assert.equal(findArtifact(catalog, "SPEC-0002").version, 2);
   const validation = validateProject(project);
   assert.deepEqual([validation.configIssues, validation.artifacts.issues], [[], []]);
+}));
+
+test("a step shows only the options it has", () => withProject(({ overview, execute }) => {
+  while (!overview().nextStep.command.startsWith("codesdlc record-approval PLAN-")) execute(overview().nextStep.command);
+  assert.equal(overview().nextStep.skill, undefined, "approving a plan is for a person only");
+  while (!overview().nextStep.command.includes("in_progress")) execute(overview().nextStep.command);
+  const { command, skill } = overview().nextStep;
+  execute(command);
+  execute(`codesdlc set-status ${skill.id} blocked`);
+  const blocked = overview().nextStep;
+  assert.deepEqual([blocked.command, blocked.commandLabel, blocked.skill.name], [undefined, undefined, "implementation"]);
 }));
 
 test("a lighter workflow is suggested for approval first, and an unknown one for correction", () => withProject(({ id, overview, execute, edit }) => {
