@@ -4,6 +4,18 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `record-approval` accepts the ID of the artifact to decide on, such as `record-approval SPEC-0005 --decision approved`. It uses the pending approval for the current version, or creates the approval record when the approver confirms. `--stage` says what is being decided about a change request.
+- `status CR-0001` shows where one change request stands: its stages, what is missing, and the next step.
+- Web application: the Help page explains the suggested workflow step by step.
+- Core API: `WORKFLOW_GUIDE`.
+
+### Changed
+
+- The `implementation` skill and agent rules require one pull request per change request, titled `<CR-ID>: <title>`, opened with the human's authorization. Run `codesdlc init` again to update skills you have not edited; `sdlc/AGENT_RULES.md` is never overwritten.
+- Suggested next steps ask for an approval with one command instead of two.
+
 ## [0.4.0] - 2026-12-31
 
 Makes the web application answer "what is next?", and adds a Help page.

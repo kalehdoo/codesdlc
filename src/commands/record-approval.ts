@@ -5,13 +5,16 @@ import { createInterface } from "node:readline/promises";
 import { resolve } from "node:path";
 import {
   APPROVAL_DECISIONS,
-  findPendingApproval,
+  ensureApprovalRecord,
+  findApprovalRequest,
   recordApprovalDecision,
   type ApprovalDecision
 } from "../core/approvals/record.js";
+import { APPROVAL_STAGE_TARGETS } from "../core/artifacts/create.js";
 
 interface RecordApprovalOptions {
   decision: ApprovalDecision;
+  stage?: string;
   comments?: string;
   directory: string;
 }
@@ -27,12 +30,13 @@ function gitUserName(projectDirectory: string): string {
 export function registerRecordApprovalCommand(program: Command): void {
   program
     .command("record-approval")
-    .description("Record a human decision on a pending approval (interactive terminal only)")
-    .argument("<approval-id>", "Pending approval to decide, for example APPROVAL-0004")
+    .description("Record a human decision on an artifact, such as approving a specification (interactive terminal only)")
+    .argument("<id>", "Artifact to decide on, for example SPEC-0005, or a pending approval, for example APPROVAL-0004")
     .addOption(new Option("--decision <decision>", "The human's decision").choices([...APPROVAL_DECISIONS]).makeOptionMandatory())
+    .addOption(new Option("--stage <stage>", "What the decision is about; needed for a change request without a pending approval").choices(Object.keys(APPROVAL_STAGE_TARGETS)))
     .option("--comments <text>", "Comments or conditions to record with the decision")
     .option("-d, --directory <path>", "Project directory", process.cwd())
-    .action(async (approvalId: string, options: RecordApprovalOptions) => {
+    .action(async (id: string, options: RecordApprovalOptions) => {
       const projectDirectory = resolve(options.directory);
       try {
         if (!stdin.isTTY || !stdout.isTTY) {
@@ -42,16 +46,16 @@ export function registerRecordApprovalCommand(program: Command): void {
           );
         }
 
-        const pending = findPendingApproval(projectDirectory, approvalId);
-        const { approval, target } = pending;
-        console.log(`\n${approval.id}: ${approval.title}`);
-        console.log(`  Stage:     ${approval.approvalStage ?? "(not set)"}`);
+        const request = findApprovalRequest(projectDirectory, id, options.stage);
+        const { approval, target } = request;
+        console.log(approval ? `\n${approval.id}: ${approval.title}` : `\nDecision on ${target.id} (an approval record will be created when you confirm)`);
+        console.log(`  Stage:     ${request.stage ?? "(not set)"}`);
         console.log(`  Artifact:  ${target.id} version ${target.version} (${target.type}, currently ${target.status})`);
         console.log(`  Title:     ${target.title}`);
         console.log(`  File:      ${target.path}`);
         console.log(`  Decision:  ${options.decision}`);
-        if (options.decision === "approved" && pending.targetStatusOnApproval) {
-          console.log(`  Effect:    ${target.id} status will change to ${pending.targetStatusOnApproval}.`);
+        if (options.decision === "approved" && request.targetStatusOnApproval) {
+          console.log(`  Effect:    ${target.id} status will change to ${request.targetStatusOnApproval}.`);
         }
         console.log("\nThis decision applies only to the exact version above. Review the artifact before you confirm.\n");
 
@@ -71,7 +75,7 @@ export function registerRecordApprovalCommand(program: Command): void {
           }
 
           const recorded = recordApprovalDecision(projectDirectory, {
-            approvalId,
+            approvalId: ensureApprovalRecord(projectDirectory, request),
             decision: options.decision,
             approver,
             comments: options.comments

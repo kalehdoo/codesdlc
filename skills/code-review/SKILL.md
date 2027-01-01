@@ -39,7 +39,7 @@ Confirm that the reviewed changes correspond to the approved artifact versions. 
 
 ## Review procedure
 
-1. Establish the exact diff, including added, changed, deleted, and renamed files.
+1. Establish the exact diff, including added, changed, deleted, and renamed files. Use the change request's pull request when there is one, titled `<CR-ID>: <title>`, and report a finding if it contains work from another change.
 2. Trace changed behavior to specification requirements and task acceptance criteria.
 3. Inspect relevant surrounding code, callers, interfaces, data contracts, and failure paths.
 4. Evaluate correctness, edge cases, error handling, security, authorization, performance, accessibility, and maintainability as applicable.

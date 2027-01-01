@@ -168,6 +168,8 @@ span.capital { display: inline-block; }
 .help-list { padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .help-list > li { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .help-list h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.guide h3 { display: grid; align-content: start; gap: 2px; margin: 0; font-size: 1rem; }
+.guide h3 span { font-size: 0.8125rem; font-weight: 400; }
 .help-list > li > div { display: grid; gap: 8px; min-width: 0; max-width: 78ch; }
 .help-list .command code { background: var(--raised); }
 .help-list summary { width: fit-content; color: var(--accent); cursor: pointer; }

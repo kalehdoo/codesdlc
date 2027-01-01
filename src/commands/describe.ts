@@ -9,11 +9,11 @@ const DETAILS: Record<string, { group: string; example: string }> = {
   "create-artifact": { group: "Create", example: 'codesdlc create-artifact --type SPEC --title "JSON export" --reference change_request=CR-0002' },
   "set-status": { group: "Move work forward", example: "codesdlc set-status TASK-0002 in_progress" },
   "bump-version": { group: "Move work forward", example: 'codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement"' },
-  "record-approval": { group: "Move work forward", example: "codesdlc record-approval APPROVAL-0005 --decision approved" },
+  "record-approval": { group: "Move work forward", example: "codesdlc record-approval SPEC-0005 --decision approved" },
   "list": { group: "Look around", example: "codesdlc list --type TASK --status in_progress" },
   "show": { group: "Look around", example: "codesdlc show CR-0002 --related" },
   "search": { group: "Look around", example: 'codesdlc search "export" --type SPEC' },
-  "status": { group: "Look around", example: "codesdlc status" },
+  "status": { group: "Look around", example: "codesdlc status CR-0002" },
   "serve": { group: "Look around", example: "codesdlc serve --port 5000" },
   "validate": { group: "Check and maintain", example: "codesdlc validate" },
   "validate-artifacts": { group: "Check and maintain", example: "codesdlc validate-artifacts" },
@@ -32,7 +32,7 @@ export function describeCommands(program: Command): CommandHelp[] {
       description: command.description(),
       example: DETAILS[name]?.example,
       options: [
-        ...command.registeredArguments.map((argument) => ({ name: `<${argument.name()}>`, description: argument.description })),
+        ...command.registeredArguments.map((argument) => ({ name: argument.required ? `<${argument.name()}>` : `[${argument.name()}]`, description: argument.description })),
         // Every project command has --directory; the page explains it once.
         ...command.options.filter((option) => option.long !== "--directory").map((option) => ({ name: option.flags, description: option.description }))
       ]

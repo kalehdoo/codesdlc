@@ -149,7 +149,7 @@ git:
 - `branch_name`: the naming pattern. `{change_request_id}` is replaced with the CR ID, so CR-0012 uses `codesdlc/CR-0012`.
 - `create`: `require_approval` means an agent asks a human before creating the branch; `automatic` lets an agent create and switch to it, provided no uncommitted work is affected.
 
-Under either setting, agents check the current branch and working tree before changing code, preserve uncommitted work, and never switch to another branch, commit, or push without authorization. The contributor pushes the branch and opens a pull request.
+Under either setting, agents check the current branch and working tree before changing code, preserve uncommitted work, and never switch to another branch, commit, or push without authorization. Each change request gets one pull request, from its branch to `base_branch`, titled `<CR-ID>: <title>`, such as `CR-0012: JSON export`. An agent opens it when authorized; otherwise it hands over the title and description. A person merges it.
 
 The CLI validates these fields against the schema but does not yet create branches or enforce the policy. Agents apply it through `sdlc/AGENT_RULES.md`.
 

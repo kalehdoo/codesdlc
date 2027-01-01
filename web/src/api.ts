@@ -8,6 +8,7 @@ import type {
   CommandHelp,
   ProjectFileMapping,
   SkillHelp,
+  WorkflowStep,
   StatusSummary,
   ValidationIssue,
   WorkSummary
@@ -46,7 +47,7 @@ export interface ValidationResponse {
 }
 export interface ConfigResponse { path: string; found: boolean; issues: ValidationIssue[]; config?: Record<string, unknown>; projectFiles: ProjectFileMapping[] }
 
-export interface HelpResponse { commands: CommandHelp[]; skills: SkillHelp[] }
+export interface HelpResponse { workflow: WorkflowStep[]; commands: CommandHelp[]; skills: SkillHelp[] }
 
 const POLL_INTERVAL = 2000;
 

@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createChangeRequest, describeChange, describeChanges, findArtifact, loadProjectCatalog, validateProject } from "codesdlc";
-import { recordApprovalDecision } from "../dist/core/approvals/record.js";
+import { ensureApprovalRecord, findApprovalRequest, recordApprovalDecision } from "../dist/core/approvals/record.js";
 
 const repositoryRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -24,7 +24,8 @@ function withProject(run) {
       assert.equal(args.shift(), "codesdlc");
       if (args[0] === "record-approval") {
         // The command itself runs only in an interactive terminal.
-        recordApprovalDecision(project, { approvalId: args[1], decision, approver: "Alex" });
+        const stage = args.includes("--stage") ? args[args.indexOf("--stage") + 1] : undefined;
+        recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, findApprovalRequest(project, args[1], stage)), decision, approver: "Alex" });
         return;
       }
       const result = spawnSync(process.execPath, [join(repositoryRoot, "dist/cli.js"), ...args, "--directory", project], { encoding: "utf8" });
@@ -73,9 +74,7 @@ test("a lighter workflow is suggested for approval first, and an unknown one for
   assert.equal(overview().nextStep.command, undefined);
 
   edit(id, /^workflow_profile: unknown$/m, "workflow_profile: trivial");
-  assert.match(overview().nextStep.command, /--stage workflow_profile$/);
-  execute(overview().nextStep.command);
-  assert.match(overview().nextStep.command, /^codesdlc record-approval /);
+  assert.match(overview().nextStep.command, /^codesdlc record-approval CR-\d+ --stage workflow_profile /);
   execute(overview().nextStep.command);
   assert.equal(overview().nextStep.stage, "implementation_report");
 }));

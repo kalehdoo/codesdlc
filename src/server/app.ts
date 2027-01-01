@@ -6,6 +6,7 @@ import {
   filterArtifacts,
   getArtifactRelationships,
   listSkills,
+  WORKFLOW_GUIDE,
   ProjectStore,
   readArtifactFile,
   recentArtifacts,
@@ -125,7 +126,7 @@ export function createServer(projectDirectory: string, { commands = [] }: { comm
     };
   });
 
-  app.get("/api/help", () => ({ commands, skills: listSkills() }));
+  app.get("/api/help", () => ({ workflow: WORKFLOW_GUIDE, commands, skills: listSkills() }));
 
   app.get("/api/changes", () => {
     const { revision, catalog, validation } = store.read();
