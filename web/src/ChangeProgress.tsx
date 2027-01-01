@@ -1,6 +1,6 @@
 import type { ChangeOverview, ChangeStage, NextStep } from "../../src/core/index.js";
 import type { Artifact } from "./api.js";
-import { ArtifactLinks, CopyButton, STAGE_NAMES, Status, things, words } from "./components.js";
+import { ArtifactLink, ArtifactLinks, CopyButton, STAGE_NAMES, Status, things, words } from "./components.js";
 import { artifactHref, splitArtifactIds } from "./routes.js";
 
 const STATE_NAMES: Record<ChangeStage["state"], string> = { done: "Done", unfinished: "Unfinished", missing: "Not started", optional: "Not required" };
@@ -22,16 +22,16 @@ function summary(changeRequest: Artifact, change: ChangeOverview): { tone: strin
 function StageArtifact({ artifact, approvals }: { artifact: Artifact; approvals: Artifact[] }) {
   return (
     <li>
-      <a className="id" href={artifactHref(artifact.id)}>{artifact.id}</a> <span>{artifact.title}</span> <Status value={artifact.status} />
+      <ArtifactLink artifact={artifact} showType={false} /> <Status value={artifact.status} />
       {approvals.length > 0 && (
         <ul>
           {approvals.map((approval) => (
             <li key={approval.path}>
-              <a className="id" href={artifactHref(approval.id)}>{approval.id}</a>{" "}
-              <span className="muted">
+              <a href={artifactHref(approval.id)}>
                 {approval.artifactVersion === undefined ? "Approval" : `Approval of version ${approval.artifactVersion}`}
                 {approval.artifactVersion !== undefined && approval.artifactVersion !== artifact.version && `, now version ${artifact.version}`}
-              </span>{" "}
+              </a>{" "}
+              <span className="id muted">{approval.id}</span>{" "}
               <Status value={approval.status} />
             </li>
           ))}

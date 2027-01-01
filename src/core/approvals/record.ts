@@ -5,7 +5,7 @@ import { APPROVAL_STAGE_TARGETS, createArtifact } from "../artifacts/create.js";
 import type { ArtifactCatalogItem } from "../catalog.js";
 import { loadProjectCatalog } from "../project.js";
 import { findArtifact } from "../queries.js";
-import { writeRegistryTextFile } from "../registry.js";
+import { writeTextFile } from "../files.js";
 
 export const APPROVAL_DECISIONS = ["approved", "rejected", "changes_requested"] as const;
 export type ApprovalDecision = (typeof APPROVAL_DECISIONS)[number];
@@ -162,7 +162,7 @@ export function ensureApprovalRecord(projectDirectory: string, shown: ApprovalRe
   }, now).id;
 }
 
-function zonedParts(date: Date, timeZone: string): { date: string; dateTime: string; offset: string } {
+function zonedParts(date: Date, timeZone: string): { date: string; dateTime: string; preciseTime: string; offset: string } {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
       timeZone,
@@ -178,7 +178,14 @@ function zonedParts(date: Date, timeZone: string): { date: string; dateTime: str
   );
   const offset = parts.timeZoneName === "GMT" ? "+00:00" : String(parts.timeZoneName).replace("GMT", "");
   const day = `${parts.year}-${parts.month}-${parts.day}`;
-  return { date: day, dateTime: `${day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`, offset };
+  const time = `${day}T${parts.hour}:${parts.minute}:${parts.second}`;
+  return {
+    date: day,
+    dateTime: `${time}${offset}`,
+    // Metadata keeps milliseconds, so that a quick decision is never earlier than the artifact's creation.
+    preciseTime: `${time}.${String(date.getUTCMilliseconds()).padStart(3, "0")}${offset}`,
+    offset
+  };
 }
 
 function singleLine(value: string): string {
@@ -243,12 +250,12 @@ export function recordApprovalDecision(
 
   const pending = findPendingApproval(projectDirectory, input.approvalId);
   const timeZone = input.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { date, dateTime, offset } = zonedParts(input.now ?? new Date(), timeZone);
+  const { date, dateTime, preciseTime, offset } = zonedParts(input.now ?? new Date(), timeZone);
   const label = DECISION_LABELS[input.decision];
   const comments = singleLine(input.comments ?? "") || "None.";
 
   const originalApproval = readFileSync(pending.approvalPath, "utf8");
-  const frontmatterUpdated = updateFrontmatter(originalApproval, { status: input.decision, approver, updated: date });
+  const frontmatterUpdated = updateFrontmatter(originalApproval, { status: input.decision, approver, updated: preciseTime });
   const bodyStart = frontmatterUpdated.match(FRONTMATTER)![0].length;
   const approvalContent = frontmatterUpdated.slice(0, bodyStart) + updateBody(frontmatterUpdated.slice(bodyStart), label, {
     approver,
@@ -265,17 +272,17 @@ export function recordApprovalDecision(
     recordedAt: dateTime
   };
 
-  writeRegistryTextFile(pending.approvalPath, approvalContent);
+  writeTextFile(pending.approvalPath, approvalContent);
 
   if (input.decision === "approved" && pending.targetStatusOnApproval) {
     try {
       const targetContent = updateFrontmatter(readFileSync(pending.targetPath, "utf8"), {
         status: pending.targetStatusOnApproval,
-        updated_at: date
+        updated_at: preciseTime
       });
-      writeRegistryTextFile(pending.targetPath, targetContent);
+      writeTextFile(pending.targetPath, targetContent);
     } catch (error) {
-      writeRegistryTextFile(pending.approvalPath, originalApproval);
+      writeTextFile(pending.approvalPath, originalApproval);
       throw new Error(
         `Unable to update ${pending.target.id}; the approval decision was not recorded: ${error instanceof Error ? error.message : String(error)}`,
         { cause: error }

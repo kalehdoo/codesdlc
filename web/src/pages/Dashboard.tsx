@@ -1,6 +1,6 @@
 import { useApi, type ArtifactsResponse, type ProjectResponse, type StatusResponse, type ValidationResponse } from "../api.js";
-import { ArtifactLinks, IssueList, Loading, PageTitle, Status, TYPE_ORDER, typeName } from "../components.js";
-import { artifactHref, hrefTo } from "../routes.js";
+import { ArtifactLink, ArtifactLinks, IssueList, Loading, PageTitle, Status, Time, TYPE_ORDER, typeName } from "../components.js";
+import { hrefTo } from "../routes.js";
 
 const PREVIEW = 5;
 
@@ -50,12 +50,12 @@ export function Dashboard({ project }: { project: ProjectResponse }) {
           <h2>Recently updated</h2>
           <div className="table-scroll">
             <table>
-              <thead><tr><th scope="col">Date</th><th scope="col">Artifact</th><th scope="col">Status</th></tr></thead>
+              <thead><tr><th scope="col">Updated</th><th scope="col">Artifact</th><th scope="col">Status</th></tr></thead>
               <tbody>
                 {recent.map((item) => (
                   <tr key={item.path}>
-                    <td className="date">{item.updatedAt ?? item.createdAt}</td>
-                    <td><a className="id" href={artifactHref(item.id)}>{item.id}</a> {item.title}</td>
+                    <td className="date"><Time value={item.updatedAt ?? item.createdAt} /></td>
+                    <td className="name"><ArtifactLink artifact={item} /></td>
                     <td><Status value={item.status} /></td>
                   </tr>
                 ))}

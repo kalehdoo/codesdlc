@@ -1,8 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "yaml";
-import { artifactSequence } from "../artifact-ids.js";
-import { reserveNextArtifactId } from "../id-ledger.js";
+import { artifactFileName, createArtifactId } from "../artifact-ids.js";
+import { buildArtifactCatalog } from "../catalog.js";
+import { localDate, timestamp } from "../dates.js";
+import { findArtifact } from "../queries.js";
 import { findArtifactTemplate, findProjectConfigPath, resolveSelectedProjectPath } from "../config.js";
 import { resolveArtifactDirectory } from "../artifact-locations.js";
 import { getFrameworkRoot } from "../paths.js";
@@ -25,25 +27,6 @@ export interface CreatedDecisionRecord {
 
 function isRecord(value: unknown): value is Record<string, any> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function listMarkdownFiles(directory: string): string[] {
-  if (!existsSync(directory)) return [];
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.isDirectory() && [".git", "node_modules", ".codesdlc", "dist", "build"].includes(entry.name)) return [];
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return listMarkdownFiles(path);
-    return entry.isFile() && entry.name.endsWith(".md") ? [path] : [];
-  });
-}
-
-function allocateId(projectDirectory: string, prefix: string): string {
-  const ids = listMarkdownFiles(projectDirectory).flatMap((file) => {
-    const match = /^id:\s*["']?([A-Z][A-Z0-9-]*-\d+)["']?\s*$/m.exec(readFileSync(file, "utf8"));
-    return match && artifactSequence(match[1], prefix) !== null ? [match[1]] : [];
-  });
-  // Reserve through the shared ledger so an ID stays used even after its file is deleted.
-  return reserveNextArtifactId(projectDirectory, prefix, ids);
 }
 
 function yamlString(value: string): string {
@@ -71,57 +54,37 @@ export function createDecisionRecord(
   const prefix = typeof location.prefix === "string" ? location.prefix : type === "pdr" ? "PDR" : "CDR";
   const directory = resolveArtifactDirectory(projectDirectory, config, type === "pdr" ? "PDR" : "CDR");
 
-  if (type === "cdr" && !/^CR-\d{4,}$/.test(input.changeRequest ?? "")) {
-    throw new Error("A CDR must reference a change request ID in CR-NNNN format.");
-  }
+  const catalog = buildArtifactCatalog(projectDirectory, config);
+  let changeRequest: string | undefined;
   if (type === "cdr") {
-    const changeRequestDirectory = resolveArtifactDirectory(projectDirectory, config, "CR");
-    const changeRequestExists = listMarkdownFiles(changeRequestDirectory).some((file) => {
-      const match = /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(readFileSync(file, "utf8"));
-      return match?.[1] === input.changeRequest;
-    });
-    if (!changeRequestExists) throw new Error(`Change request ${input.changeRequest} does not exist in the configured artifact directory.`);
+    if (!input.changeRequest?.trim()) throw new Error("A CDR must reference a change request.");
+    const target = findArtifact(catalog, input.changeRequest, "Change request");
+    if (target.prefix !== "CR") throw new Error(`A CDR must reference a change request; ${target.id} is a ${target.type}.`);
+    changeRequest = target.id;
   }
+
+  const id = createArtifactId(prefix, config, catalog.map((item) => item.id));
+  const templateName = type === "pdr" ? "project-decision-record.md" : "change-decision-record.md";
+  const templatePath = findArtifactTemplate(projectDirectory, config, templateName, getFrameworkRoot());
+  let content = readFileSync(templatePath, "utf8");
+  const created = timestamp(now);
+  content = content
+    .replace(/^id:.*$/m, `id: ${id}`)
+    .replace(/^title:.*$/m, () => `title: ${yamlString(input.title)}`)
+    .replace(/^created_at:.*$/m, `created_at: ${created}`)
+    .replace(/^updated_at:.*$/m, `updated_at: ${created}`)
+    .replace(/^created_by:.*$/m, () => `created_by: ${yamlString(input.createdBy)}`)
+    .replace(/\[Title\]/g, () => input.title)
+    .replace(/\{\{title\}\}/g, () => input.title)
+    .replace(/\{\{created_at\}\}/g, localDate(now))
+    .replace(/\{\{created_by\}\}/g, () => input.createdBy)
+    .replace(/\{\{context\}\}/g, () => input.context)
+    .replace(/\{\{decision\}\}/g, () => input.decision)
+    .replace(/\{\{consequences\}\}/g, () => input.consequences);
+  if (type === "cdr") content = content.replace(/^change_request:.*$/m, `change_request: ${changeRequest}`);
 
   mkdirSync(directory, { recursive: true });
-  const lockPath = join(directory, ".create-decision-record.lock");
-  try {
-    mkdirSync(lockPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw new Error(`Another decision record is being created. If no creation is active, remove ${lockPath}.`);
-    }
-    throw error;
-  }
-
-  try {
-    const id = allocateId(projectDirectory, prefix);
-    const templateName = type === "pdr" ? "project-decision-record.md" : "change-decision-record.md";
-    const templatePath = findArtifactTemplate(projectDirectory, config, templateName, getFrameworkRoot());
-    let content = readFileSync(templatePath, "utf8");
-    const today = now.toISOString().slice(0, 10);
-    content = content
-      .replace(/^id:.*$/m, `id: ${id}`)
-      .replace(/^title:.*$/m, `title: ${yamlString(input.title)}`)
-      .replace(/^created_at:.*$/m, `created_at: ${today}`)
-      .replace(/^updated_at:.*$/m, `updated_at: ${today}`)
-      .replace(/^created_by:.*$/m, `created_by: ${yamlString(input.createdBy)}`)
-      .replace(/\[Title\]/g, input.title)
-      .replace(/\{\{title\}\}/g, input.title)
-      .replace(/\{\{created_at\}\}/g, today)
-      .replace(/\{\{created_by\}\}/g, input.createdBy)
-      .replace(/\{\{context\}\}/g, input.context)
-      .replace(/\{\{decision\}\}/g, input.decision)
-      .replace(/\{\{consequences\}\}/g, input.consequences);
-    if (type === "cdr") {
-      content = content.replace(/^change_request:.*$/m, `change_request: ${input.changeRequest}`);
-    }
-
-    const filename = `${id}.md`;
-    const filePath = join(directory, filename);
-    writeFileSync(filePath, content, { flag: "wx" });
-    return { id, filePath: relative(projectDirectory, filePath) };
-  } finally {
-    rmdirSync(lockPath);
-  }
+  const filePath = join(directory, artifactFileName(id, input.title));
+  writeFileSync(filePath, content, { flag: "wx" });
+  return { id, filePath: relative(projectDirectory, filePath) };
 }

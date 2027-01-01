@@ -5,7 +5,7 @@ import { validateProject } from "../core/validation/project.js";
 export function registerArtifactValidationCommand(program: Command): void {
   program
     .command("validate-artifacts")
-    .description("Validate codesdlc artifacts and registry indexes")
+    .description("Validate codesdlc artifacts")
     .option("-d, --directory <path>", "Project directory", process.cwd())
     .action((options: { directory: string }) => {
       const projectDirectory = resolve(options.directory);

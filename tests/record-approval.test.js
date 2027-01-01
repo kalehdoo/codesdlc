@@ -37,33 +37,25 @@ function validate(projectRoot) {
   return validateArtifacts(projectRoot, readProjectConfig(join(projectRoot, "sdlc/config/codesdlc.yml")));
 }
 
-/** A draft specification under CR-0001 with a pending approval request for it. */
+/** A draft specification under CR-7K3F9Q with a pending approval request for it. */
 function draftSpecWithApproval(projectRoot) {
-  const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-0001"] }, createdOn);
+  const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-7K3F9Q"] }, createdOn);
   const approval = createArtifact(projectRoot, { type: "APPROVAL", title: "Approve JSON export", references: [`artifact_id=${spec.id}`] }, createdOn);
   return { spec, approval };
 }
 
 test("create-artifact writes the new ID and drops the template's example links", () => {
   withSampleCopy((projectRoot) => {
-    const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-0001"] });
+    const spec = createArtifact(projectRoot, { type: "SPEC", title: "JSON export", references: ["change_request=CR-7K3F9Q"] });
     const metadata = frontmatter(projectRoot, spec.filePath);
-    const titled = createArtifact(projectRoot, { type: "SPEC", title: "Follow-up to SPEC-0001", references: ["change_request=CR-0001"] });
-    assert.equal(frontmatter(projectRoot, titled.filePath).title, "Follow-up to SPEC-0001", "a title may mention an artifact");
-    assert.equal(metadata.id, "SPEC-0002");
-    assert.equal(metadata.change_request, "CR-0001");
+    const titled = createArtifact(projectRoot, { type: "SPEC", title: "Follow-up to SPEC-4M8T2X", references: ["change_request=CR-7K3F9Q"] });
+    assert.equal(frontmatter(projectRoot, titled.filePath).title, "Follow-up to SPEC-4M8T2X", "a title may mention an artifact");
+    assert.equal(metadata.id, spec.id);
+    assert.equal(metadata.change_request, "CR-7K3F9Q");
     assert.equal(metadata.related_artifacts, undefined);
 
     const config = readProjectConfig(join(projectRoot, "sdlc/config/codesdlc.yml"));
-    assert.ok(buildArtifactCatalog(projectRoot, config).some((item) => item.id === "SPEC-0002"));
-  });
-});
-
-test("create-artifact does not use up an ID when the request is rejected", () => {
-  withSampleCopy((projectRoot) => {
-    assert.throws(() => createArtifact(projectRoot, { type: "SPEC", title: "Bad", references: ["change_request=CR-9999"] }), /not found/);
-    const spec = createArtifact(projectRoot, { type: "SPEC", title: "Good", references: ["change_request=CR-0001"] });
-    assert.equal(spec.id, "SPEC-0002");
+    assert.ok(buildArtifactCatalog(projectRoot, config).some((item) => item.id === spec.id));
   });
 });
 
@@ -150,7 +142,7 @@ test("a decision on a changed artifact version is refused without writing", () =
 
     assert.throws(
       () => recordApprovalDecision(projectRoot, { approvalId: approval.id, decision: "approved", approver: "Alex Rivera" }),
-      /asks for a decision on SPEC-0002 version 1, but SPEC-0002 is now version 2/
+      new RegExp(`asks for a decision on ${spec.id} version 1, but ${spec.id} is now version 2`)
     );
     assert.equal(readFileSync(join(projectRoot, approval.filePath), "utf8"), approvalBefore);
     assert.equal(frontmatter(projectRoot, spec.filePath).status, "draft");
@@ -160,11 +152,11 @@ test("a decision on a changed artifact version is refused without writing", () =
 test("recorded decisions are never changed", () => {
   withSampleCopy((projectRoot) => {
     assert.throws(
-      () => recordApprovalDecision(projectRoot, { approvalId: "APPROVAL-0001", decision: "rejected", approver: "Someone" }),
-      /APPROVAL-0001 is already approved/
+      () => recordApprovalDecision(projectRoot, { approvalId: "APPROVAL-2D8VKC", decision: "rejected", approver: "Someone" }),
+      /APPROVAL-2D8VKC is already approved/
     );
     assert.throws(
-      () => recordApprovalDecision(projectRoot, { approvalId: "SPEC-0001", decision: "approved", approver: "Someone" }),
+      () => recordApprovalDecision(projectRoot, { approvalId: "SPEC-4M8T2X", decision: "approved", approver: "Someone" }),
       /not an approval record/
     );
   });
@@ -207,7 +199,7 @@ test("an artifact ID finds its pending approval, or creates one for the version 
     assert.equal(findApprovalRequest(projectRoot, spec.id).approval.id, approval.id);
     assert.equal(findApprovalRequest(projectRoot, approval.id).target.id, spec.id);
 
-    const other = createArtifact(projectRoot, { type: "SPEC", title: "XML export", references: ["change_request=CR-0001"] }, createdOn);
+    const other = createArtifact(projectRoot, { type: "SPEC", title: "XML export", references: ["change_request=CR-7K3F9Q"] }, createdOn);
     const request = findApprovalRequest(projectRoot, other.id);
     assert.equal(request.approval, undefined);
     assert.ok(!validate(projectRoot).issues.length, "looking writes nothing");
@@ -236,16 +228,16 @@ test("deciding on a change request needs a stage, and some artifacts cannot be a
     assert.throws(() => findApprovalRequest(projectRoot, id), /Add --stage.*workflow_profile or human_validation/);
     assert.equal(findApprovalRequest(projectRoot, id, "human_validation").stage, "human_validation");
     assert.throws(() => findApprovalRequest(projectRoot, id, "specification"), /cannot approve/);
-    assert.throws(() => findApprovalRequest(projectRoot, "TASK-0001"), /no approval stage/);
+    assert.throws(() => findApprovalRequest(projectRoot, "TASK-C6R1VE"), /no approval stage/);
   });
 });
 
 test("status reports on one change request", () => {
   withSampleCopy((projectRoot) => {
     const status = (...args) => spawnSync(process.execPath, [cliPath, "status", ...args, "--directory", projectRoot], { encoding: "utf8" });
-    const closed = status("CR-0001");
+    const closed = status("CR-7K3F9Q");
     assert.equal(closed.status, 0, closed.stderr);
-    assert.match(closed.stdout, /Specification +done +SPEC-0001 \(approved\)/);
+    assert.match(closed.stdout, /Specification +done +Customer CSV export  SPEC-4M8T2X \(approved\)/);
     assert.match(closed.stdout, /Complete\./);
 
     const { id } = createChangeRequest(projectRoot, { title: "JSON export", createdBy: "Sam", type: "feature", requestText: "Offer a JSON export." });
@@ -254,7 +246,7 @@ test("status reports on one change request", () => {
     assert.match(open.stdout, /Specification +not started\n  - Needs an approved specification\./);
     assert.match(open.stdout, /7 things left[\s\S]*Next step: Create the specification[\s\S]*codesdlc create-artifact --type SPEC/);
 
-    for (const [args, message] of [[["SPEC-0001"], /status takes a change request/], [["CR-9999"], /was not found/], [["CR-0001", "--type", "TASK"], /--type applies to the project summary/]]) {
+    for (const [args, message] of [[["SPEC-4M8T2X"], /status takes a change request/], [["CR-9999"], /was not found/], [["CR-7K3F9Q", "--type", "TASK"], /--type applies to the project summary/]]) {
       const result = status(...args);
       assert.equal(result.status, 1);
       assert.match(result.stderr, message);

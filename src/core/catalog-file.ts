@@ -2,7 +2,7 @@ import { stringify } from "yaml";
 import { buildArtifactCatalog } from "./catalog.js";
 import { resolveProjectRelativePath } from "./config.js";
 import { loadProject } from "./project.js";
-import { writeRegistryTextFile } from "./registry.js";
+import { writeTextFile } from "./files.js";
 
 export const DEFAULT_CATALOG_PATH = ".codesdlc/internal/artifact-catalog.yml";
 
@@ -22,6 +22,6 @@ export function rebuildCatalogFile(projectDirectory: string, now = new Date()): 
   if (catalogConfig.enabled === false) throw new Error("Catalog generation is disabled in the project configuration.");
   const catalogPath = resolveProjectRelativePath(projectDirectory, catalogConfig.path ?? DEFAULT_CATALOG_PATH);
   const artifacts = buildArtifactCatalog(projectDirectory, project.config);
-  writeRegistryTextFile(catalogPath, stringify({ version: 1, generated_at: now.toISOString(), artifacts }));
+  writeTextFile(catalogPath, stringify({ version: 1, generated_at: now.toISOString(), artifacts }));
   return { path: catalogPath, artifactCount: artifacts.length };
 }

@@ -1,15 +1,15 @@
 ---
-id: PLAN-0001
+id: PLAN-9QH3ZB
 title: Implement customer CSV export
 status: approved
-created_at: 2026-12-21
-updated_at: 2026-12-21
+created_at: 2026-12-21T09:10:00.000-05:00
+updated_at: 2026-12-21T16:10:00.000-05:00
 version: 1
-change_request: CR-0001
-specification: SPEC-0001
+change_request: CR-7K3F9Q
+specification: SPEC-4M8T2X
 ---
 
-# PLAN-0001: Implement customer CSV export
+# PLAN-9QH3ZB: Implement customer CSV export
 
 ## Approach
 
@@ -17,8 +17,8 @@ Add a CSV serializer at the existing customer-list boundary and expose a downloa
 
 ## Sequence
 
-1. Implement and unit-test CSV field escaping (TASK-0001).
-2. Connect the serializer to the authorized list and verify integration behavior against TEST-PLAN-0001.
+1. Implement and unit-test CSV field escaping (TASK-C6R1VE).
+2. Connect the serializer to the authorized list and verify integration behavior against TEST-PLAN-H5W0KD.
 3. Review the implementation, validate it with support users, and report evidence.
 
 ## Risks and rollback

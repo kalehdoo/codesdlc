@@ -23,6 +23,11 @@ test("artifact text cannot inject HTML, scripts, or unsafe links", async () => {
     artifactIds: ["SPEC-0001", "TEST-PLAN-0001", "PLAN-0001"]
   }));
   assert.deepEqual([...linked.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["#/artifacts/SPEC-0001", "#/artifacts/TEST-PLAN-0001", "https://example.com"]);
+  const mixed = renderToStaticMarkup(createElement(Markdown, {
+    text: "See SPEC-4M8T2X, TEST-PLAN-H5W0KD and SPEC-REVIEW.",
+    artifactIds: ["SPEC-4M8T2X", "TEST-PLAN-H5W0KD"]
+  }));
+  assert.deepEqual([...mixed.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["#/artifacts/SPEC-4M8T2X", "#/artifacts/TEST-PLAN-H5W0KD"]);
   assert.equal(markdownBody("---\nid: CR-0001\n---\n# Title\n\n---\n"), "# Title\n\n---\n");
 });
 

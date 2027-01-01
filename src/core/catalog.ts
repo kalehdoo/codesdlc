@@ -3,6 +3,7 @@ import { basename, join, relative } from "node:path";
 import { parse } from "yaml";
 import { ARTIFACT_REFERENCE_PATTERN, type ArtifactDefinition } from "./artifact-definitions.js";
 import { resolveArtifactLocations } from "./artifact-locations.js";
+import { isRecordedTime, timeOrder } from "./dates.js";
 import { extractArtifactReferences, type ArtifactReference } from "./relationships.js";
 
 export interface ArtifactCatalogItem {
@@ -13,7 +14,7 @@ export interface ArtifactCatalogItem {
   status: string;
   version: number;
   path: string;
-  /** Recorded dates (YYYY-MM-DD), when valid. */
+  /** Recorded times, or dates alone (YYYY-MM-DD) for artifacts created before 0.7.0. */
   createdAt?: string;
   updatedAt?: string;
   priority?: string;
@@ -24,6 +25,11 @@ export interface ArtifactCatalogItem {
   approvalStage?: string;
   workflowProfile?: unknown;
   resolution?: unknown;
+}
+
+/** What people see first: the type and title, such as "CR: Customer CSV export". The ID goes beside it. */
+export function artifactName({ prefix, title }: Pick<ArtifactCatalogItem, "prefix" | "title">): string {
+  return `${prefix}: ${title}`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,7 +46,7 @@ function markdownFiles(directory: string): string[] {
 }
 
 function dateOf(...values: unknown[]): string | undefined {
-  return values.find((value): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
+  return values.find((value) => isRecordedTime(value)) as string | undefined;
 }
 
 function textOf(value: unknown): string | undefined {
@@ -83,6 +89,7 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
   }
 }
 
+/** Every readable artifact, oldest first. */
 export function buildArtifactCatalog(projectDirectory: string, projectConfig?: unknown): ArtifactCatalogItem[] {
   const items: ArtifactCatalogItem[] = [];
   for (const { definition, directory } of resolveArtifactLocations(projectDirectory, projectConfig)) {
@@ -91,5 +98,5 @@ export function buildArtifactCatalog(projectDirectory: string, projectConfig?: u
       if (item) items.push(item);
     }
   }
-  return items.sort((a, b) => a.id.localeCompare(b.id) || a.path.localeCompare(b.path));
+  return items.sort((a, b) => timeOrder(a.createdAt) - timeOrder(b.createdAt) || a.id.localeCompare(b.id) || a.path.localeCompare(b.path));
 }

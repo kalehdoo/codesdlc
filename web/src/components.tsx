@@ -40,21 +40,46 @@ export function PageTitle({ title, children }: { title: string; children?: React
   return <header className="page-title"><h1>{title}</h1>{children && <p className="muted">{children}</p>}</header>;
 }
 
+/** An artifact by type and title, with its ID beside it. */
+export function ArtifactLink({ artifact, showType = true }: { artifact: Artifact; showType?: boolean }) {
+  return (
+    <>
+      <a href={artifactHref(artifact.id)}>{showType && `${artifact.prefix}: `}{artifact.title}</a>{" "}
+      <span className="id muted">{artifact.id}</span>
+    </>
+  );
+}
+
+const DAY_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const TIME_FORMAT = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+
+/** A recorded time in the reader's time zone. Older artifacts record only a date. */
+export function Time({ value }: { value?: string }) {
+  if (!value) return null;
+  const date = new Date(value);
+  const text = !value.includes("T")
+    ? DAY_FORMAT.format(date)
+    : `${date.toDateString() === new Date().toDateString() ? "Today" : DATE_FORMAT.format(date)}, ${TIME_FORMAT.format(date)}`;
+  return <time dateTime={value}>{text}</time>;
+}
+
 export interface Column { label: string; cell: (artifact: Artifact) => ReactNode }
 
 export function ArtifactTable({ artifacts, empty, columns = [] }: { artifacts: Artifact[]; empty: string; columns?: Column[] }) {
+  const showType = new Set(artifacts.map(({ prefix }) => prefix)).size > 1;
   if (artifacts.length === 0) return <p className="empty">{empty}</p>;
   return (
     <div className="table-scroll">
       <table>
-        <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Status</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col" className="number">Version</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Status</th>{columns.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">Created</th><th scope="col" className="number">Version</th></tr></thead>
         <tbody>
           {artifacts.map((item) => (
             <tr key={item.path}>
-              <td className="id"><a href={artifactHref(item.id)}>{item.id}</a></td>
-              <td>{item.title}</td>
+              <td className="name"><ArtifactLink artifact={item} showType={showType} /></td>
               <td><Status value={item.status} /></td>
               {columns.map(({ label, cell }) => <td key={label}>{cell(item)}</td>)}
+              <td className="date"><Time value={item.createdAt} /></td>
               <td className="number">{item.version}</td>
             </tr>
           ))}
@@ -68,7 +93,7 @@ export function ArtifactLinks({ artifacts }: { artifacts: Artifact[] }) {
   return (
     <ul className="links">
       {artifacts.map((item) => (
-        <li key={item.path}><a className="id" href={artifactHref(item.id)}>{item.id}</a> <span>{item.title}</span> <Status value={item.status} /></li>
+        <li key={item.path}><ArtifactLink artifact={item} /> <Status value={item.status} /></li>
       ))}
     </ul>
   );

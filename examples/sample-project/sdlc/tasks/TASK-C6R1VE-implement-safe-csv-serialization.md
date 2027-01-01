@@ -1,16 +1,16 @@
 ---
-id: TASK-0001
+id: TASK-C6R1VE
 title: Implement safe CSV serialization
 status: completed
-created_at: 2026-12-21
-updated_at: 2026-12-22
+created_at: 2026-12-21T11:10:00.000-05:00
+updated_at: 2026-12-22T16:10:00.000-05:00
 version: 1
-change_request: CR-0001
-specification: SPEC-0001
-plan: PLAN-0001
+change_request: CR-7K3F9Q
+specification: SPEC-4M8T2X
+plan: PLAN-9QH3ZB
 ---
 
-# TASK-0001: Implement safe CSV serialization
+# TASK-C6R1VE: Implement safe CSV serialization
 
 ## Objective
 

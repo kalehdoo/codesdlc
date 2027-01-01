@@ -76,6 +76,8 @@ section { display: grid; gap: 10px; min-width: 0; }
 /* Shared pieces */
 .page-title { display: grid; gap: 6px; justify-items: start; }
 .page-title .id { color: var(--muted); }
+.page-title .type { font-weight: 400; color: var(--muted); }
+.name .id { display: block; }
 .status { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 0.8125rem; white-space: nowrap; background: var(--raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .status.good { background: var(--good-bg); color: var(--good); box-shadow: none; }
 .status.active { background: var(--selected); color: var(--accent); box-shadow: none; }

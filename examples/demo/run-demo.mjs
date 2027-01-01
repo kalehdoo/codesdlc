@@ -74,7 +74,7 @@ export async function runDemo({ directory, log = console.log } = {}) {
   }
 
   const createdId = (output) => {
-    const match = output.match(/Created ([A-Z][A-Z-]*-\d{4,})/);
+    const match = output.match(/Created ([A-Z][A-Z-]*-[0-9A-Z]+):/);
     assert.ok(match, `No created ID in output:\n${output}`);
     return match[1];
   };
@@ -83,7 +83,7 @@ export async function runDemo({ directory, log = console.log } = {}) {
   function createArtifact(type, title, references = [], extra = []) {
     const args = ["create-artifact", "--type", type, "--title", title, ...references.flatMap((reference) => ["--reference", reference]), ...extra];
     const output = codesdlc(args, { shows: /Created /});
-    return { id: createdId(output), path: output.match(/Created [A-Z-]+-\d+: (\S+)/)[1] };
+    return { id: createdId(output), path: output.match(/Created [A-Z-]+-[0-9A-Z]+: (\S+)/)[1] };
   }
 
   /** Someone edits a file by hand, as an agent or developer would. */
@@ -115,38 +115,38 @@ export async function runDemo({ directory, log = console.log } = {}) {
       shows: /Created CR-/
     });
     const id = createdId(output);
-    const path = tidy(output.match(/Created CR-\d+: (\S+)/)[1]);
+    const path = tidy(output.match(/Created [A-Z-]+-[0-9A-Z]+: (\S+)/)[1]);
     return { id, path };
   }
 
   print("codesdlc demo");
   print(`Demo project: ${project}`);
-  print("A copy of examples/sample-project/: a small app that already shipped one change (CR-0001, a customer CSV export).");
+  print("A copy of examples/sample-project/: a small app that already shipped one change (a customer CSV export).");
   print("Commands run inside the demo project. Lines in [brackets] are things a person or agent does by hand.");
 
   // ---------------------------------------------------------------------------
   part("Part 1. Explore an existing project", "Everything codesdlc knows lives in plain Markdown and YAML files in the repository.");
 
-  step("Validate the project", "Checks configuration, artifact metadata, relationships, registry indexes, and approval gates.");
+  step("Validate the project", "Checks configuration, artifact metadata, relationships, and approval gates.");
   codesdlc(["validate"], { shows: /codesdlc validation passed/ });
 
   step("See where work stands", "Counts artifacts by status and reports anything blocking the workflow.");
   codesdlc(["status"], { shows: /Workflow readiness: no blocking gate issues/ });
 
-  step("List artifacts", "Every artifact has a stable ID. Filter by type or status.");
-  codesdlc(["list"], { shows: [/CR-0001/, /APPROVAL-0004/] });
-  codesdlc(["list", "--type", "APPROVAL", "--status", "approved"], { shows: /APPROVAL-0003/ });
+  step("List artifacts", "Artifacts are listed by name, newest first. Each has a stable ID. Filter by type or status.");
+  codesdlc(["list"], { shows: [/CR-7K3F9Q/, /APPROVAL-Z5G1WT/] });
+  codesdlc(["list", "--type", "APPROVAL", "--status", "approved"], { shows: /APPROVAL-J9S3QH/ });
 
-  step("Trace a change", "Follow links from a change request to everything connected to it, and back.");
-  codesdlc(["show", "CR-0001", "--related"], { shows: [/SPEC-0001/, /REPORT-0001/] });
+  step("Trace a change", "Follow links from a change request to everything connected to it, and back. The start of an ID is enough.");
+  codesdlc(["show", "CR-7K3", "--related"], { shows: [/SPEC-4M8T2X/, /REPORT-X3P9FS/] });
 
   step("Search across artifacts", "Full-text search over metadata and content.");
-  codesdlc(["search", "CSV", "--type", "SPEC"], { shows: /SPEC-0001/ });
+  codesdlc(["search", "CSV", "--type", "SPEC"], { shows: /SPEC-4M8T2X/ });
 
   // ---------------------------------------------------------------------------
   part("Part 2. Add agent support to an existing (brownfield) project", "codesdlc installs instructions and skills for coding agents without touching your existing files.");
 
-  step("Initialize codesdlc for Codex and Claude Code", "Adds AGENTS.md, CLAUDE.md, agent rules, skills, and artifact templates. Existing config and indexes are preserved.");
+  step("Initialize codesdlc for Codex and Claude Code", "Adds AGENTS.md, CLAUDE.md, agent rules, skills, and artifact templates. Existing configuration is preserved.");
   codesdlc(["init", "--template", "brownfield", "--agents", "codex,claude", "--interface", "cli", "--yes"], {
     withDirectory: false,
     shows: [/Initialization complete/, /Existing files were preserved/]
@@ -383,12 +383,6 @@ Deferred: ${backlog.id} (XML export).
   rmSync(pathOf(pendingDraft.path));
   print(`\n  [Developer deletes the unneeded ${pendingDraft.id} draft]`);
 
-  step("IDs are never reused", `${pendingDraft.id} was deleted, but its ID stays reserved in .codesdlc/internal/id-ledger.yml.`);
-  const nextApproval = createArtifact("APPROVAL", "Approve spec once more", [`artifact_id=${spec.id}`]);
-  assert.notEqual(nextApproval.id, pendingDraft.id);
-  print(`\n  The new draft is ${nextApproval.id}, not ${pendingDraft.id}.`);
-  rmSync(pathOf(nextApproval.path));
-
   // ---------------------------------------------------------------------------
   part("Part 6. Wrap up");
 
@@ -402,7 +396,7 @@ Deferred: ${backlog.id} (XML export).
   print(`\n${"=".repeat(78)}`);
   print(`Demo complete: ${stepNumber} steps.`);
   print(`Explore the result: cd ${project}`);
-  print("Try `codesdlc show CR-0002 --related`, browse sdlc/, or open the files in your editor.");
+  print(`Try \`codesdlc list --type CR\`, browse sdlc/, or open the files in your editor.`);
   return { directory: project, steps: stepNumber };
 }
 

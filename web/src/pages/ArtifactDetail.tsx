@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useApi, type Artifact, type ArtifactResponse } from "../api.js";
-import { ArtifactLinks, CopyButton, Loading, PageTitle, Status, words } from "../components.js";
+import { ArtifactLinks, CopyButton, Loading, PageTitle, Status, Time, words } from "../components.js";
 import { ChangeProgress } from "../ChangeProgress.js";
 import { Markdown, markdownBody } from "../Markdown.js";
 import { editorHref } from "../routes.js";
@@ -21,13 +21,13 @@ export function ArtifactDetail({ id, directory }: { id: string; directory: strin
     if (target) targets.set(target.path, target);
     else missing.add(reference.id);
   }
-  const facts: [string, string | undefined][] = [
+  const facts: [string, ReactNode][] = [
     ["Type", words(artifact.type)],
     ["Priority", artifact.priority],
     ["Assigned to", artifact.assignedTo],
     ["Version", String(artifact.version)],
-    ["Created", artifact.createdAt],
-    ["Updated", artifact.updatedAt],
+    ["Created", artifact.createdAt && <Time value={artifact.createdAt} />],
+    ["Updated", artifact.updatedAt && <Time value={artifact.updatedAt} />],
     ["Approval stage", artifact.approvalStage && words(artifact.approvalStage)],
     ["Approves version", artifact.artifactVersion === undefined ? undefined : String(artifact.artifactVersion)],
     ["Workflow profile", artifact.workflowProfile === undefined ? undefined : words(String(artifact.workflowProfile))],
@@ -37,9 +37,8 @@ export function ArtifactDetail({ id, directory }: { id: string; directory: strin
   return (
     <>
       <header className="page-title">
-        <p className="id">{artifact.id}</p>
-        <h1>{artifact.title}</h1>
-        <Status value={artifact.status} />
+        <h1><span className="type">{artifact.prefix}:</span> {artifact.title}</h1>
+        <p><span className="id">{artifact.id}</span> <Status value={artifact.status} /></p>
       </header>
       <div className="detail">
         <article>

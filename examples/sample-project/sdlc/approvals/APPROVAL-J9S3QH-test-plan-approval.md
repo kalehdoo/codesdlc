@@ -1,19 +1,19 @@
 ---
-id: APPROVAL-0003
+id: APPROVAL-J9S3QH
 title: Test plan approval
 status: approved
 artifact_type: test_plan
-artifact_id: TEST-PLAN-0001
+artifact_id: TEST-PLAN-H5W0KD
 artifact_version: 1
 approval_stage: test_plan
 requested_by: Implementing agent
 approver: Alex Rivera
-created: 2026-12-21
-updated: 2026-12-21
+created: 2026-12-21T15:30:00.000-05:00
+updated: 2026-12-21T16:30:00.000-05:00
 version: 1
 ---
 
-# APPROVAL-0003: Test plan approval
+# APPROVAL-J9S3QH: Test plan approval
 
 ## 8. Approval record
 
@@ -21,4 +21,4 @@ version: 1
 - **Date and time:** 2026-12-21T16:30:00-05:00
 - **Timezone:** America/New_York (UTC-05:00)
 - **Decision:** Approved
-- **Comments:** Test coverage and readiness criteria approved for TEST-PLAN-0001 version 1.
+- **Comments:** Test coverage and readiness criteria approved for TEST-PLAN-H5W0KD version 1.

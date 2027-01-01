@@ -31,7 +31,7 @@ function describeDirectory(directory: string): string[] {
   });
 }
 
-/** Identifies the current state of the configuration, artifacts, registry indexes, and which project files exist. */
+/** Identifies the current state of the configuration, artifacts, and which project files exist. */
 function projectFingerprint(projectDirectory: string): string {
   const configPath = findProjectConfigPath(projectDirectory);
   const lines = [configPath];

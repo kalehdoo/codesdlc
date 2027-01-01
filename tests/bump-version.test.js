@@ -24,19 +24,19 @@ function runCli(directory, args) {
 
 test("bump-version increments the version, resets status, and keeps earlier approvals as history", () => {
   const directory = copySample();
-  const specPath = join(directory, "sdlc/specifications/SPEC-0001.md");
+  const specPath = join(directory, "sdlc/specifications/SPEC-4M8T2X-customer-csv-export.md");
 
-  const bump = bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "Add a region column", author: "Dev Agent", now });
+  const bump = bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "Add a region column", author: "Dev Agent", now });
 
   assert.equal(bump.fromVersion, 1);
   assert.equal(bump.toVersion, 2);
   assert.equal(bump.fromStatus, "approved");
   assert.equal(bump.toStatus, "draft");
-  assert.deepEqual(bump.previousApprovals, [{ id: "APPROVAL-0001", version: 1, decision: "approved" }]);
+  assert.deepEqual(bump.previousApprovals, [{ id: "APPROVAL-2D8VKC", version: 1, decision: "approved" }]);
   const content = readFileSync(specPath, "utf8");
   assert.match(content, /^version: 2$/m);
   assert.match(content, /^status: draft$/m);
-  assert.match(content, /^updated_at: 2026-12-30$/m);
+  assert.match(content, /^updated_at: 2026-12-30T[\d:.]+[+-]\d{2}:\d{2}$/m);
   assert.match(content, /\| 2 \| 2026-12-30 \| Dev Agent \| Add a region column \|/);
 
   // Version 1's approval does not cover version 2.
@@ -63,36 +63,36 @@ test("bump-version appends to an existing version history table", () => {
 
 test("bump-version escapes table characters and can start the new version in review", () => {
   const directory = copySample();
-  const bump = bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "Split a | b\ninto two", status: "in_review", now });
+  const bump = bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "Split a | b\ninto two", status: "in_review", now });
   assert.equal(bump.toStatus, "in_review");
-  assert.match(readFileSync(join(directory, "sdlc/specifications/SPEC-0001.md"), "utf8"), /\| 2 \| 2026-12-30 \|  \| Split a \\\| b into two \|/);
+  assert.match(readFileSync(join(directory, "sdlc/specifications/SPEC-4M8T2X-customer-csv-export.md"), "utf8"), /\| 2 \| 2026-12-30 \|  \| Split a \\\| b into two \|/);
 });
 
 test("bump-version refuses unsupported types, statuses, missing reasons, and pending approval requests", () => {
   const directory = copySample();
-  assert.throws(() => bumpArtifactVersion(directory, { id: "CR-0001", reason: "x" }), /applies to SPEC, PLAN, TEST-PLAN/);
-  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "  " }), /--reason/);
-  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "x", status: "approved" }), /draft or in_review/);
+  assert.throws(() => bumpArtifactVersion(directory, { id: "CR-7K3F9Q", reason: "x" }), /applies to SPEC, PLAN, TEST-PLAN/);
+  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "  " }), /--reason/);
+  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "x", status: "approved" }), /draft or in_review/);
   assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-9999", reason: "x" }), /was not found/);
 
-  const created = runCli(directory, ["create-artifact", "--type", "APPROVAL", "--title", "Approve again", "--reference", "artifact_id=SPEC-0001"]);
+  const created = runCli(directory, ["create-artifact", "--type", "APPROVAL", "--title", "Approve again", "--reference", "artifact_id=SPEC-4M8T2X"]);
   assert.equal(created.status, 0, created.stderr);
-  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "x" }), /is a pending approval request for version 1 of SPEC-0001/);
+  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "x" }), /is a pending approval request for version 1 of SPEC-4M8T2X/);
 
-  const specPath = join(directory, "sdlc/specifications/SPEC-0001.md");
+  const specPath = join(directory, "sdlc/specifications/SPEC-4M8T2X-customer-csv-export.md");
   writeFileSync(specPath, readFileSync(specPath, "utf8").replace(/^status: approved$/m, "status: superseded"));
-  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-0001", reason: "x" }), /superseded and cannot be revised/);
+  assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "x" }), /superseded and cannot be revised/);
 });
 
 test("bump-version CLI requires a reason and reports the next step", () => {
   const directory = copySample();
-  const missing = runCli(directory, ["bump-version", "SPEC-0001"]);
+  const missing = runCli(directory, ["bump-version", "SPEC-4M8T2X"]);
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /--reason/);
 
-  const result = runCli(directory, ["bump-version", "SPEC-0001", "--reason", "Add a region column"]);
+  const result = runCli(directory, ["bump-version", "SPEC-4M8T2X", "--reason", "Add a region column"]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /SPEC-0001: version 1 -> 2, status approved -> draft/);
-  assert.match(result.stdout, /Kept as history: APPROVAL-0001/);
+  assert.match(result.stdout, /SPEC-4M8T2X: version 1 -> 2, status approved -> draft/);
+  assert.match(result.stdout, /Kept as history: APPROVAL-2D8VKC/);
   assert.match(result.stdout, /create-artifact --type APPROVAL/);
 });

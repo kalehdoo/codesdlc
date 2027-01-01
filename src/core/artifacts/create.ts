@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse, stringify } from "yaml";
 import { ARTIFACT_DEFINITIONS, ARTIFACT_REFERENCE_PATTERN } from "../artifact-definitions.js";
-import { reserveNextArtifactId } from "../id-ledger.js";
-import { upsertRegistryIndexEntry } from "../registry.js";
+import { artifactFileName, createArtifactId } from "../artifact-ids.js";
+import { localDate, timestamp } from "../dates.js";
+import { findArtifact } from "../queries.js";
 import { buildArtifactCatalog } from "../catalog.js";
 import { findArtifactTemplate, findProjectConfigPath, readProjectConfig, resolveSelectedProjectPath } from "../config.js";
 import { resolveArtifactDirectory } from "../artifact-locations.js";
@@ -47,18 +48,13 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   const directory = resolveArtifactDirectory(projectDirectory, config, definition.prefix);
   const catalog = buildArtifactCatalog(projectDirectory, config);
   const prefix = definition.prefix;
-  const existingIds = existsSync(directory)
-    ? readdirSync(directory).flatMap((name) => {
-      const match = /^([A-Z][A-Z0-9-]*-\d{4,})\.md$/i.exec(name);
-      return match ? [match[1]] : [];
-    })
-    : [];
   const references = input.references ?? [];
-  const validateTarget = (field: string, value: string) => {
-    const target = catalog.find((item) => item.id === value);
-    if (!target) throw new Error(`Referenced artifact ${value} was not found in the configured artifact directories.`);
+  /** The full ID of a referenced artifact, which the caller may have shortened. */
+  const resolveTarget = (field: string, value: string): string => {
+    const target = findArtifact(catalog, value, "Referenced artifact");
     const expectedPrefix = field === "change_request" || field === "source_change_request" ? "CR" : field === "specification" ? "SPEC" : field === "plan" ? "PLAN" : undefined;
     if (expectedPrefix && target.prefix !== expectedPrefix) throw new Error(`${field} must reference the expected artifact type.`);
+    return target.id;
   };
   const suppliedReferences = new Map<string, string[]>();
   for (const entry of references) {
@@ -66,8 +62,7 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     const field = entry.slice(0, separator);
     const value = entry.slice(separator + 1);
     if (separator < 1 || !value || !/^[a-z_]+$/.test(field)) throw new Error(`Invalid reference '${entry}'; use field=ARTIFACT-ID.`);
-    validateTarget(field, value);
-    suppliedReferences.set(field, [...(suppliedReferences.get(field) ?? []), value]);
+    suppliedReferences.set(field, [...(suppliedReferences.get(field) ?? []), resolveTarget(field, value)]);
   }
   for (const field of definition.requiredReferences ?? []) {
     if (!suppliedReferences.has(field)) throw new Error(`Provide --reference ${field}=ID for this artifact.`);
@@ -93,32 +88,29 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   for (const field of definition.requiredReferenceCollections ?? []) {
     const values = suppliedReferences.get(field) ?? [];
     if (values.length === 0) throw new Error(`Provide at least one --reference ${field}=ID for this artifact.`);
-    for (const value of values) validateTarget(field, value);
     collectionReferences.set(field, values);
   }
 
   const templatePath = findArtifactTemplate(projectDirectory, config, TEMPLATE_BY_PREFIX[prefix], getFrameworkRoot());
   let content = readFileSync(templatePath, "utf8");
-  // Local calendar date, matching change-request creation.
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const date = localDate(now);
+  const created = timestamp(now);
   const frontmatterMatch = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/);
   if (!frontmatterMatch) throw new Error(`Template ${TEMPLATE_BY_PREFIX[prefix]} has no valid frontmatter.`);
   const metadata = record(parse(frontmatterMatch[2]));
-  // Reserve the ID only after every input check has passed, so a rejected
-  // request does not use up an ID.
-  const id = reserveNextArtifactId(projectDirectory, prefix, [...catalog.map((item) => item.id), ...existingIds]);
+  const id = createArtifactId(prefix, config, catalog.map((item) => item.id));
   metadata.id = id;
   metadata.title = input.title;
   metadata.version = 1;
-  metadata.created_at = prefix === "APPROVAL" ? undefined : date;
-  metadata.updated_at = prefix === "APPROVAL" ? undefined : date;
-  if (prefix === "APPROVAL") { metadata.created = date; metadata.updated = date; }
+  metadata.created_at = prefix === "APPROVAL" ? undefined : created;
+  metadata.updated_at = prefix === "APPROVAL" ? undefined : created;
+  if (prefix === "APPROVAL") { metadata.created = created; metadata.updated = created; }
   const requiredFields = new Set([...(definition.requiredReferences ?? []), ...(definition.requiredReferenceCollections ?? [])]);
   // Drop the template's example links (plain or nested) so they cannot be
   // mistaken for real references; keep the new artifact's own ID and title.
   for (const [field, value] of Object.entries(metadata)) {
     if (field === "id" || field === "title" || requiredFields.has(field)) continue;
-    const containsArtifactId = /\b(?:CR|AB|CDR|SPEC|PLAN|TASK|TEST-PLAN|PDR|REPORT|REVIEW|APPROVAL)-\d{4,}\b/.test(JSON.stringify(value) ?? "");
+    const containsArtifactId = (JSON.stringify(value) ?? "").search(ARTIFACT_REFERENCE_PATTERN) >= 0;
     if (containsArtifactId) delete metadata[field];
   }
   for (const [field, values] of suppliedReferences) {
@@ -136,19 +128,9 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
   const bodyStart = content.indexOf(frontmatterMatch[3]) + frontmatterMatch[3].length;
   const frontmatter = content.slice(0, bodyStart);
   const body = content.slice(bodyStart).replace(new RegExp(ARTIFACT_REFERENCE_PATTERN.source, "g"), "[artifact ID]");
-  content = `${frontmatter}${body}`.replace(/\[Title\]/g, input.title).replace(/YYYY-MM-DD/g, date);
+  content = `${frontmatter}${body}`.replace(/\[Title\]/g, () => input.title).replace(/YYYY-MM-DD/g, date);
   mkdirSync(directory, { recursive: true });
-  const path = join(directory, `${id}.md`);
+  const path = join(directory, artifactFileName(id, input.title));
   writeFileSync(path, content, { flag: "wx" });
-  if (prefix === "AB") {
-    // Backlog items are listed in the registry index beside them.
-    try {
-      upsertRegistryIndexEntry(join(directory, "index.yml"), { id, file: `${id}.md`, status: String(metadata.status ?? "open") });
-    } catch (error) {
-      rmSync(path, { force: true });
-      throw error;
-    }
-  }
   return { id, filePath: relative(projectDirectory, path) };
 }
-

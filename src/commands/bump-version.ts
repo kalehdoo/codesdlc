@@ -6,7 +6,7 @@ export function registerBumpVersionCommand(program: Command): void {
   program
     .command("bump-version")
     .description("Start a new version of a specification, plan, or test plan after a material change")
-    .argument("<id>", "Artifact ID, for example SPEC-0002")
+    .argument("<id>", "Artifact ID, for example SPEC-4M8T2X")
     .requiredOption("--reason <text>", "What changed and why; recorded in the version history")
     .option("--author <name>", "Who made the change; recorded in the version history")
     .option("--status <status>", "Status of the new version: draft or in_review", "draft")

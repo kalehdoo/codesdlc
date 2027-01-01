@@ -5,7 +5,6 @@ import { validateWorkflowGates } from "../workflow-gates.js";
 import { resolveArtifactLocations } from "../artifact-locations.js";
 import { type ArtifactIssue, type ArtifactRecord, type ArtifactValidationResult } from "./types.js";
 import { findMarkdownFiles, validateArtifactFile } from "./artifact-file.js";
-import { validateRegistry, validateYearlyRegistry } from "./registries.js";
 import { validateApprovals } from "./approvals.js";
 
 export type { ArtifactIssue, ArtifactValidationResult } from "./types.js";
@@ -25,7 +24,6 @@ export function validateArtifacts(
   for (const definition of configuredDefinitions) {
     const directory = join(projectDirectory, definition.directory);
     const files = findMarkdownFiles(directory);
-    const records: ArtifactRecord[] = [];
 
     for (const file of files) {
       checked++;
@@ -39,7 +37,6 @@ export function validateArtifacts(
       issues.push(...result.issues);
 
       if (result.record) {
-        records.push(result.record);
         allRecords.push(result.record);
 
         const existing = recordsById.get(result.record.id);
@@ -53,24 +50,6 @@ export function validateArtifacts(
           recordsById.set(result.record.id, result.record);
         }
       }
-    }
-
-        if (definition.prefix === "CR") {
-      issues.push(
-        ...validateYearlyRegistry(
-          projectDirectory,
-          definition,
-          records
-        )
-      );
-    } else if (definition.prefix === "AB") {
-      issues.push(
-        ...validateRegistry(
-          projectDirectory,
-          definition,
-          records
-        )
-      );
     }
   }
 

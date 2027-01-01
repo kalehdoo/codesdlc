@@ -31,7 +31,7 @@ export function registerRecordApprovalCommand(program: Command): void {
   program
     .command("record-approval")
     .description("Record a human decision on an artifact, such as approving a specification (interactive terminal only)")
-    .argument("<id>", "Artifact to decide on, for example SPEC-0005, or a pending approval, for example APPROVAL-0004")
+    .argument("<id>", "Artifact to decide on, for example SPEC-4M8T2X, or a pending approval, for example APPROVAL-2D8VKC")
     .addOption(new Option("--decision <decision>", "The human's decision").choices([...APPROVAL_DECISIONS]).makeOptionMandatory())
     .addOption(new Option("--stage <stage>", "What the decision is about; needed for a change request without a pending approval").choices(Object.keys(APPROVAL_STAGE_TARGETS)))
     .option("--comments <text>", "Comments or conditions to record with the decision")
