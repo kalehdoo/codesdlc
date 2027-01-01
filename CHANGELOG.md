@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+Shows which agent skill to use for the next step of a change.
+
 ### Added
 
 - The next step of a change also names the agent skill that does it, with a prompt to copy, in the web application and in `status CR-0001`. Steps show the skill, the command, or both, whichever apply.
