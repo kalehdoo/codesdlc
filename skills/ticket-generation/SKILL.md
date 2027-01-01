@@ -141,7 +141,7 @@ Create each task with `codesdlc create-artifact --type TASK --title "<title>" --
 
 Set initial status to the configured not-started value, normally `todo`. Do not mark tasks as approved or in progress merely because they have been generated.
 
-Record dependencies between tasks in their content. Do not edit registry indexes by hand; the CLI maintains them.
+Record dependencies between tasks in their content.
 
 ### 9. Summarize the task set
 

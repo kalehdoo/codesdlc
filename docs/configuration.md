@@ -75,7 +75,18 @@ Examples:
 
 This profile should require more extensive analysis, review, testing, and human oversight.
 
-## 4. Approval requirements
+## 4. Artifact numbering
+
+New artifacts get a type prefix and a random code, such as `CR-7K3F9Q`. One optional setting controls the length of the code for all types:
+
+```yaml
+numbering:
+  id_length: 6   # 6 to 16; default 6
+```
+
+Use 8 if you expect more than a few thousand artifacts of one type. A change affects only new IDs; codes of any allowed length, and older numbered IDs such as `CR-0005`, stay valid.
+
+## 5. Approval requirements
 
 Approval requirements are configured independently for relevant lifecycle stages.
 
@@ -94,7 +105,7 @@ The framework must distinguish between:
 
 These are separate activities and must not be treated as interchangeable.
 
-## 5. Agent configuration
+## 6. Agent configuration
 
 The project can designate:
 
@@ -107,7 +118,7 @@ The reviewer evaluates the implementation independently where practical.
 
 The framework should not assume that the primary and review agents must be different products. Independence should be recorded accurately.
 
-## 6. Artifact locations
+## 7. Artifact locations
 
 Artifact directories are configurable.
 
@@ -131,7 +142,7 @@ Artifact templates live in `sdlc/templates/artifacts/` by default. Set `artifact
 
 The CLI must respect configured paths.
 
-## 7. Git branching
+## 8. Git branching
 
 Branching is a project-wide setting, not a contributor preference. The `git.branching` section defines it:
 
@@ -146,14 +157,14 @@ git:
 
 - `strategy`: `per_change_request` gives each change request its own branch.
 - `base_branch`: the branch new change-request branches are created from. Set it to the project's actual default branch.
-- `branch_name`: the naming pattern. `{change_request_id}` is replaced with the CR ID, so CR-0012 uses `codesdlc/CR-0012`.
+- `branch_name`: the naming pattern. `{change_request_id}` is replaced with the CR ID, so CR-7K3F9Q uses `codesdlc/CR-7K3F9Q`.
 - `create`: `require_approval` means an agent asks a human before creating the branch; `automatic` lets an agent create and switch to it, provided no uncommitted work is affected.
 
-Under either setting, agents check the current branch and working tree before changing code, preserve uncommitted work, and never switch to another branch, commit, or push without authorization. Each change request gets one pull request, from its branch to `base_branch`, titled `<CR-ID>: <title>`, such as `CR-0012: JSON export`. An agent opens it when authorized; otherwise it hands over the title and description. A person merges it.
+Under either setting, agents check the current branch and working tree before changing code, preserve uncommitted work, and never switch to another branch, commit, or push without authorization. Each change request gets one pull request, from its branch to `base_branch`, titled `<CR-ID>: <title>`, such as `CR-7K3F9Q: JSON export`. An agent opens it when authorized; otherwise it hands over the title and description. A person merges it.
 
 The CLI validates these fields against the schema but does not yet create branches or enforce the policy. Agents apply it through `sdlc/AGENT_RULES.md`.
 
-## 8. Configuration precedence
+## 9. Configuration precedence
 
 Configuration and governance instructions may exist at multiple levels.
 
@@ -171,7 +182,7 @@ Configuration must not override a higher-priority restriction.
 
 When two approved instructions conflict, surface the conflict and request human clarification.
 
-## 9. Configuration changes
+## 10. Configuration changes
 
 Changes to configuration should be treated as controlled project changes.
 
@@ -184,7 +195,7 @@ The CLI must:
 - Preserve the previous configuration.
 - Require authorization for changes that weaken mandatory controls.
 
-## 10. Version compatibility and migration
+## 11. Version compatibility and migration
 
 The current JSON Schema supports configuration version `1`. Validation rejects any unsupported version; it does not guess, rewrite, or downgrade configuration data.
 
@@ -198,7 +209,7 @@ Initialization is not a migration command. When the legacy config is the active 
 
 To migrate manually, make a backup, copy the legacy settings to `sdlc/config/codesdlc.yml`, update names and paths deliberately, validate the new file, and keep or remove the old file only through a separately reviewed project change. A future automated migration must show the proposed diff, preserve unknown project-specific data, and require explicit confirmation before writing.
 
-## 11. Future extensions
+## 12. Future extensions
 
 Potential configuration capabilities include:
 

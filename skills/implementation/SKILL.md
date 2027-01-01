@@ -60,8 +60,8 @@ Each change request gets its own pull request, containing only that change.
 
 - Work on the change request's own branch, never directly on the base branch and never on another change's branch. If you are on the wrong branch, stop and sort that out before changing code.
 - Before the first code change, ask the human once for permission to create the branch, commit, push, and open the pull request for this change. Skip any part that is already authorized. Do not commit, push, or open a pull request without that permission.
-- Put the change request ID in commit messages, for example `CR-0012: Add JSON export`.
-- Open one pull request from the change's branch to `git.branching.base_branch`, titled `<CR-ID>: <change request title>`, for example `CR-0012: JSON export`. If the change already has an open pull request, update it instead of opening another.
+- Put the change request ID in commit messages, for example `CR-7K3F9Q: Add JSON export`.
+- Open one pull request from the change's branch to `git.branching.base_branch`, titled `<CR-ID>: <change request title>`, for example `CR-7K3F9Q: JSON export`. If the change already has an open pull request, update it instead of opening another.
 - In the description, give the change request, specification, plan, and task IDs, a short summary, the tests run with their results, and known limitations. Include the change's codesdlc artifacts in the same pull request.
 - If you cannot push or open it (no permission, remote, or tool), do not skip it silently: give the human the branch name, title, and description to use.
 - Never merge the pull request. A human merges it after code review and human validation.

@@ -398,7 +398,7 @@ project-root/
 ├── docs/
 │   └── decisions/
 │       ├── index.md
-│       └── PDR-0001.md
+│       └── PDR-K8V2DH.md
 │
 ├── sdlc/
 │   ├── config/
@@ -406,10 +406,8 @@ project-root/
 │   │
 │   ├── registry/
 │   │   ├── change-requests/
-│   │   │   ├── index.yml
 │   │   │   └── 2026/
-│   │   │       ├── index.yml
-│   │   │       └── CR-0001.md
+│   │   │       └── CR-7K3F9Q.md
 │   │   └── agent-backlog/
 │       ├── specifications/
 │       ├── plans/
@@ -420,15 +418,15 @@ project-root/
 │       └── reports/
 │   │
 │   ├── decisions/
-│   │   └── CDR-0001.md
+│   │   └── CDR-M1T6YB.md
 │   ├── specifications/
-│   │   └── SPEC-0001.md
+│   │   └── SPEC-4M8T2X.md
 │   ├── plans/
-│   │   └── PLAN-0001.md
+│   │   └── PLAN-9QH3ZB.md
 │   ├── tasks/
-│   │   └── TASK-0001.md
+│   │   └── TASK-C6R1VE.md
 │   ├── test-plans/
-│   │   └── TEST-PLAN-0001.md
+│   │   └── TEST-PLAN-H5W0KD.md
 │   ├── reviews/
 │   ├── approvals/
 │   └── reports/
@@ -455,21 +453,21 @@ A PDR represents a project-wide decision and remains independent of individual C
 Example:
 
 ```text
-CR-0001
-├── CDR-0001
-├── SPEC-0001
-│   ├── PLAN-0001
-│   │   ├── TASK-0001
-│   │   └── TASK-0002
-│   ├── TEST-PLAN-0001
-│   ├── REVIEW-0001
-│   └── REPORT-0001
-└── SPEC-0002
-    ├── PLAN-0002
-    └── TEST-PLAN-0002
+CR-7K3F9Q
+├── CDR-M1T6YB
+├── SPEC-4M8T2X
+│   ├── PLAN-9QH3ZB
+│   │   ├── TASK-C6R1VE
+│   │   └── TASK-3F7KXD
+│   ├── TEST-PLAN-H5W0KD
+│   ├── REVIEW-N2J7GA
+│   └── REPORT-X3P9FS
+└── SPEC-6B2NRY
+    ├── PLAN-W4C8JM
+    └── TEST-PLAN-3ZK7PA
 
 Project Decisions
-└── PDR-0001
+└── PDR-K8V2DH
 ```
 
 Use explicit metadata for parent-child relationships and cross-references.
@@ -495,7 +493,7 @@ The actual Markdown and YAML artifacts remain authoritative.
 - Markdown for human-readable artifacts.
 - YAML frontmatter for metadata.
 - YAML or JSON for indexes and configuration.
-- Stable, globally unique, sequential IDs.
+- Stable, unique IDs with a short random code, such as `CR-7K3F9Q`.
 - Never reuse IDs.
 - ISO 8601 timestamps.
 - Explicit artifact versions where versioning is required.
@@ -641,7 +639,6 @@ Command names and executable names should be standardized with the package name.
 - Install framework instructions and skills.
 - Create artifacts from templates.
 - Allocate unique artifact IDs.
-- Maintain registry indexes.
 - Validate project configuration.
 - Validate artifact metadata and relationships.
 - Detect missing references and inconsistent statuses.
@@ -1004,7 +1001,7 @@ git:
     create: require_approval
 
 
-For CR-0012, the proposed local branch is codesdlc/CR-0012. The contributor can push it to the shared remote and open a pull request. The base branch and naming pattern are configurable.
+For CR-7K3F9Q, the proposed local branch is codesdlc/CR-7K3F9Q. The contributor can push it to the shared remote and open a pull request. The base branch and naming pattern are configurable.
 
 The agent rules must require agents to:
 - Check the current branch and working tree before changing code.

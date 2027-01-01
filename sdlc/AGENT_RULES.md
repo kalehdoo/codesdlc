@@ -80,7 +80,7 @@ For trivial changes, the configured lightweight workflow may reduce discovery an
 
 - Follow `docs/artifact-standards.md` and the configured artifact locations when available.
 - Use the correct artifact type, identifier, filename, status, and metadata.
-- Create artifacts, change statuses, and start new versions with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`, `bump-version`). It allocates IDs, applies templates, checks links, and keeps registry indexes in step. Do not assign IDs or edit registry indexes by hand.
+- Create artifacts, change statuses, and start new versions with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`, `bump-version`). It gives each artifact a unique random ID, applies templates, and checks links. Do not assign IDs by hand, and write full IDs in artifacts.
 - Never reuse an identifier.
 - Preserve artifact history and references.
 - Run `codesdlc validate` after changing artifacts.
@@ -162,10 +162,10 @@ Branching is a project-wide setting defined by `git.branching` in `sdlc/config/c
 
 - Before changing code, check the current branch and the working tree status.
 - Preserve existing uncommitted work. Do not stash, reset, discard, or overwrite changes you did not make.
-- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name`. For example, `codesdlc/{change_request_id}` gives `codesdlc/CR-0012` for CR-0012.
+- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name`. For example, `codesdlc/{change_request_id}` gives `codesdlc/CR-7K3F9Q` for CR-7K3F9Q.
 - With `create: require_approval`, request human approval before creating the branch. With `create: automatic`, you may create and switch to the change request's branch without asking, provided no uncommitted work is affected.
 - Never switch to any other branch, commit, or push without authorization. Contributors push the branch and open pull requests themselves unless they authorize the agent to do so.
-- Give each change request its own pull request, from its branch to `base_branch`, titled `<CR-ID>: <change request title>` (for example, `CR-0012: JSON export`). Do not mix changes in one pull request. Ask for authorization before pushing or opening it, and never merge it.
+- Give each change request its own pull request, from its branch to `base_branch`, titled `<CR-ID>: <change request title>` (for example, `CR-7K3F9Q: JSON export`). Do not mix changes in one pull request. Ask for authorization before pushing or opening it, and never merge it.
 - If no branching policy is configured, or the project is not a Git repository, do not create branches; ask the human how to proceed.
 
 The CLI does not yet enforce this policy; agents apply it by following these rules.

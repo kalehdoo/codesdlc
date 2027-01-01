@@ -37,7 +37,7 @@ These rules govern how agents participate in the project's software development 
 
 ## 5. Task management
 
-- Create artifacts, change statuses, and start new versions with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`, `bump-version`), not by hand. Do not assign IDs or edit registry indexes yourself, and run `codesdlc validate` after changing artifacts.
+- Create artifacts, change statuses, and start new versions with the `codesdlc` CLI (`create-change-request`, `create-decision-record`, `create-artifact`, `set-status`, `bump-version`), not by hand. Do not assign IDs yourself, write full IDs in artifacts, and run `codesdlc validate` after changing artifacts.
 - Every implementation task must have a clear objective and acceptance criteria.
 - Update task status as work progresses with `codesdlc set-status`.
 - Do not mark a task completed until its acceptance criteria are met and required tests pass.
@@ -85,10 +85,10 @@ These rules govern how agents participate in the project's software development 
 - Follow the `git.branching` policy in `codesdlc.yml`. It is a project-wide setting, not a contributor preference.
 - Before changing code, check the current branch and the working tree status.
 - Preserve existing uncommitted work. Do not stash, reset, discard, or overwrite changes you did not make.
-- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name` (for example, `codesdlc/CR-0012`).
+- With `strategy: per_change_request`, implement each change request on its own branch, created from `base_branch` and named by `branch_name` (for example, `codesdlc/CR-7K3F9Q`).
 - With `create: require_approval`, request human approval before creating the branch. With `create: automatic`, you may create and switch to the change request's branch without asking, provided no uncommitted work is affected.
 - Never switch to any other branch, commit, or push without authorization.
-- Give each change request its own pull request, from its branch to `base_branch`, titled `<CR-ID>: <change request title>` (for example, `CR-0012: JSON export`). Do not mix changes in one pull request. Ask for authorization before pushing or opening it, and never merge it.
+- Give each change request its own pull request, from its branch to `base_branch`, titled `<CR-ID>: <change request title>` (for example, `CR-7K3F9Q: JSON export`). Do not mix changes in one pull request. Ask for authorization before pushing or opening it, and never merge it.
 - If no branching policy is configured, or the project is not a Git repository, do not create branches; ask the human how to proceed.
 
 ## 12. Conflicting instructions

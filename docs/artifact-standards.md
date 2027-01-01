@@ -42,7 +42,7 @@ project-root/
 │   ├── architecture/
 │   ├── decisions/
 │   │   ├── index.md
-│   │   └── PDR-0001.md
+│   │   └── PDR-K8V2DH-csv-library.md
 │   └── development/
 │       ├── coding-standards.md
 │       └── documentation-standards.md
@@ -52,23 +52,20 @@ project-root/
 │   │   └── codesdlc.yml
 │   ├── registry/
 │   │   ├── change-requests/
-│   │   │   ├── index.yml
 │   │   │   └── 2026/
-│   │   │       ├── index.yml
-│   │   │       └── CR-0001-add-customer-export.md
+│   │   │       └── CR-7K3F9Q-add-customer-export.md
 │   │   └── agent-backlog/
-│   │       ├── index.yml
-│   │       └── AB-0001.md
+│   │       └── AB-T8R4WJ-excel-export.md
 │   ├── specifications/
-│   │   └── SPEC-0001.md
+│   │   └── SPEC-4M8T2X-customer-export.md
 │   ├── plans/
-│   │   └── PLAN-0001.md
+│   │   └── PLAN-9QH3ZB-customer-export-plan.md
 │   ├── tasks/
-│   │   └── TASK-0001.md
+│   │   └── TASK-C6R1VE-add-csv-writer.md
 │   ├── test-plans/
-│   │   └── TEST-PLAN-0001.md
+│   │   └── TEST-PLAN-H5W0KD-customer-export-tests.md
 │   └── reports/
-│       └── REPORT-0001.md
+│       └── REPORT-X3P9FS-customer-export-report.md
 └── src/
 ```
 
@@ -78,46 +75,42 @@ The framework's own canonical skills and internal tooling belong in the codesdlc
 
 ## 4. Artifact types and identifiers
 
-Use readable prefixes and zero-padded numeric identifiers.
+An identifier is a readable prefix and a short random code.
 
 | Artifact | Prefix | Example | Purpose |
 |---|---|---|---|
-| Change request | `CR` | `CR-0001` | Human-originated request for a change |
-| Agent backlog | `AB` | `AB-0001` | Deferred work identified during agent activity |
-| Specification | `SPEC` | `SPEC-0001` | Agreed functional and technical requirements |
-| Implementation plan | `PLAN` | `PLAN-0001` | Technical approach and execution sequence |
-| Task | `TASK` | `TASK-0001` | Trackable unit of implementation work |
-| Test plan | `TEST-PLAN` | `TEST-PLAN-0001` | Planned verification and test coverage |
-| Project decision record | `PDR` | `PDR-0001` | Project-wide decision and its rationale |
-| Implementation report | `REPORT` | `REPORT-0001` | Evidence-based summary of delivered work |
-| Review | `REVIEW` | `REVIEW-0001` | Findings from an independent review |
-| Approval | `APPROVAL` | `APPROVAL-0001` | Formal decision at an approval gate |
+| Change request | `CR` | `CR-7K3F9Q` | Human-originated request for a change |
+| Agent backlog | `AB` | `AB-T8R4WJ` | Deferred work identified during agent activity |
+| Specification | `SPEC` | `SPEC-4M8T2X` | Agreed functional and technical requirements |
+| Implementation plan | `PLAN` | `PLAN-9QH3ZB` | Technical approach and execution sequence |
+| Task | `TASK` | `TASK-C6R1VE` | Trackable unit of implementation work |
+| Test plan | `TEST-PLAN` | `TEST-PLAN-H5W0KD` | Planned verification and test coverage |
+| Project decision record | `PDR` | `PDR-K8V2DH` | Project-wide decision and its rationale |
+| Implementation report | `REPORT` | `REPORT-X3P9FS` | Evidence-based summary of delivered work |
+| Review | `REVIEW` | `REVIEW-N2J7GA` | Findings from an independent review |
+| Approval | `APPROVAL` | `APPROVAL-2D8VKC` | Formal decision at an approval gate |
 
 The project may configure prefixes, but identifiers must remain unique within their artifact type.
 
-Allocate IDs with the CLI (`create-change-request`, `create-decision-record`, `create-artifact`) whenever possible. Each command takes the next number after the highest ID found in existing files, indexes, and the ID ledger at `.codesdlc/internal/id-ledger.yml`, and records the new ID in the ledger before writing the artifact. The ledger acts as a tombstone list: an ID stays reserved after its artifact is rejected, withdrawn, or deleted, and after a creation attempt that failed partway. Commit the ledger with the project's artifacts, and do not edit or delete it by hand.
+Create artifacts with the CLI (`create-change-request`, `create-decision-record`, `create-artifact`), which picks the code. Codes use digits and uppercase letters without I, L, O, and U, and contain at least one digit. They have 6 characters unless `numbering.id_length` says otherwise; validation accepts any length from 6 to 16. Random codes let developers create artifacts on separate branches without clashing; see the [team guide](team-guide.md).
 
-When an artifact must be created without the CLI, check the relevant index, existing files, and the ledger before assigning an ID. Do not reuse an identifier, even if its artifact is later rejected or withdrawn.
+Artifacts created before codesdlc 0.7.0 have numbered IDs, such as `CR-0005`. They stay valid, and are not converted.
+
+Always write the full ID in an artifact. Refer to an artifact by its title when talking about it, and by its ID in links, because titles can change and repeat.
 
 ## 5. File naming
 
-Use the identifier as the filename for artifacts whose names are ID-only.
-Change requests include a short description slug and are grouped under their
-creation year:
+Name the file after the identifier and a short form of the title. Change requests are grouped under their creation year:
 
 ```text
-2026/CR-0001-add-customer-export.md
-SPEC-0001.md
-PLAN-0001.md
-TASK-0001.md
-TEST-PLAN-0001.md
-PDR-0001.md
-REPORT-0001.md
+2026/CR-7K3F9Q-add-customer-export.md
+SPEC-4M8T2X-customer-export.md
+TASK-C6R1VE-add-csv-writer.md
 ```
 
-The identifier should not change when the title changes.
+Neither the identifier nor the file name needs to change when the title changes. A file named only after its ID, such as `SPEC-0001.md`, is also valid.
 
-Use lowercase, hyphen-separated directory names. Use Markdown for documents intended for human review. Use YAML or JSON for indexes and configuration that need reliable machine processing.
+Use lowercase, hyphen-separated directory names. Use Markdown for documents intended for human review. Use YAML or JSON for configuration that needs reliable machine processing.
 
 ## 6. Common metadata
 
@@ -127,13 +120,13 @@ Example:
 
 ```yaml
 ---
-id: SPEC-0001
+id: SPEC-4M8T2X
 type: specification
 title: Add customer export
 status: draft
-created_at: 2026-01-15
+created_at: 2026-01-15T10:42:05.120-05:00
 created_by: agent
-change_request: CR-0001
+change_request: CR-7K3F9Q
 version: 1
 ---
 ```
@@ -156,6 +149,8 @@ Common fields:
 Dates should use ISO 8601 format. Use a full timestamp with timezone when the exact time matters, especially for approval records.
 
 Do not add metadata merely for appearance. Fields should have a defined meaning and a consistent interpretation.
+
+Record creation and update times with a time zone; lists are ordered by creation time. A date alone, as in artifacts created before 0.7.0, is also valid.
 
 ## 7. Artifact ownership
 
@@ -227,9 +222,9 @@ Record each formal approval as a durable artifact or a structured approval entry
 Minimum fields:
 
 ```yaml
-id: APPROVAL-0001
+id: APPROVAL-2D8VKC
 type: approval
-artifact: SPEC-0001
+artifact: SPEC-4M8T2X
 artifact_version: 1
 gate: specification
 decision: approved
@@ -261,16 +256,16 @@ Use explicit references between related artifacts.
 A typical relationship chain is:
 
 ```text
-CR-0001
-  └── SPEC-0001
-        ├── PDR-0001 (when relevant)
-        ├── PLAN-0001
-        │     ├── TASK-0001
-        │     └── TASK-0002
-        └── TEST-PLAN-0001
+CR-7K3F9Q
+  └── SPEC-4M8T2X
+        ├── PDR-K8V2DH (when relevant)
+        ├── PLAN-9QH3ZB
+        │     ├── TASK-C6R1VE
+        │     └── TASK-3F7KXD
+        └── TEST-PLAN-H5W0KD
               └── references tests and acceptance criteria
 
-REPORT-0001
+REPORT-X3P9FS
   └── references CR, SPEC, PLAN, TASKs, TEST-PLAN,
       reviews, test results, and approval records
 ```
@@ -287,7 +282,7 @@ The starter template is:
 
 ```markdown
 ---
-id: CR-0001
+id: CR-7K3F9Q
 title: Short request title
 created_at: YYYY-MM-DD
 version: 1
@@ -327,10 +322,7 @@ Suggested request types include:
 Keep agent analysis and clarification separate from the original request content.
 
 The CLI creates new requests in `<change_requests>/<year>/` using
-`CR-NNNN-short-description.md`. The ID sequence is global across years. The
-yearly `index.yml` lists each request by ID, filename, and status; the root
-`index.yml` lists the yearly indexes. Update both indexes whenever a request is
-created or moved.
+`<ID>-short-description.md`.
 
 ## 12. Agent backlog standard
 
@@ -340,17 +332,17 @@ Suggested sections:
 
 ```markdown
 ---
-id: AB-0001
+id: AB-T8R4WJ
 type: agent_backlog
 title: Short deferred-work title
 status: open
 created: YYYY-MM-DD
 created_by: agent
-source: SPEC-0001
-change_request: CR-0001
+source: SPEC-4M8T2X
+change_request: CR-7K3F9Q
 ---
 
-# AB-0001: Short deferred-work title
+# AB-T8R4WJ: Short deferred-work title
 
 ## Description
 
@@ -464,29 +456,7 @@ Do not claim tests passed unless the recorded execution confirms it. Clearly ide
 
 ## 18. Index files
 
-Indexes provide a quick listing of artifacts and support future validation.
-
-Example `sdlc/registry/change-requests/index.yml`:
-
-```yaml
-version: 1
-years:
-  - year: 2026
-    path: 2026/index.yml
-```
-
-Example `sdlc/registry/change-requests/2026/index.yml`:
-
-```yaml
-version: 1
-year: 2026
-items:
-  - id: CR-0001
-    file: CR-0001-add-customer-export.md
-    status: open
-```
-
-An index should not become a second source of truth for detailed artifact content. Keep it to fields needed for discovery, listing, and validation. The artifact itself remains authoritative for its full content.
+Artifact files are the only record; codesdlc keeps no list of them. Versions before 0.7.0 wrote `index.yml` files for change requests and the agent backlog, and an ID ledger at `.codesdlc/internal/id-ledger.yml`. These are ignored and can be deleted.
 
 ## 19. Validation expectations
 
@@ -495,7 +465,6 @@ Future codesdlc tooling should be able to check at least:
 - Required metadata fields are present.
 - IDs are unique and follow configured conventions.
 - Referenced artifacts exist.
-- Index entries point to valid files.
 - Status values are recognized.
 - Approval records reference the correct artifact and version.
 - Approved artifacts have the required approval evidence.

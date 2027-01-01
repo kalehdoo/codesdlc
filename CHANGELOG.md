@@ -4,6 +4,27 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Lets several developers work on separate branches without clashing artifacts.
+
+**Everyone on a project should upgrade at the same time.** Earlier versions reject the new IDs.
+
+### Added
+
+- `numbering.id_length` sets the length of the code in new IDs: 6 to 16 characters, 6 by default.
+- Commands accept the start of an ID, in any case, such as `codesdlc status cr-7k3`. An ambiguous start is refused, with the matching IDs listed.
+- A [team guide](https://github.com/kalehdoo/codesdlc/blob/main/docs/team-guide.md) for working with branches and pull requests.
+
+### Changed
+
+- **New artifacts get a random ID, such as `CR-7K3F9Q`, instead of the next number.** Existing artifacts with numbered IDs stay valid and keep their IDs.
+- The file name of every new artifact includes its title, such as `SPEC-4M8T2X-customer-csv-export.md`.
+- The web application and the CLI show names first, such as "CR: Customer CSV export", with the ID beside them, and list the newest first.
+- Artifacts record the time they were created and updated, not only the date. Dates in existing artifacts stay valid.
+
+### Removed
+
+- The ID ledger and the registry indexes. `.codesdlc/internal/id-ledger.yml` and the `index.yml` files under `sdlc/registry/` are no longer written or read. codesdlc does not delete existing ones; you can.
+
 ## [0.6.0] - 2027-01-01
 
 Shows which agent skill to use for the next step of a change.

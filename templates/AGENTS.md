@@ -34,7 +34,7 @@ Do not duplicate or redefine the methodology inside individual task instructions
 
 ## 4. Use the codesdlc CLI for artifacts
 
-Create artifacts and change their status with the `codesdlc` CLI, not by hand. It allocates IDs that are never reused, applies the project's templates, checks required links, and keeps registry indexes in step. Write artifact content (the Markdown body and descriptive fields) directly.
+Create artifacts and change their status with the `codesdlc` CLI, not by hand. It gives each artifact a unique random ID, applies the project's templates, and checks required links. Write artifact content (the Markdown body and descriptive fields) directly.
 
 | To | Run |
 |---|---|
@@ -52,7 +52,7 @@ Create artifacts and change their status with the `codesdlc` CLI, not by hand. I
 Run `codesdlc <command> --help` for options. Each skill lists the commands for its activity.
 
 - Never run `codesdlc record-approval`, work around its interactive-terminal check, or edit an approval record. The approver records decisions.
-- Never assign IDs yourself or edit registry index files.
+- Never assign IDs yourself. Always write full IDs in artifacts, not shortened ones.
 - After a material change to an approved artifact, run `codesdlc bump-version` (never edit `version` by hand) and request a new approval.
 - Run `codesdlc validate` after changing artifacts, and report failures instead of hiding them.
 

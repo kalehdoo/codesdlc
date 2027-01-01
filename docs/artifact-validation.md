@@ -61,7 +61,7 @@ Every artifact must have:
 
 Versioned artifacts must also have a version number.
 
-Dates must use ISO 8601 format.
+Dates must use ISO 8601 format: a time with its time zone, or a date alone.
 
 Use timezone-aware timestamps when exact approval or audit time matters.
 
@@ -69,24 +69,26 @@ Artifact IDs must be stable and must never be reused.
 
 ## 4. Identifier validation
 
-Default identifier formats:
+An identifier is the type prefix and a random code of 6 to 16 characters, whatever `numbering.id_length` says. A code uses digits and uppercase letters without I, L, O, and U, and contains at least one digit. Numbered IDs of older artifacts, such as `CR-0005`, are also valid.
 
 | Artifact | Format |
 |---|---|
-| Change Request | CR-0001 |
-| Agent Backlog | AB-0001 |
-| Specification | SPEC-0001 |
-| Implementation Plan | PLAN-0001 |
-| Task | TASK-0001 |
-| Test Plan | TEST-PLAN-0001 |
-| Review | REVIEW-0001 |
-| Approval | APPROVAL-0001 |
-| Report | REPORT-0001 |
-| Project Decision Record | PDR-0001 |
+| Change Request | CR-7K3F9Q |
+| Agent Backlog | AB-T8R4WJ |
+| Specification | SPEC-4M8T2X |
+| Implementation Plan | PLAN-9QH3ZB |
+| Task | TASK-C6R1VE |
+| Test Plan | TEST-PLAN-H5W0KD |
+| Review | REVIEW-N2J7GA |
+| Approval | APPROVAL-2D8VKC |
+| Report | REPORT-X3P9FS |
+| Project Decision Record | PDR-K8V2DH |
 
 The configured numbering prefixes must be used.
 
 Duplicate IDs are validation errors.
+
+The file name must be the ID, or the ID and a short description: `SPEC-4M8T2X-customer-csv-export.md`.
 
 ## 5. Status validation
 

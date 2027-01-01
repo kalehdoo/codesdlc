@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-The `codesdlc` command-line tool installs codesdlc into a project and manages the project's SDLC artifacts: it creates them from templates with safe, never-reused IDs, keeps registry indexes in step, records human approvals, and validates configuration, relationships, and workflow gates.
+The `codesdlc` command-line tool installs codesdlc into a project and manages the project's SDLC artifacts: it creates them from templates with unique IDs, records human approvals, and validates configuration, relationships, and workflow gates.
 
 The CLI does not run the methodology for you. People and coding agents do the work; the CLI keeps the record consistent and refuses changes that would break governance.
 
@@ -41,17 +41,19 @@ Installs codesdlc into the current project.
 - `--interface cli|web`: how you plan to use codesdlc (default: `cli`). Both install the same files; `web` also tells you how to start the web application with `codesdlc serve`.
 - `-y, --yes`: accept detected defaults without prompting.
 
-`init` creates the `sdlc/` directory layout, the configuration file `sdlc/config/codesdlc.yml`, agent rules, artifact templates (in `artifacts.templates`), registry indexes, and the selected agents' instruction files and skills (see section 6). It detects existing documentation, project rules, and agent instruction files and, when interactive, lets you map them into the configuration.
+`init` creates the `sdlc/` directory layout, the configuration file `sdlc/config/codesdlc.yml`, agent rules, artifact templates (in `artifacts.templates`), and the selected agents' instruction files and skills (see section 6). It detects existing documentation, project rules, and agent instruction files and, when interactive, lets you map them into the configuration.
 
 Running `init` again is safe: existing files are preserved and listed, and installed files you have customized are reported as conflicts rather than overwritten. If the project still uses the legacy `sdlc/config/nodeweave.yml`, `init` preserves and uses it.
 
 ### Creating artifacts
 
-All creation commands reserve IDs in `.codesdlc/internal/id-ledger.yml` before writing, so an ID is never reused, even after its artifact is deleted. Templates come from the project's `artifacts.templates` directory, or the bundled templates when the project has no copy.
+Commands that take an ID accept its start, in any case: `codesdlc show cr-7k3`. If several artifacts match, the command stops and lists them.
+
+All creation commands give the artifact a random ID, such as `SPEC-4M8T2X`, and name its file after the ID and title, such as `SPEC-4M8T2X-json-export.md`. `numbering.id_length` sets the length of the code. References may use the start of an ID; the file always gets the full ID. Templates come from the project's `artifacts.templates` directory, or the bundled templates when the project has no copy.
 
 #### `codesdlc create-change-request`
 
-Prompts for a title, creator, type, and the request text, then creates `CR-NNNN` under the current year's change-request directory and updates the yearly and root indexes. The request text is the requester's own words; agents must not rewrite it.
+Prompts for a title, creator, type, and the request text, then creates the change request under the current year's change-request directory. The request text is the requester's own words; agents must not rewrite it.
 
 Answers can also be piped in, one per line, with a blank line ending the request text and `yes` confirming.
 
@@ -63,10 +65,10 @@ Prompts for a title, creator, (for a CDR) the change request ID, context, decisi
 
 Creates any other artifact type from its template.
 
-    codesdlc create-artifact --type SPEC --title "JSON export" --reference change_request=CR-0002
-    codesdlc create-artifact --type TASK --title "Add JSON writer" --reference specification=SPEC-0002 --reference plan=PLAN-0002
-    codesdlc create-artifact --type APPROVAL --title "Approve spec" --reference artifact_id=SPEC-0002
-    codesdlc create-artifact --type APPROVAL --title "Validate change" --reference artifact_id=CR-0002 --stage human_validation
+    codesdlc create-artifact --type SPEC --title "JSON export" --reference change_request=CR-7K3F9Q
+    codesdlc create-artifact --type TASK --title "Add JSON writer" --reference specification=SPEC-4M8T2X --reference plan=PLAN-9QH3ZB
+    codesdlc create-artifact --type APPROVAL --title "Approve spec" --reference artifact_id=SPEC-4M8T2X
+    codesdlc create-artifact --type APPROVAL --title "Validate change" --reference artifact_id=CR-7K3F9Q --stage human_validation
 
 - `--type`: `AB`, `SPEC`, `PLAN`, `TASK`, `TEST-PLAN`, `REVIEW`, `APPROVAL`, or `REPORT` (or the type name, such as `specification`).
 - `--reference field=ID`: a link to another artifact; repeat as needed. Required links are enforced: SPEC needs `change_request`; PLAN needs `change_request` and `specification`; TASK needs `specification` and `plan`; TEST-PLAN needs `specification`; REVIEW needs `change_request` and `specification`; REPORT needs at least one `related_artifacts`; APPROVAL needs `artifact_id`. Every referenced artifact must exist and have the right type.
@@ -78,10 +80,10 @@ An APPROVAL draft is created as `pending` and tied to the target's current versi
 
 #### `codesdlc set-status <id> <status>`
 
-Changes an artifact's status and, for change requests and backlog items, its registry index entry in the same step.
+Changes an artifact's status.
 
-    codesdlc set-status TASK-0002 in_progress
-    codesdlc set-status CR-0002 closed --resolution completed
+    codesdlc set-status TASK-C6R1VE in_progress
+    codesdlc set-status CR-7K3F9Q closed --resolution completed
 
 - The status must be valid for the artifact type (see `docs/artifact-standards.md`).
 - `--resolution completed|rejected|deferred|cancelled` records why a change request was closed. Reopening a change request clears its resolution.
@@ -91,7 +93,7 @@ Changes an artifact's status and, for change requests and backlog items, its reg
 
 Starts a new version of a SPEC, PLAN, or TEST-PLAN after a material change.
 
-    codesdlc bump-version SPEC-0002 --reason "Add the empty-list requirement" --author "Dev Agent" --status in_review
+    codesdlc bump-version SPEC-4M8T2X --reason "Add the empty-list requirement" --author "Dev Agent" --status in_review
 
 - Increments `version`, sets the status to `draft` (or `in_review` with `--status in_review`), and sets `updated_at`.
 - Adds a row (version, date, `--author`, `--reason`) to the artifact's Version history table, adding the section if the artifact has none.
@@ -104,9 +106,9 @@ The previous content remains in version control; the version history table and a
 
 Records a human decision on an artifact. Name the artifact, or a pending APPROVAL.
 
-    codesdlc record-approval SPEC-0005 --decision approved --comments "Scope approved."
-    codesdlc record-approval CR-0002 --stage human_validation --decision approved
-    codesdlc record-approval APPROVAL-0006 --decision approved
+    codesdlc record-approval SPEC-4M8T2X --decision approved --comments "Scope approved."
+    codesdlc record-approval CR-7K3F9Q --stage human_validation --decision approved
+    codesdlc record-approval APPROVAL-2D8VKC --decision approved
 
 Given an artifact, it uses the pending approval of the artifact's current version, or creates the approval record once the approver confirms. A change request without a pending approval needs `--stage human_validation` or `--stage workflow_profile`.
 
@@ -124,7 +126,7 @@ A recorded decision is never changed; a new decision needs a new approval reques
 
 #### `codesdlc list`
 
-Lists artifacts with ID, status, version, and title. Filter with `--type <type-or-prefix>` and `--status <status>`.
+Lists artifacts by name, newest first, with ID, status, version, and file. Filter with `--type <type-or-prefix>` and `--status <status>`.
 
 #### `codesdlc show <id>`
 
@@ -136,7 +138,7 @@ Searches artifact metadata and full Markdown content. Filter with `--type` and `
 
 #### `codesdlc status [change-request]`
 
-With a change request ID, such as `codesdlc status CR-0001`, shows each lifecycle stage with its artifacts, what is missing before the change can be closed, and the next step with the agent skill, the command, or both. Exits with status 1 when the change breaks a workflow rule; unfinished work alone does not.
+With a change request ID, such as `codesdlc status CR-7K3F9Q`, shows each lifecycle stage with its artifacts, what is missing before the change can be closed, and the next step with the agent skill, the command, or both. Exits with status 1 when the change breaks a workflow rule; unfinished work alone does not.
 
 Without an ID, counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
 
@@ -165,7 +167,7 @@ Every response reflects the files as they are at that moment, and its `revision`
 
 #### `codesdlc validate`
 
-Validates the configuration (schema and configured paths) and then all artifacts: metadata, IDs, statuses, relationships, registry indexes, approval evidence, and workflow-profile gates for each change. `-c, --config <path>` selects a different configuration file. Validation never modifies files.
+Validates the configuration (schema and configured paths) and then all artifacts: metadata, IDs, statuses, relationships, approval evidence, and workflow-profile gates for each change. `-c, --config <path>` selects a different configuration file. Validation never modifies files.
 
 #### `codesdlc validate-artifacts`
 
@@ -203,7 +205,7 @@ Additional agents can be supported through adapters. The methodology itself stay
 
 ## 7. File ownership
 
-`init` records the content hash of every file it installs in `.codesdlc/internal/install-manifest.json`. On a later run it updates an installed file only if you have not changed it; customized or untracked files are preserved and reported as conflicts. Project files such as the configuration, registry indexes, and your artifacts are never overwritten.
+`init` records the content hash of every file it installs in `.codesdlc/internal/install-manifest.json`. On a later run it updates an installed file only if you have not changed it; customized or untracked files are preserved and reported as conflicts. Project files such as the configuration and your artifacts are never overwritten.
 
 ## 8. Exit codes
 

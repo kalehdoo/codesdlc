@@ -37,13 +37,13 @@ codesdlc/
 │       ├── next-step.ts       # Suggested next step for a change
 │       ├── project-files.ts   # Configured and detected project files
 │       ├── project-store.ts   # In-memory view that follows file changes
-│       ├── id-ledger.ts, registry.ts, frontmatter.ts, relationships.ts
+│       ├── id-pattern.ts, artifact-ids.ts, dates.ts, files.ts, frontmatter.ts, relationships.ts
 │       ├── workflow-profiles.ts, workflow-gates.ts
 │       ├── artifacts/         # Create, read, set status, bump version
 │       ├── approvals/         # Pending approvals and recording decisions
-│       ├── change-requests/   # Change request creation and registries
+│       ├── change-requests/   # Change request creation
 │       ├── decisions/         # PDR and CDR creation
-│       ├── validation/        # Configuration, artifact, registry, and approval checks
+│       ├── validation/        # Configuration, artifact, and approval checks
 │       └── init/              # Project detection, agent adapters, initialization
 ├── web/                       # React web application, built by Vite into dist/web
 └── tests/                     # Automated tests (node --test)
