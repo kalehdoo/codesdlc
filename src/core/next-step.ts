@@ -17,6 +17,16 @@ export interface NextStep {
   commandNote?: string;
 }
 
+/** An approval that a person can record now, and that the change needs. */
+export interface RequiredApproval {
+  /** The artifact to decide on. */
+  target: ArtifactCatalogItem;
+  /** The stage it belongs to; absent for the choice of a lighter workflow. */
+  stage?: ChangeStage["stage"];
+  command: string;
+}
+
+type Progress = Omit<ChangeOverview, "nextStep" | "requiredApprovals">;
 type Suggestion = Pick<NextStep, "stage" | "text" | "command"> & { skill?: [name: string, id: string] };
 
 const ID = idPattern(ANY_PREFIX);
@@ -27,6 +37,14 @@ const ID = idPattern(ANY_PREFIX);
  */
 function command(ids: string[], text: string): string | undefined {
   return ids.every((id) => ID.test(id)) ? `codesdlc ${text}` : undefined;
+}
+
+const approveCommand = (id: string, stage?: string) => command([id], `record-approval ${id}${stage ? ` --stage ${stage}` : ""} --decision approved`);
+
+/** Approvals of an artifact's current version for one stage, whatever was decided. */
+function approvalsOf(change: Progress, target: ArtifactCatalogItem, stage: string): ArtifactCatalogItem[] {
+  return [...change.stages.find((item) => item.stage === "human_validation")!.artifacts, ...change.approvals, ...change.other]
+    .filter((item) => item.prefix === "APPROVAL" && item.artifactId === target.id && item.artifactVersion === target.version && item.approvalStage === stage);
 }
 
 const DOCUMENTS = {
@@ -53,8 +71,42 @@ function describeCommand(text: string, hasSkill: boolean): Required<Pick<NextSte
 
 type StageName = ChangeStage["stage"];
 
+/**
+ * Every approval a person can record now: documents in review, and approvals
+ * already requested. Work can continue beside some of them, so the next step
+ * alone does not always show them.
+ */
+export function listRequiredApprovals(changeRequest: ArtifactCatalogItem, change: Progress): RequiredApproval[] {
+  if (!change.applies || changeRequest.status === "closed") return [];
+  const required: RequiredApproval[] = [];
+  const add = (target: ArtifactCatalogItem, stage: StageName | undefined, text: string | undefined) => {
+    if (text) required.push({ target, ...(stage && { stage }), command: text });
+  };
+  const pending = (target: ArtifactCatalogItem, stage: string) => approvalsOf(change, target, stage).filter((item) => item.status === "pending").at(-1);
+
+  const profile = pending(changeRequest, "workflow_profile");
+  if (profile) add(changeRequest, undefined, approveCommand(profile.id));
+  for (const { stage, missing, issues, artifacts } of change.stages) {
+    if (missing.length === 0 && issues.length === 0) continue;
+    if (stage === "human_validation") {
+      const request = pending(changeRequest, stage);
+      if (request) add(changeRequest, stage, approveCommand(request.id));
+    } else if (stage in DOCUMENTS) {
+      for (const target of artifacts) {
+        const unproven = target.status === "approved" && issues.some(({ file }) => file === target.path);
+        if (target.status !== "in_review" && !unproven) continue;
+        const request = pending(target, stage);
+        // A version that was turned down needs changes first, not another decision.
+        if (request) add(target, stage, approveCommand(request.id));
+        else if (approvalsOf(change, target, stage).length === 0) add(target, stage, approveCommand(target.id));
+      }
+    }
+  }
+  return required;
+}
+
 /** The most useful thing to do next to complete a change, or undefined when nothing is left or nothing is known. */
-export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview, "nextStep">): NextStep | undefined {
+export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Progress): NextStep | undefined {
   const suggestion = suggest(changeRequest, change);
   if (!suggestion) return undefined;
   const { skill: [name, id] = [], command: commandText, ...step } = suggestion;
@@ -63,7 +115,7 @@ export function suggestNextStep(changeRequest: ArtifactCatalogItem, change: Omit
   return { ...step, ...(skill && { skill }), ...(commandText && { command: commandText, ...describeCommand(commandText, skill !== undefined) }) };
 }
 
-function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview, "nextStep">): Suggestion | undefined {
+function suggest(changeRequest: ArtifactCatalogItem, change: Progress): Suggestion | undefined {
   if (!change.applies) return undefined;
   const cr = changeRequest.id;
   const stage = (name: StageName) => change.stages.find((item) => item.stage === name)!;
@@ -71,27 +123,24 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview
   const last = (items: ArtifactCatalogItem[], ...statuses: string[]) =>
     items.filter((item) => statuses.length === 0 || statuses.includes(item.status)).at(-1);
 
-  const create = (type: string, title: string, references: [string, string | undefined][]) => references.every(([, id]) => id)
-    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}`)
+  const create = (type: string, title: string, references: [string, string | undefined][], options = "") => references.every(([, id]) => id)
+    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}${options}`)
     : undefined;
   const setStatus = (id: string, status: string) => command([id], `set-status ${id} ${status}`);
-  const approve = (id: string, stageName?: string) => command([id], `record-approval ${id}${stageName ? ` --stage ${stageName}` : ""} --decision approved`);
   const decide = (approval: ArtifactCatalogItem, name?: StageName): Suggestion => ({
     stage: name,
     text: `${approval.id} is waiting for a person to decide.`,
-    command: approve(approval.id)
+    command: approveCommand(approval.id)
   });
-  const approvalsOf = (target: ArtifactCatalogItem, name: string) => [...stage("human_validation").artifacts, ...change.approvals, ...change.other]
-    .filter((item) => item.prefix === "APPROVAL" && item.artifactId === target.id && item.artifactVersion === target.version && item.approvalStage === name);
 
   if (change.issues.length > 0) {
-    const approvals = approvalsOf(changeRequest, "workflow_profile");
+    const approvals = approvalsOf(change, changeRequest, "workflow_profile");
     const pending = last(approvals, "pending");
     if (pending) return decide(pending);
     if (isWorkflowProfileName(changeRequest.workflowProfile) && approvals.length === 0) {
       return {
         text: `A person decides whether ${cr} may use the lighter ${changeRequest.workflowProfile} workflow. Otherwise, remove workflow_profile from it.`,
-        command: approve(cr, "workflow_profile")
+        command: approveCommand(cr, "workflow_profile")
       };
     }
     return { text: `Correct workflow_profile in ${cr}. ${change.issues[0].message}` };
@@ -120,7 +169,7 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview
     if (target.status === "draft") {
       return { stage: name, text: `Finish writing ${target.id}, then move it to review.`, skill: [skill, target.id], command: setStatus(target.id, "in_review") };
     }
-    const approvals = approvalsOf(target, name);
+    const approvals = approvalsOf(change, target, name);
     const pending = last(approvals, "pending");
     if (pending && target.status !== "changes_requested") return decide(pending, name);
     if (target.status === "changes_requested" || last(approvals, "changes_requested", "rejected")) {
@@ -135,7 +184,7 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview
       stage: name,
       text: `Review ${target.id} version ${target.version}, then record your decision.`,
       skill: name === "specification" ? ["spec-review", target.id] : undefined,
-      command: approve(target.id)
+      command: approveCommand(target.id)
     };
   };
 
@@ -168,13 +217,13 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview
     const review = last(stage("code_review").artifacts, "in_progress");
     return review
       ? { stage: "code_review", text: `Finish the review in ${review.id} and resolve its findings, then mark it completed.`, skill: ["code-review", cr], command: setStatus(review.id, "completed") }
-      : { stage: "code_review", text: `Review the implementation of ${cr}.`, skill: ["code-review", cr], command: create("REVIEW", `Review of ${cr}`, [["change_request", cr], ["specification", specification]]) };
+      : { stage: "code_review", text: `Review the implementation of ${cr}.`, skill: ["code-review", cr], command: create("REVIEW", `Code review of ${cr}`, [["change_request", cr], ["specification", specification]], " --review-type code") };
   }
 
   if (incomplete("human_validation")) {
-    const pending = last(approvalsOf(changeRequest, "human_validation"), "pending");
+    const pending = last(approvalsOf(change, changeRequest, "human_validation"), "pending");
     if (pending) return decide(pending, "human_validation");
-    const refused = approvalsOf(changeRequest, "human_validation").length > 0;
+    const refused = approvalsOf(change, changeRequest, "human_validation").length > 0;
     return {
       stage: "human_validation",
       text: refused
@@ -182,7 +231,7 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Omit<ChangeOverview
         : `A person checks that ${cr} does what was requested.`,
       // Comments are addressed in the code; otherwise the agent prepares what the person checks.
       skill: [refused ? "implementation" : "human-validation-preparation", cr],
-      command: approve(cr, "human_validation")
+      command: approveCommand(cr, "human_validation")
     };
   }
 

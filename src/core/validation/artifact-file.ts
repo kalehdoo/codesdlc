@@ -258,6 +258,9 @@ export function validateArtifactFile(
         typeof metadata.approval_stage === "string"
           ? metadata.approval_stage
           : undefined,
+      reviewType: definition.prefix === "REVIEW" && typeof metadata.review_type === "string"
+        ? metadata.review_type.trim().toLowerCase() || undefined
+        : undefined,
       workflowProfile: metadata.workflow_profile,
       resolution: metadata.resolution,
       approver:

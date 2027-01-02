@@ -26,7 +26,12 @@ export interface CreateArtifactInput {
   references?: string[];
   /** APPROVAL only: the approval stage; required when the target is a change request. */
   stage?: string;
+  /** REVIEW only, and required for it: what was reviewed. */
+  reviewType?: string;
 }
+
+/** Kinds of review. Only a code review counts toward closing a change. */
+export const REVIEW_TYPES = ["code", "specification"];
 
 /** Approval stages, and the artifact type each one approves. */
 export const APPROVAL_STAGE_TARGETS: Record<string, string> = {
@@ -74,6 +79,11 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     ? catalog.find((item) => item.id === suppliedReferences.get("artifact_id")?.[0])
     : undefined;
   if (input.stage !== undefined && prefix !== "APPROVAL") throw new Error("--stage applies only to APPROVAL artifacts.");
+  if (prefix === "REVIEW") {
+    if (!input.reviewType || !REVIEW_TYPES.includes(input.reviewType)) throw new Error(`Provide --review-type for a review: ${REVIEW_TYPES.join(" or ")}.`);
+  } else if (input.reviewType !== undefined) {
+    throw new Error("--review-type applies only to REVIEW artifacts.");
+  }
   let approvalStage: string | undefined;
   if (approvalTarget) {
     approvalStage = input.stage ?? (APPROVAL_STAGE_TARGETS[approvalTarget.type] === approvalTarget.type ? approvalTarget.type : undefined);
@@ -83,6 +93,14 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     if (APPROVAL_STAGE_TARGETS[approvalStage] !== approvalTarget.type) {
       throw new Error(`Stage ${approvalStage} cannot approve ${approvalTarget.id}; use one of ${stages.join(", ")}.`);
     }
+    // One decision per version and stage is enough. After a refusal, a new request is fine.
+    const existing = catalog.filter((item) => item.prefix === "APPROVAL" && item.artifactId === approvalTarget.id &&
+      item.artifactVersion === approvalTarget.version && item.approvalStage === approvalStage);
+    const subject = `${approvalTarget.id} version ${approvalTarget.version}`;
+    const approved = existing.find((item) => item.status === "approved");
+    if (approved) throw new Error(`${subject} is already approved for ${approvalStage} by ${approved.id}. No new request is needed.`);
+    const pending = existing.find((item) => item.status === "pending");
+    if (pending) throw new Error(`${pending.id} already asks for the ${approvalStage} approval of ${subject}. Use it instead of a new request.`);
   }
   const collectionReferences = new Map<string, string[]>();
   for (const field of definition.requiredReferenceCollections ?? []) {
@@ -117,6 +135,7 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     metadata[field] = collectionReferences.has(field) || values.length > 1 ? values : values[0];
   }
   for (const [field, values] of collectionReferences) metadata[field] = values;
+  if (prefix === "REVIEW") metadata.review_type = input.reviewType;
   if (approvalTarget) {
     metadata.artifact_type = approvalTarget.type;
     metadata.artifact_id = approvalTarget.id;

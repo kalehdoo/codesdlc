@@ -4,6 +4,24 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- The Progress tab and `codesdlc status <change request>` list every approval you can record now, with its command, above the next step. Before, an approval was shown only when it was the next step itself.
+- `create-artifact --review-type code|specification`, required for reviews. It is recorded as `review_type`.
+
+### Changed
+
+- `create-artifact` refuses to request an approval when that version is already approved for the stage, or already has a pending request, and names the existing approval. This keeps an agent from asking again for something you have approved.
+
+### Fixed
+
+- Tables in documents keep IDs and dates on one line, and columns are no longer squeezed to a few characters.
+- Unfinished tasks are no longer shown twice on the Progress tab and in `status`. They count as one thing left, such as "every task to be completed or cancelled (6 of 6 left)", above the list of tasks.
+- `record-approval` with the start of an artifact ID, such as `record-approval SPEC-4M8`, uses the pending approval. Before, it overlooked existing approvals and created another.
+- A specification review no longer counts as the code review of a change. Before, the code review step was skipped, and the change could be closed without one. Reviews without a `review_type` still count as code reviews, so existing projects stay valid. A change closed with only a review of another type now fails validation.
+
+Run `codesdlc init` in existing projects to update the review skills.
+
 ## [0.7.0] - 2027-01-01
 
 Lets several developers work on separate branches without clashing artifacts.

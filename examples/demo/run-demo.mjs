@@ -14,7 +14,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -294,7 +294,7 @@ Large lists: covered by streaming (${pdrId}).
 
   step("Finish the work and review it", "A review is an assessment, separate from approval. Ideally a different agent session does it.");
   codesdlc(["set-status", task.id, "completed"]);
-  const review = createArtifact("REVIEW", "Review of JSON customer export", [`change_request=${jsonExport.id}`, `specification=${spec.id}`, `plan=${plan.id}`]);
+  const review = createArtifact("REVIEW", "Review of JSON customer export", [`change_request=${jsonExport.id}`, `specification=${spec.id}`, `plan=${plan.id}`], ["--review-type", "code"]);
   edit("Review agent", review.path, "records findings from a separate session", (content) =>
     replaceBody(`
 # ${review.id}: Review of JSON customer export
@@ -372,16 +372,22 @@ Deferred: ${backlog.id} (XML export).
   writeFileSync(pathOf(spec.path), specContent);
 
   step("An agent tries to record an approval", "record-approval only runs in an interactive terminal, so scripts and agents are refused.");
-  const pendingDraft = createArtifact("APPROVAL", "Agent attempts to self-approve the spec", [`artifact_id=${spec.id}`]);
+  const loginSpec = createArtifact("SPEC", "Shorter login sessions", [`change_request=${timeout.id}`]);
+  codesdlc(["set-status", loginSpec.id, "in_review"]);
+  const pendingDraft = createArtifact("APPROVAL", "Approve shorter login sessions", [`artifact_id=${loginSpec.id}`]);
   codesdlc(["record-approval", pendingDraft.id, "--decision", "approved"], { fails: true, shows: /only runs in an interactive terminal/ });
 
-  step("A stale approval request", "The pending request names version 2. bump-version refuses to move past it; a hand edit makes the request stale.");
-  codesdlc(["bump-version", spec.id, "--reason", "Another change"], { fails: true, shows: new RegExp(`${pendingDraft.id} is a pending approval request for version 2`) });
-  edit("Agent", spec.path, "bumps the version to 3 by hand anyway", (content) => content.replace(/^version: 2$/m, "version: 3"));
-  codesdlc(["validate"], { fails: true, shows: new RegExp(`Pending approval request for version 2 of ${spec.id} is stale`) });
-  writeFileSync(pathOf(spec.path), specContent);
-  rmSync(pathOf(pendingDraft.path));
-  print(`\n  [Developer deletes the unneeded ${pendingDraft.id} draft]`);
+  step("An approval is requested only once", "Asking again for a version that is already approved, or already has a request waiting, is refused.");
+  for (const [target, reason] of [[spec, /is already approved for specification/], [loginSpec, new RegExp(`${pendingDraft.id} already asks for the specification approval`)]]) {
+    codesdlc(["create-artifact", "--type", "APPROVAL", "--title", "Ask again", "--reference", `artifact_id=${target.id}`], { fails: true, shows: reason });
+  }
+
+  step("A stale approval request", "The pending request names version 1. bump-version refuses to move past it; a hand edit makes the request stale.");
+  codesdlc(["bump-version", loginSpec.id, "--reason", "Another change"], { fails: true, shows: new RegExp(`${pendingDraft.id} is a pending approval request for version 1`) });
+  const loginSpecContent = readFileSync(pathOf(loginSpec.path), "utf8");
+  edit("Agent", loginSpec.path, "bumps the version to 2 by hand anyway", (content) => content.replace(/^version: 1$/m, "version: 2"));
+  codesdlc(["validate"], { fails: true, shows: new RegExp(`Pending approval request for version 1 of ${loginSpec.id} is stale`) });
+  writeFileSync(pathOf(loginSpec.path), loginSpecContent);
 
   // ---------------------------------------------------------------------------
   part("Part 6. Wrap up");

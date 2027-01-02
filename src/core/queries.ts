@@ -2,10 +2,11 @@ import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
 import { timeOrder } from "./dates.js";
 import type { ArtifactReference } from "./relationships.js";
-import { suggestNextStep, type NextStep } from "./next-step.js";
+import { listRequiredApprovals, suggestNextStep, type NextStep, type RequiredApproval } from "./next-step.js";
 import {
   evaluateChangeCompletion,
   evaluateWorkflow,
+  isCodeReview,
   validateWorkflowGates,
   type ChangeCompletion,
   type CompletionStage,
@@ -91,6 +92,7 @@ export function toWorkflowArtifacts(catalog: ArtifactCatalogItem[]): WorkflowArt
     artifactId: item.artifactId,
     artifactVersion: item.artifactVersion,
     approvalStage: item.approvalStage,
+    reviewType: item.reviewType,
     workflowProfile: item.workflowProfile,
     resolution: item.resolution,
     references: item.references
@@ -111,12 +113,14 @@ export interface ChangeOverview extends Pick<ChangeCompletion, "profile" | "appl
   stages: ChangeStage[];
   /** Approvals of the stages' artifacts, for any version. `artifactId` names the approved artifact. */
   approvals: ArtifactCatalogItem[];
-  /** The change's remaining artifacts, such as decisions and backlog items. */
+  /** The change's remaining artifacts, such as decisions, backlog items, and specification reviews. */
   other: ArtifactCatalogItem[];
   /** Gate issues on the change request itself. */
   issues: WorkflowGateIssue[];
   /** How many unmet requirements and gate issues are left. */
   remaining: number;
+  /** Approvals a person can record now, other than one that `nextStep` already asks for. */
+  requiredApprovals: RequiredApproval[];
   nextStep?: NextStep;
 }
 
@@ -125,7 +129,6 @@ const STAGE_PREFIXES: Partial<Record<CompletionStage["stage"], string>> = {
   implementation_plan: "PLAN",
   task_generation: "TASK",
   test_plan: "TEST-PLAN",
-  code_review: "REVIEW",
   implementation_report: "REPORT"
 };
 
@@ -157,9 +160,10 @@ function describeWith(
   const placed = new Set<ArtifactCatalogItem>();
 
   const stages = completion.stages.map((stage): ChangeStage => {
-    const own = members.filter((item) => stage.stage === "human_validation"
-      ? item.approvalStage === stage.stage && item.artifactId === changeRequest.id
-      : item.prefix === STAGE_PREFIXES[stage.stage]);
+    const own = members.filter((item) => {
+      if (stage.stage === "human_validation") return item.approvalStage === stage.stage && item.artifactId === changeRequest.id;
+      return stage.stage === "code_review" ? isCodeReview(item) : item.prefix === STAGE_PREFIXES[stage.stage];
+    });
     own.forEach((item) => placed.add(item));
     const issues = completion.issues.filter(({ file }) => own.some((item) => item.path === file));
     const incomplete = stage.missing.length > 0 || issues.length > 0;
@@ -179,7 +183,9 @@ function describeWith(
     issues,
     remaining: stages.reduce((total, stage) => total + stage.missing.length + stage.issues.length, issues.length)
   };
-  return { ...overview, nextStep: suggestNextStep(changeRequest, overview) };
+  const nextStep = suggestNextStep(changeRequest, overview);
+  const requiredApprovals = listRequiredApprovals(changeRequest, overview).filter(({ command }) => command !== nextStep?.command);
+  return { ...overview, requiredApprovals, nextStep };
 }
 
 /**

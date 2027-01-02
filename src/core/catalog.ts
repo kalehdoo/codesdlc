@@ -23,6 +23,8 @@ export interface ArtifactCatalogItem {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  /** REVIEW only: what was reviewed, such as `code` or `specification`. */
+  reviewType?: string;
   workflowProfile?: unknown;
   resolution?: unknown;
 }
@@ -76,6 +78,7 @@ function readArtifact(file: string, definition: ArtifactDefinition, projectDirec
       artifactId: typeof metadata.artifact_id === "string" ? metadata.artifact_id : undefined,
       artifactVersion: typeof metadata.artifact_version === "number" ? metadata.artifact_version : undefined,
       approvalStage: typeof metadata.approval_stage === "string" ? metadata.approval_stage : undefined,
+      reviewType: definition.prefix === "REVIEW" ? textOf(metadata.review_type)?.trim().toLowerCase() || undefined : undefined,
       workflowProfile: metadata.workflow_profile,
       resolution: metadata.resolution,
       references: [

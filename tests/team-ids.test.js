@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createArtifact, createChangeRequest, createDecisionRecord, describeChange, findArtifact, initializeProject, loadProjectCatalog, setArtifactStatus, validateProject } from "codesdlc";
 import { ensureApprovalRecord, findApprovalRequest, recordApprovalDecision } from "../dist/core/approvals/record.js";
+import { bumpArtifactVersion } from "../dist/core/artifacts/version.js";
 import { configuredIdLength, createArtifactId } from "../dist/core/artifact-ids.js";
 import { ARTIFACT_REFERENCE_PATTERN } from "../dist/core/artifact-definitions.js";
 import { isBefore, isRecordedTime, timeOrder, timestamp } from "../dist/core/dates.js";
@@ -79,6 +80,37 @@ test("the start of an ID is enough, in any case, unless several match; files hol
   assertValid(project);
 }));
 
+test("deciding by the start of an ID uses the existing approval", () => withSample((project) => {
+  const spec = createArtifact(project, { type: "SPEC", title: "New", references: ["change_request=CR-7K3F9Q"] }).id;
+  const request = createArtifact(project, { type: "APPROVAL", title: "Approve", references: [`artifact_id=${spec}`] }).id;
+  const start = spec.slice(0, -1).toLowerCase();
+  const found = findApprovalRequest(project, start);
+  assert.equal(found.approval?.id, request);
+  recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, found), decision: "approved", approver: "Alex" });
+  assert.throws(() => findApprovalRequest(project, start), new RegExp(`${spec} version 1 is already approved .* by ${request}`));
+  assert.throws(() => findApprovalRequest(project, request.slice(0, -1)), /already|not pending|decided/i);
+}));
+
+test("an approval is requested only once for a version, until it is refused", () => withSample((project) => {
+  const spec = createArtifact(project, { type: "SPEC", title: "New", references: ["change_request=CR-7K3F9Q"] }).id;
+  const ask = () => createArtifact(project, { type: "APPROVAL", title: "Approve", references: [`artifact_id=${spec}`] }).id;
+  const decide = (decision) => recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, findApprovalRequest(project, spec)), decision, approver: "Alex" }).approvalId;
+  const count = () => loadProjectCatalog(project).catalog.filter((item) => item.artifactId === spec).length;
+  const first = ask();
+  assert.throws(ask, new RegExp(`${first} already asks for the specification approval of ${spec} version 1`));
+  assert.equal(decide("rejected"), first);
+  const second = ask();
+  assert.equal(decide("approved"), second);
+  assert.throws(ask, new RegExp(`${spec} version 1 is already approved for specification by ${second}`));
+  assert.equal(count(), 2, "a refused request creates no file");
+  bumpArtifactVersion(project, { id: spec, reason: "More" });
+  ask();
+  assert.equal(count(), 3, "a new version needs its own approval");
+  // The same change request can still be approved for another stage.
+  const { id } = createChangeRequest(project, { title: "Stages", createdBy: "Sam", type: "feature", requestText: "x" });
+  for (const stage of ["workflow_profile", "human_validation"]) createArtifact(project, { type: "APPROVAL", title: stage, references: [`artifact_id=${id}`], stage });
+}));
+
 test("recorded times order artifacts, and older dates still count", () => {
   const now = new Date(2027, 0, 1, 10, 42, 5, 7);
   assert.match(timestamp(now), /^2027-01-01T10:42:05\.007[+-]\d{2}:\d{2}$/);
@@ -129,7 +161,7 @@ test("two developers take changes to approval on separate branches and merge wit
     git(project, "checkout", "-q", "-b", name);
     // The same titles on both branches: only the codes tell the files apart.
     const cr = createChangeRequest(project, { title: "Export", createdBy: name, type: "feature", requestText: "x" }).id;
-    const create = (type, references, stage) => createArtifact(project, { type, title: type, references, stage }).id;
+    const create = (type, references) => createArtifact(project, { type, title: type, references, ...(type === "REVIEW" && { reviewType: "code" }) }).id;
     const approve = (target, stage) => recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, findApprovalRequest(project, target, stage)), decision: "approved", approver: name });
     const spec = create("SPEC", [`change_request=${cr}`]);
     approve(spec);

@@ -73,8 +73,9 @@ Creates any other artifact type from its template.
 - `--type`: `AB`, `SPEC`, `PLAN`, `TASK`, `TEST-PLAN`, `REVIEW`, `APPROVAL`, or `REPORT` (or the type name, such as `specification`).
 - `--reference field=ID`: a link to another artifact; repeat as needed. Required links are enforced: SPEC needs `change_request`; PLAN needs `change_request` and `specification`; TASK needs `specification` and `plan`; TEST-PLAN needs `specification`; REVIEW needs `change_request` and `specification`; REPORT needs at least one `related_artifacts`; APPROVAL needs `artifact_id`. Every referenced artifact must exist and have the right type.
 - `--stage`: APPROVAL only. The approval stage defaults from the target (`specification`, `implementation_plan`, `test_plan`); an approval of a change request must name `workflow_profile` or `human_validation`.
+- `--review-type`: REVIEW only, and required for it: `code` or `specification`. Only a completed code review satisfies the review stage of a change.
 
-An APPROVAL draft is created as `pending` and tied to the target's current version. Backlog items (AB) are added to the backlog index.
+An APPROVAL draft is created as `pending` and tied to the target's current version. The command refuses when that version is already approved for the stage, or already has a pending request.
 
 ### Workflow
 
@@ -138,7 +139,7 @@ Searches artifact metadata and full Markdown content. Filter with `--type` and `
 
 #### `codesdlc status [change-request]`
 
-With a change request ID, such as `codesdlc status CR-7K3F9Q`, shows each lifecycle stage with its artifacts, what is missing before the change can be closed, and the next step with the agent skill, the command, or both. Exits with status 1 when the change breaks a workflow rule; unfinished work alone does not.
+With a change request ID, such as `codesdlc status CR-7K3F9Q`, shows each lifecycle stage with its artifacts, what is missing before the change can be closed, the approvals you can record now with their commands, and the next step with the agent skill, the command, or both. Exits with status 1 when the change breaks a workflow rule; unfinished work alone does not.
 
 Without an ID, counts artifacts by status (optionally `--type`) and reports workflow-gate blockers for the whole project: missing approvals, tasks started before readiness, closed change requests missing required evidence, and per-change workflow-profile problems. Exits with status 1 when anything is blocked.
 
@@ -146,7 +147,7 @@ Without an ID, counts artifacts by status (optionally `--type`) and reports work
 
 Serves a read-only web application for the project at `http://127.0.0.1:4317` until stopped with Ctrl+C. `-p, --port <port>` selects another port; `0` picks a free one. There is no login.
 
-The pages are the dashboard, change requests, artifacts, decisions, validation, configuration, and help (the suggested workflow, and every command and skill). A change request opens on its progress: its artifacts by lifecycle stage, their approvals, and what is still missing before it can be closed as completed, and the next step with an agent prompt, a command, or both to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
+The pages are the dashboard, change requests, artifacts, decisions, validation, configuration, and help (the suggested workflow, and every command and skill). A change request opens on its progress: its artifacts by lifecycle stage, their approvals, what is still missing before it can be closed as completed, the approvals you can record now, and the next step with an agent prompt, a command, or both to copy. The pages never run commands. Pages update within a few seconds when project files change. HTML inside artifacts is shown as text and never run.
 
 The pages use a JSON API, which is not a stable interface yet:
 

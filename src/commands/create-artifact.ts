@@ -10,14 +10,16 @@ export function registerCreateArtifactCommand(program: Command): void {
     .requiredOption("--title <title>", "Artifact title")
     .option("--reference <field=ID>", "Required parent reference; repeat for multiple fields", (value: string, previous: string[]) => [...previous, value], [])
     .option("--stage <stage>", "APPROVAL only: approval stage (required for a change request: workflow_profile or human_validation)")
+    .option("--review-type <type>", "REVIEW only, and required for it: code or specification")
     .option("-d, --directory <path>", "Project directory", process.cwd())
-    .action((options: { type: string; title: string; reference: string[]; stage?: string; directory: string }) => {
+    .action((options: { type: string; title: string; reference: string[]; stage?: string; reviewType?: string; directory: string }) => {
       try {
         const created = createArtifact(resolve(options.directory), {
           type: options.type,
           title: options.title,
           references: options.reference,
-          stage: options.stage
+          stage: options.stage,
+          reviewType: options.reviewType
         });
         console.log(`\nCreated ${created.id}: ${created.filePath}`);
         console.log("This is a draft scaffold. Complete its template sections and run codesdlc validate before relying on it.");

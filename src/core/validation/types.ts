@@ -28,6 +28,7 @@ export interface ArtifactMetadata {
   artifact_version?: number;
   approval_stage?: string;
   approver?: string;
+  review_type?: unknown;
   workflow_profile?: unknown;
   resolution?: unknown;
   change_request?: unknown;
@@ -44,6 +45,7 @@ export interface ArtifactRecord {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  reviewType?: string;
   workflowProfile?: unknown;
   resolution?: unknown;
   approver?: string;

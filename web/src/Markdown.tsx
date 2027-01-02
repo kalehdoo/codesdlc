@@ -2,17 +2,26 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { artifactHref, splitArtifactIds } from "./routes.js";
 
-interface TextNode { type: string; value?: string; url?: string; children?: TextNode[] }
+interface TextNode { type: string; value?: string; url?: string; children?: TextNode[]; data?: { hName: string; hProperties: { className: string } } }
 
-/** Turns mentions of existing artifacts into links, except inside code and existing links. */
+/** IDs such as FR-001 and TEST-PLAN-H5W0KD, and dates. Browsers would otherwise break them at a hyphen. */
+const UNBROKEN = /\b(?:[A-Z]+(?:-[A-Z]+)*-(?=[A-Z]*\d)[0-9A-Z]+|\d{4}-\d{2}-\d{2})\b/;
+
+function keepTogether(value: string): TextNode[] {
+  return value.split(new RegExp(`(${UNBROKEN.source})`)).filter(Boolean).map((part): TextNode => UNBROKEN.test(part)
+    ? { type: "unbroken", data: { hName: "span", hProperties: { className: "unbroken" } }, children: [{ type: "text", value: part }] }
+    : { type: "text", value: part });
+}
+
+/** Turns mentions of existing artifacts into links, and keeps IDs on one line, except inside code and existing links. */
 function linkArtifacts(exists: (id: string) => boolean) {
   const visit = (node: TextNode) => {
     if (!node.children || node.type === "link" || node.type === "linkReference") return;
     node.children = node.children.flatMap((child) => {
       visit(child);
       if (child.type !== "text" || child.value === undefined) return [child];
-      return splitArtifactIds(child.value, exists).map(({ text, id }): TextNode =>
-        id ? { type: "link", url: artifactHref(id), children: [{ type: "text", value: text }] } : { type: "text", value: text });
+      return splitArtifactIds(child.value, exists).flatMap(({ text, id }): TextNode[] =>
+        id ? [{ type: "link", url: artifactHref(id), children: [{ type: "text", value: text }] }] : keepTogether(text));
     });
   };
   return () => visit;
@@ -38,6 +47,8 @@ export function Markdown({ text, artifactIds = [] }: { text: string; artifactIds
             ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
             : href?.startsWith("#/") ? <a href={href}>{children}</a>
             : <span title={href}>{children}</span>,
+          // Short code stays whole; long paths may break, so that they do not stretch a table.
+          code: ({ className, children }) => <code className={className ?? (String(children).length <= 20 ? "unbroken" : undefined)}>{children}</code>,
           img: ({ alt, src }) => <span className="muted">[Image: {alt || String(src ?? "")}]</span>,
           table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>
         }}

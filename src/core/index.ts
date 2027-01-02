@@ -48,7 +48,7 @@ export {
   type StatusSummary,
   type WorkSummary
 } from "./queries.js";
-export type { NextStep } from "./next-step.js";
+export type { NextStep, RequiredApproval } from "./next-step.js";
 export { readArtifactFile } from "./artifacts/read.js";
 
 // Creating and changing artifacts

@@ -126,6 +126,10 @@ dt { color: var(--muted); font-size: 0.8125rem; }
 @media (max-width: 560px) { .settings div { grid-template-columns: minmax(0, 1fr); } }
 
 .markdown { max-width: 72ch; overflow-wrap: anywhere; }
+/* Columns are at least as wide as their longest word; a table that does not fit scrolls. */
+.markdown table { overflow-wrap: break-word; }
+.markdown td code { overflow-wrap: anywhere; }
+.markdown :not(pre) > .unbroken, .markdown a[href^="#/artifacts/"] { white-space: nowrap; }
 .markdown > * + * { margin-top: 14px; }
 .markdown h1 { font-size: 1.35rem; }
 .markdown h2 { margin-top: 28px; font-size: 1.15rem; }

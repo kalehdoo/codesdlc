@@ -44,6 +44,12 @@ function printChangeStatus(catalog: ArtifactCatalogItem[], config: unknown, id: 
   } else {
     console.log(changeRequest.status === "closed" ? "\nComplete." : "\nEvery workflow check is met.");
   }
+  if (change.requiredApprovals.length > 0) {
+    console.log("\nNeeds your approval:");
+    for (const { target, command } of change.requiredApprovals) {
+      console.log(`  ${artifactName(target)} (${target.id}, version ${target.version})\n    ${command}`);
+    }
+  }
   if (change.nextStep) {
     console.log(`\nNext step: ${change.nextStep.text}`);
     const { skill, command, commandLabel, commandNote } = change.nextStep;

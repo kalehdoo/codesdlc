@@ -100,7 +100,7 @@ If the project already uses codesdlc, you only need `codesdlc serve`. The web ap
 ![A change request in the web application, showing which lifecycle stages are done and what is still needed](docs/images/change-progress.png)
 
 - **Dashboard:** validation problems, work that is waiting, blocked, or in progress, and recent updates.
-- **Change requests:** each change's artifacts by lifecycle stage, their approvals, what is missing before it can be closed, and the next step with the agent skill or command for it.
+- **Change requests:** each change's artifacts by lifecycle stage, their approvals, what is missing before it can be closed, any approvals waiting for you, and the next step with the agent skill or command for it.
 - **Artifacts and decisions:** search, filter, read, and follow the links between them.
 - **Validation and configuration:** the same checks as `codesdlc validate`, and the project's settings.
 - **Help:** the suggested workflow step by step, and every command and agent skill, briefly explained.

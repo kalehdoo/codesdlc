@@ -19,6 +19,8 @@ export interface WorkflowArtifact {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  /** REVIEW only: what was reviewed (`review_type`). */
+  reviewType?: string;
   /** CR only: the requested per-change profile (`workflow_profile`). */
   workflowProfile?: unknown;
   /** CR only: why a closed CR was closed (`resolution`). */
@@ -131,6 +133,14 @@ function resolveChangeProfile(
   return { profile, stages: effectiveWorkflowStages(profile, workflow) };
 }
 
+/**
+ * Whether a review covers the implementation. Reviews of a specification or a
+ * request do not count. Reviews without a type are from before 0.8.0 and do.
+ */
+export function isCodeReview(artifact: { prefix: string; reviewType?: string }): boolean {
+  return artifact.prefix === "REVIEW" && (artifact.reviewType === undefined || artifact.reviewType === "code");
+}
+
 /** One lifecycle stage of a change, and what closing the change as completed still needs from it. */
 export interface CompletionStage {
   stage: "specification" | "implementation_plan" | "task_generation" | "test_plan" | "code_review" | "human_validation" | "implementation_report";
@@ -144,7 +154,9 @@ function completionStages(
   changeRequest: WorkflowArtifact,
   stages: WorkflowStages,
   members: WorkflowArtifact[],
-  artifacts: WorkflowArtifact[]
+  artifacts: WorkflowArtifact[],
+  /** How to word the unfinished tasks, for a reader who sees the tasks listed or one who does not. */
+  describeTasks = (unfinished: WorkflowArtifact[], total: number) => `${unfinished.length} of ${total} left`
 ): CompletionStage[] {
   const has = (prefix: string, status: string) => members.some((artifact) => artifact.prefix === prefix && artifact.status === status);
   const check = (stage: CompletionStage["stage"], satisfied: boolean, requirement: string): CompletionStage => {
@@ -153,17 +165,16 @@ function completionStages(
   };
 
   const tasks = check("task_generation", has("TASK", "completed"), "at least one completed task");
-  for (const task of members) {
-    if (task.prefix === "TASK" && !FINISHED_TASK_STATUSES.includes(task.status)) {
-      tasks.missing.push(`every task to be completed or cancelled (${task.id} is ${task.status})`);
-    }
-  }
+  const allTasks = members.filter((artifact) => artifact.prefix === "TASK");
+  const unfinished = allTasks.filter((task) => !FINISHED_TASK_STATUSES.includes(task.status));
+  // One requirement however many tasks are left; it also covers having none completed yet.
+  if (unfinished.length > 0) tasks.missing = [`every task to be completed or cancelled (${describeTasks(unfinished, allTasks.length)})`];
   return [
     check("specification", has("SPEC", "approved"), "an approved specification"),
     check("implementation_plan", has("PLAN", "approved"), "an approved implementation plan"),
     tasks,
     check("test_plan", has("TEST-PLAN", "approved"), "an approved test plan"),
-    check("code_review", has("REVIEW", "completed"), "a completed review"),
+    check("code_review", members.some((artifact) => isCodeReview(artifact) && artifact.status === "completed"), "a completed code review"),
     check(
       "human_validation",
       hasApproval(changeRequest, HUMAN_VALIDATION_APPROVAL_STAGE, artifacts),
@@ -183,7 +194,8 @@ function checkCompletion(
   members: WorkflowArtifact[],
   artifacts: WorkflowArtifact[]
 ): WorkflowGateIssue[] {
-  return completionStages(changeRequest, change.stages, members, artifacts).flatMap(({ missing }) => missing.map((requirement) => ({
+  const listTasks = (unfinished: WorkflowArtifact[]) => unfinished.map(({ id, status }) => `${id} is ${status}`).join(", ");
+  return completionStages(changeRequest, change.stages, members, artifacts, listTasks).flatMap(({ missing }) => missing.map((requirement) => ({
     file: changeRequest.file,
     message: `${changeRequest.id} is closed, but its ${change.profile} profile requires ${requirement}.`
   })));

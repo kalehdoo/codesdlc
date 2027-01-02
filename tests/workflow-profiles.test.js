@@ -124,10 +124,9 @@ test("a closed change must have everything its profile requires", () => {
   for (const requirement of [
     "an approved specification",
     "an approved implementation plan",
-    "at least one completed task",
     "every task to be completed or cancelled \\(TASK-0001 is in_progress\\)",
     "an approved test plan",
-    "a completed review",
+    "a completed code review",
     "an approved human_validation approval for CR-0001 version 1",
     "a final implementation report"
   ]) {
@@ -174,7 +173,8 @@ test("an open change lists what validation would require once it is closed", () 
     const missing = completion.stages.flatMap((stage) => stage.missing);
     const closedIssues = validateWorkflowGates(change("closed"), config(profile)).filter(({ message }) => message.includes("is closed, but"));
     assert.deepEqual(
-      missing.map((requirement) => `CR-0001 is closed, but its ${profile} profile requires ${requirement}.`),
+      // The change's page lists the tasks; validation names them in the message.
+      missing.map((requirement) => `CR-0001 is closed, but its ${profile} profile requires ${requirement}.`.replace("(1 of 1 left)", "(TASK-0001 is in_progress)")),
       closedIssues.map(({ message }) => message)
     );
     assert.ok(missing.length > 0);

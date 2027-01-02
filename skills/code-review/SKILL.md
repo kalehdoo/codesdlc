@@ -90,7 +90,7 @@ A review outcome is not human approval. Do not approve the specification, author
 
 ## Review record
 
-Create a `REVIEW` artifact with `codesdlc create-artifact --type REVIEW --title "<title>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID> --reference plan=<PLAN-ID>`, set `reviewer` to your agent or session, and record:
+Create a `REVIEW` artifact with `codesdlc create-artifact --type REVIEW --review-type code --title "<title>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID> --reference plan=<PLAN-ID>`, set `reviewer` to your agent or session, and record:
 
 - Review ID and date.
 - Change request, specification, plan, task, and test-plan references with versions.
