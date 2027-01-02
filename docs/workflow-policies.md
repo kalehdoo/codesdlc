@@ -130,7 +130,7 @@ Artifact validation and `codesdlc status` apply these requirements to each chang
 
 - Approved specifications, implementation plans, and test plans need human approval evidence that targets the exact artifact ID and version and uses the matching approval stage.
 - With implementation readiness required, active or completed tasks must reference an approved specification and plan, and an approved test plan must exist for the task's specification.
-- A closed change request must have the artifacts its profile requires: an approved specification, plan, and test plan; at least one completed task and no unfinished ones; a completed review; a `human_validation` approval of the CR; and a final implementation report. These checks are skipped when the CR's `resolution` is `rejected`, `deferred`, or `cancelled`.
+- A closed change request must have the artifacts its profile requires: an approved specification, plan, and test plan; at least one completed task and no unfinished ones; a completed code review (a review with `review_type: specification`, or any type other than `code`, does not count; one without a type, from before 0.8.0, does); a `human_validation` approval of the CR; and a final implementation report. These checks are skipped when the CR's `resolution` is `rejected`, `deferred`, or `cancelled`.
 
 The `additional_controls` of the high-impact profile (security review, impact analysis, rollback plan, release authorization) are not yet checked by validation.
 

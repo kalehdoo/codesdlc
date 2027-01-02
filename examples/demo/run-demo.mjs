@@ -294,7 +294,7 @@ Large lists: covered by streaming (${pdrId}).
 
   step("Finish the work and review it", "A review is an assessment, separate from approval. Ideally a different agent session does it.");
   codesdlc(["set-status", task.id, "completed"]);
-  const review = createArtifact("REVIEW", "Review of JSON customer export", [`change_request=${jsonExport.id}`, `specification=${spec.id}`, `plan=${plan.id}`]);
+  const review = createArtifact("REVIEW", "Review of JSON customer export", [`change_request=${jsonExport.id}`, `specification=${spec.id}`, `plan=${plan.id}`], ["--review-type", "code"]);
   edit("Review agent", review.path, "records findings from a separate session", (content) =>
     replaceBody(`
 # ${review.id}: Review of JSON customer export

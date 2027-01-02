@@ -127,7 +127,7 @@ test("a closed change must have everything its profile requires", () => {
     "at least one completed task",
     "every task to be completed or cancelled \\(TASK-0001 is in_progress\\)",
     "an approved test plan",
-    "a completed review",
+    "a completed code review",
     "an approved human_validation approval for CR-0001 version 1",
     "a final implementation report"
   ]) {

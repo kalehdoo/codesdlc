@@ -215,6 +215,8 @@ Status values are not interchangeable with approval evidence. For example, a spe
 
 Projects may extend statuses through configuration, but should avoid creating multiple labels for the same state.
 
+A review records what it covers in `review_type`: `code` or `specification`. Only a completed `code` review satisfies the review stage of a change.
+
 ## 9. Approval records
 
 Record each formal approval as a durable artifact or a structured approval entry linked to the approved artifact.

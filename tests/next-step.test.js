@@ -143,3 +143,29 @@ test("approvals a person can record now are listed beside other work", () => wit
   execute(`codesdlc set-status ${id} closed --resolution deferred`);
   assert.deepEqual(listed(), []);
 }));
+
+test("only a code review counts as the review of a change", () => withProject(({ project, id, overview, execute, edit }) => {
+  while (overview().nextStep.stage !== "task_generation") execute(overview().nextStep.command);
+  const { catalog } = loadProjectCatalog(project);
+  const spec = catalog.find((item) => item.prefix === "SPEC" && item.references.some((reference) => reference.id === id)).id;
+  const input = { type: "REVIEW", title: "Spec review", references: [`change_request=${id}`, `specification=${spec}`] };
+  assert.throws(() => createArtifact(project, input), /Provide --review-type for a review: code or specification/);
+  assert.throws(() => createArtifact(project, { ...input, reviewType: "other" }), /Provide --review-type/);
+  assert.throws(() => createArtifact(project, { type: "AB", title: "x", reviewType: "code" }), /applies only to REVIEW/);
+  const review = createArtifact(project, { ...input, reviewType: "specification" }).id;
+  execute(`codesdlc set-status ${review} completed`);
+
+  const reviewStage = () => overview().stages.find(({ stage }) => stage === "code_review");
+  assert.deepEqual([reviewStage().state, reviewStage().missing], ["missing", ["a completed code review"]]);
+  assert.ok(overview().other.some((item) => item.id === review));
+  while (overview().nextStep.stage !== "code_review") execute(overview().nextStep.command);
+  assert.match(overview().nextStep.command, / --review-type code$/);
+
+  // Closing without a code review is reported by validation as well.
+  execute(`codesdlc set-status ${id} closed --resolution completed`);
+  assert.ok(validateProject(project).artifacts.issues.some(({ message }) => /requires a completed code review/.test(message)));
+  execute(`codesdlc set-status ${id} in_progress`);
+
+  edit(review, /^review_type: specification\n/m, "");
+  assert.equal(reviewStage().state, "done", "a review from before types were recorded still counts");
+}));

@@ -29,6 +29,7 @@ export function ArtifactDetail({ id, directory }: { id: string; directory: strin
     ["Created", artifact.createdAt && <Time value={artifact.createdAt} />],
     ["Updated", artifact.updatedAt && <Time value={artifact.updatedAt} />],
     ["Approval stage", artifact.approvalStage && words(artifact.approvalStage)],
+    ["Reviews", artifact.reviewType && words(artifact.reviewType)],
     ["Approves version", artifact.artifactVersion === undefined ? undefined : String(artifact.artifactVersion)],
     ["Workflow profile", artifact.workflowProfile === undefined ? undefined : words(String(artifact.workflowProfile))],
     ["Resolution", artifact.resolution === undefined ? undefined : words(String(artifact.resolution))]

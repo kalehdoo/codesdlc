@@ -129,7 +129,7 @@ test("two developers take changes to approval on separate branches and merge wit
     git(project, "checkout", "-q", "-b", name);
     // The same titles on both branches: only the codes tell the files apart.
     const cr = createChangeRequest(project, { title: "Export", createdBy: name, type: "feature", requestText: "x" }).id;
-    const create = (type, references, stage) => createArtifact(project, { type, title: type, references, stage }).id;
+    const create = (type, references) => createArtifact(project, { type, title: type, references, ...(type === "REVIEW" && { reviewType: "code" }) }).id;
     const approve = (target, stage) => recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, findApprovalRequest(project, target, stage)), decision: "approved", approver: name });
     const spec = create("SPEC", [`change_request=${cr}`]);
     approve(spec);

@@ -7,6 +7,13 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 ### Added
 
 - The Progress tab and `codesdlc status <change request>` list every approval you can record now, with its command, above the next step. Before, an approval was shown only when it was the next step itself.
+- `create-artifact --review-type code|specification`, required for reviews. It is recorded as `review_type`.
+
+### Fixed
+
+- A specification review no longer counts as the code review of a change. Before, the code review step was skipped, and the change could be closed without one. Reviews without a `review_type` still count as code reviews, so existing projects stay valid. A change closed with only a review of another type now fails validation.
+
+Run `codesdlc init` in existing projects to update the review skills.
 
 ## [0.7.0] - 2027-01-01
 

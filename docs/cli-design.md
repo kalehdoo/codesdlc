@@ -73,8 +73,9 @@ Creates any other artifact type from its template.
 - `--type`: `AB`, `SPEC`, `PLAN`, `TASK`, `TEST-PLAN`, `REVIEW`, `APPROVAL`, or `REPORT` (or the type name, such as `specification`).
 - `--reference field=ID`: a link to another artifact; repeat as needed. Required links are enforced: SPEC needs `change_request`; PLAN needs `change_request` and `specification`; TASK needs `specification` and `plan`; TEST-PLAN needs `specification`; REVIEW needs `change_request` and `specification`; REPORT needs at least one `related_artifacts`; APPROVAL needs `artifact_id`. Every referenced artifact must exist and have the right type.
 - `--stage`: APPROVAL only. The approval stage defaults from the target (`specification`, `implementation_plan`, `test_plan`); an approval of a change request must name `workflow_profile` or `human_validation`.
+- `--review-type`: REVIEW only, and required for it: `code` or `specification`. Only a completed code review satisfies the review stage of a change.
 
-An APPROVAL draft is created as `pending` and tied to the target's current version. Backlog items (AB) are added to the backlog index.
+An APPROVAL draft is created as `pending` and tied to the target's current version.
 
 ### Workflow
 

@@ -123,8 +123,8 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Progress): Suggesti
   const last = (items: ArtifactCatalogItem[], ...statuses: string[]) =>
     items.filter((item) => statuses.length === 0 || statuses.includes(item.status)).at(-1);
 
-  const create = (type: string, title: string, references: [string, string | undefined][]) => references.every(([, id]) => id)
-    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}`)
+  const create = (type: string, title: string, references: [string, string | undefined][], options = "") => references.every(([, id]) => id)
+    ? command(references.map(([, id]) => id!), `create-artifact --type ${type} --title "${title}"${references.map(([field, id]) => ` --reference ${field}=${id}`).join("")}${options}`)
     : undefined;
   const setStatus = (id: string, status: string) => command([id], `set-status ${id} ${status}`);
   const decide = (approval: ArtifactCatalogItem, name?: StageName): Suggestion => ({
@@ -217,7 +217,7 @@ function suggest(changeRequest: ArtifactCatalogItem, change: Progress): Suggesti
     const review = last(stage("code_review").artifacts, "in_progress");
     return review
       ? { stage: "code_review", text: `Finish the review in ${review.id} and resolve its findings, then mark it completed.`, skill: ["code-review", cr], command: setStatus(review.id, "completed") }
-      : { stage: "code_review", text: `Review the implementation of ${cr}.`, skill: ["code-review", cr], command: create("REVIEW", `Review of ${cr}`, [["change_request", cr], ["specification", specification]]) };
+      : { stage: "code_review", text: `Review the implementation of ${cr}.`, skill: ["code-review", cr], command: create("REVIEW", `Code review of ${cr}`, [["change_request", cr], ["specification", specification]], " --review-type code") };
   }
 
   if (incomplete("human_validation")) {

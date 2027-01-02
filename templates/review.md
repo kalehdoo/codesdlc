@@ -3,6 +3,7 @@ id: REVIEW-0001
 title: ""
 status: in_progress
 version: 1
+review_type: code
 change_request: CR-0001
 specification: SPEC-0001
 plan: PLAN-0001

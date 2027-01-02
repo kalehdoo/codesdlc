@@ -138,7 +138,7 @@ This is a review recommendation only. The human approver makes the approval deci
 
 ## Expected output
 
-Create a `REVIEW` artifact with `codesdlc create-artifact --type REVIEW` (see CLI commands), following the project's artifact standards. Include:
+Create a `REVIEW` artifact with `codesdlc create-artifact --type REVIEW --review-type specification` (see CLI commands), following the project's artifact standards. Include:
 - specification ID and exact version reviewed;
 - reviewer identity or agent/session where available;
 - review date;
@@ -152,7 +152,7 @@ If changes are requested, return findings to the specification author. Do not si
 ## CLI commands
 
 - Confirm the exact version and links: `codesdlc show <SPEC-ID> --related`.
-- Record the review: `codesdlc create-artifact --type REVIEW --title "Review of <SPEC-ID> version <n>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID>`; when the record is complete, `codesdlc set-status <REVIEW-ID> completed`.
+- Record the review: `codesdlc create-artifact --type REVIEW --review-type specification --title "Review of <SPEC-ID> version <n>" --reference change_request=<CR-ID> --reference specification=<SPEC-ID>`; when the record is complete, `codesdlc set-status <REVIEW-ID> completed`. It does not replace the later code review.
 - **Pass:** request the human decision with `codesdlc create-artifact --type APPROVAL --title "Approve <SPEC-ID> version <n>" --reference artifact_id=<SPEC-ID>`, and ask the approver to run `codesdlc record-approval <APPROVAL-ID> --decision approved|rejected|changes_requested`. Never run `codesdlc record-approval` yourself, work around its interactive-terminal check, or edit an approval record: the approver records the decision.
 - **Changes requested:** `codesdlc set-status <SPEC-ID> changes_requested` and return it to the author.
 

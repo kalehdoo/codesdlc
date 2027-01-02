@@ -19,6 +19,8 @@ export interface WorkflowArtifact {
   artifactId?: string;
   artifactVersion?: number;
   approvalStage?: string;
+  /** REVIEW only: what was reviewed (`review_type`). */
+  reviewType?: string;
   /** CR only: the requested per-change profile (`workflow_profile`). */
   workflowProfile?: unknown;
   /** CR only: why a closed CR was closed (`resolution`). */
@@ -131,6 +133,14 @@ function resolveChangeProfile(
   return { profile, stages: effectiveWorkflowStages(profile, workflow) };
 }
 
+/**
+ * Whether a review covers the implementation. Reviews of a specification or a
+ * request do not count. Reviews without a type are from before 0.8.0 and do.
+ */
+export function isCodeReview(artifact: { prefix: string; reviewType?: string }): boolean {
+  return artifact.prefix === "REVIEW" && (artifact.reviewType === undefined || artifact.reviewType === "code");
+}
+
 /** One lifecycle stage of a change, and what closing the change as completed still needs from it. */
 export interface CompletionStage {
   stage: "specification" | "implementation_plan" | "task_generation" | "test_plan" | "code_review" | "human_validation" | "implementation_report";
@@ -163,7 +173,7 @@ function completionStages(
     check("implementation_plan", has("PLAN", "approved"), "an approved implementation plan"),
     tasks,
     check("test_plan", has("TEST-PLAN", "approved"), "an approved test plan"),
-    check("code_review", has("REVIEW", "completed"), "a completed review"),
+    check("code_review", members.some((artifact) => isCodeReview(artifact) && artifact.status === "completed"), "a completed code review"),
     check(
       "human_validation",
       hasApproval(changeRequest, HUMAN_VALIDATION_APPROVAL_STAGE, artifacts),
