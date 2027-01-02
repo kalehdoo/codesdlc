@@ -93,6 +93,14 @@ export function createArtifact(projectDirectory: string, input: CreateArtifactIn
     if (APPROVAL_STAGE_TARGETS[approvalStage] !== approvalTarget.type) {
       throw new Error(`Stage ${approvalStage} cannot approve ${approvalTarget.id}; use one of ${stages.join(", ")}.`);
     }
+    // One decision per version and stage is enough. After a refusal, a new request is fine.
+    const existing = catalog.filter((item) => item.prefix === "APPROVAL" && item.artifactId === approvalTarget.id &&
+      item.artifactVersion === approvalTarget.version && item.approvalStage === approvalStage);
+    const subject = `${approvalTarget.id} version ${approvalTarget.version}`;
+    const approved = existing.find((item) => item.status === "approved");
+    if (approved) throw new Error(`${subject} is already approved for ${approvalStage} by ${approved.id}. No new request is needed.`);
+    const pending = existing.find((item) => item.status === "pending");
+    if (pending) throw new Error(`${pending.id} already asks for the ${approvalStage} approval of ${subject}. Use it instead of a new request.`);
   }
   const collectionReferences = new Map<string, string[]>();
   for (const field of definition.requiredReferenceCollections ?? []) {

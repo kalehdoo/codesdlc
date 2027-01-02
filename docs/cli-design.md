@@ -75,7 +75,7 @@ Creates any other artifact type from its template.
 - `--stage`: APPROVAL only. The approval stage defaults from the target (`specification`, `implementation_plan`, `test_plan`); an approval of a change request must name `workflow_profile` or `human_validation`.
 - `--review-type`: REVIEW only, and required for it: `code` or `specification`. Only a completed code review satisfies the review stage of a change.
 
-An APPROVAL draft is created as `pending` and tied to the target's current version.
+An APPROVAL draft is created as `pending` and tied to the target's current version. The command refuses when that version is already approved for the stage, or already has a pending request.
 
 ### Workflow
 

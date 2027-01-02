@@ -75,8 +75,8 @@ test("bump-version refuses unsupported types, statuses, missing reasons, and pen
   assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "x", status: "approved" }), /draft or in_review/);
   assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-9999", reason: "x" }), /was not found/);
 
-  const created = runCli(directory, ["create-artifact", "--type", "APPROVAL", "--title", "Approve again", "--reference", "artifact_id=SPEC-4M8T2X"]);
-  assert.equal(created.status, 0, created.stderr);
+  const approvalPath = join(directory, "sdlc/approvals/APPROVAL-2D8VKC-specification-approval-for-customer-csv-export.md");
+  writeFileSync(approvalPath, readFileSync(approvalPath, "utf8").replace(/^status: approved$/m, "status: pending"));
   assert.throws(() => bumpArtifactVersion(directory, { id: "SPEC-4M8T2X", reason: "x" }), /is a pending approval request for version 1 of SPEC-4M8T2X/);
 
   const specPath = join(directory, "sdlc/specifications/SPEC-4M8T2X-customer-csv-export.md");

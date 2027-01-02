@@ -217,7 +217,9 @@ test("an artifact ID finds its pending approval, or creates one for the version 
     assert.equal(validate(projectRoot).valid, true, JSON.stringify(validate(projectRoot).issues));
     assert.throws(() => findApprovalRequest(projectRoot, other.id), /already approved for specification by/);
 
-    createArtifact(projectRoot, { type: "APPROVAL", title: "Again", references: [`artifact_id=${spec.id}`] }, createdOn);
+    // create-artifact refuses a second request, but two branches can each add one.
+    const second = readFileSync(join(projectRoot, approval.filePath), "utf8").replaceAll(approval.id, "APPROVAL-2ND4PR");
+    writeFileSync(join(projectRoot, "sdlc/approvals/APPROVAL-2ND4PR.md"), second);
     assert.throws(() => findApprovalRequest(projectRoot, spec.id), /more than one pending approval/);
   });
 });

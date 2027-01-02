@@ -9,6 +9,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 - The Progress tab and `codesdlc status <change request>` list every approval you can record now, with its command, above the next step. Before, an approval was shown only when it was the next step itself.
 - `create-artifact --review-type code|specification`, required for reviews. It is recorded as `review_type`.
 
+### Changed
+
+- `create-artifact` refuses to request an approval when that version is already approved for the stage, or already has a pending request, and names the existing approval. This keeps an agent from asking again for something you have approved.
+
 ### Fixed
 
 - Unfinished tasks are no longer shown twice on the Progress tab and in `status`. They count as one thing left, such as "every task to be completed or cancelled (6 of 6 left)", above the list of tasks.
