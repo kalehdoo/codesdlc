@@ -4,6 +4,10 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- The Progress tab and `codesdlc status <change request>` list every approval you can record now, with its command, above the next step. Before, an approval was shown only when it was the next step itself.
+
 ## [0.7.0] - 2027-01-01
 
 Lets several developers work on separate branches without clashing artifacts.

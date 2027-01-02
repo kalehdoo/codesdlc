@@ -64,6 +64,21 @@ function NextStepBox({ step }: { step: NextStep }) {
   );
 }
 
+function RequiredApprovals({ approvals }: { approvals: ChangeOverview["requiredApprovals"] }) {
+  return (
+    <section className="next-step approvals">
+      <h2>Needs your approval</h2>
+      <p>Review {approvals.length === 1 ? "it" : "each one"}, then record your decision in a terminal. Use rejected or changes_requested in place of approved if needed.</p>
+      {approvals.map(({ target, command }) => (
+        <div key={command} className="option">
+          <h3><ArtifactLink artifact={target} /> <span className="muted">version {target.version}</span></h3>
+          <div className="command"><code>{command}</code><CopyButton text={command} label="Copy" /></div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** A change request's artifacts by lifecycle stage, and what it still needs. */
 export function ChangeProgress({ changeRequest, change }: { changeRequest: Artifact; change: ChangeOverview }) {
   const { tone, text } = summary(changeRequest, change);
@@ -72,6 +87,7 @@ export function ChangeProgress({ changeRequest, change }: { changeRequest: Artif
   return (
     <div className="progress">
       <p className={`notice ${tone}`}>{text}</p>
+      {change.requiredApprovals.length > 0 && <RequiredApprovals approvals={change.requiredApprovals} />}
       {change.nextStep && <NextStepBox step={change.nextStep} />}
       {change.applies && change.profile && (
         <p className="muted">

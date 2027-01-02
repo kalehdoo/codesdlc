@@ -2,7 +2,7 @@ import { readArtifactFile } from "./artifacts/read.js";
 import type { ArtifactCatalogItem } from "./catalog.js";
 import { timeOrder } from "./dates.js";
 import type { ArtifactReference } from "./relationships.js";
-import { suggestNextStep, type NextStep } from "./next-step.js";
+import { listRequiredApprovals, suggestNextStep, type NextStep, type RequiredApproval } from "./next-step.js";
 import {
   evaluateChangeCompletion,
   evaluateWorkflow,
@@ -117,6 +117,8 @@ export interface ChangeOverview extends Pick<ChangeCompletion, "profile" | "appl
   issues: WorkflowGateIssue[];
   /** How many unmet requirements and gate issues are left. */
   remaining: number;
+  /** Approvals a person can record now, other than one that `nextStep` already asks for. */
+  requiredApprovals: RequiredApproval[];
   nextStep?: NextStep;
 }
 
@@ -179,7 +181,9 @@ function describeWith(
     issues,
     remaining: stages.reduce((total, stage) => total + stage.missing.length + stage.issues.length, issues.length)
   };
-  return { ...overview, nextStep: suggestNextStep(changeRequest, overview) };
+  const nextStep = suggestNextStep(changeRequest, overview);
+  const requiredApprovals = listRequiredApprovals(changeRequest, overview).filter(({ command }) => command !== nextStep?.command);
+  return { ...overview, requiredApprovals, nextStep };
 }
 
 /**
