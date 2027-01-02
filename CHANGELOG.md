@@ -15,6 +15,7 @@ All notable changes to codesdlc are documented here. The format follows [Keep a 
 
 ### Fixed
 
+- Tables in documents keep IDs and dates on one line, and columns are no longer squeezed to a few characters.
 - Unfinished tasks are no longer shown twice on the Progress tab and in `status`. They count as one thing left, such as "every task to be completed or cancelled (6 of 6 left)", above the list of tasks.
 - `record-approval` with the start of an artifact ID, such as `record-approval SPEC-4M8`, uses the pending approval. Before, it overlooked existing approvals and created another.
 - A specification review no longer counts as the code review of a change. Before, the code review step was skipped, and the change could be closed without one. Reviews without a `review_type` still count as code reviews, so existing projects stay valid. A change closed with only a review of another type now fails validation.
