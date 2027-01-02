@@ -113,9 +113,10 @@ export interface ApprovalRequest extends Pick<PendingApproval, "target" | "targe
  * approve. For an artifact, uses the pending approval of its current version
  * when there is one. Writes nothing.
  */
-export function findApprovalRequest(projectDirectory: string, id: string, stage?: string): ApprovalRequest {
+export function findApprovalRequest(projectDirectory: string, idOrStart: string, stage?: string): ApprovalRequest {
   const catalog = loadCatalog(projectDirectory);
-  const item = findArtifact(catalog, id);
+  const item = findArtifact(catalog, idOrStart);
+  const { id } = item;
   if (item.prefix === "APPROVAL") {
     if (stage !== undefined && stage !== item.approvalStage) {
       throw new Error(`${id} is for stage ${item.approvalStage ?? "(not set)"}, not ${stage}.`);

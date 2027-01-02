@@ -79,6 +79,17 @@ test("the start of an ID is enough, in any case, unless several match; files hol
   assertValid(project);
 }));
 
+test("deciding by the start of an ID uses the existing approval", () => withSample((project) => {
+  const spec = createArtifact(project, { type: "SPEC", title: "New", references: ["change_request=CR-7K3F9Q"] }).id;
+  const request = createArtifact(project, { type: "APPROVAL", title: "Approve", references: [`artifact_id=${spec}`] }).id;
+  const start = spec.slice(0, -1).toLowerCase();
+  const found = findApprovalRequest(project, start);
+  assert.equal(found.approval?.id, request);
+  recordApprovalDecision(project, { approvalId: ensureApprovalRecord(project, found), decision: "approved", approver: "Alex" });
+  assert.throws(() => findApprovalRequest(project, start), new RegExp(`${spec} version 1 is already approved .* by ${request}`));
+  assert.throws(() => findApprovalRequest(project, request.slice(0, -1)), /already|not pending|decided/i);
+}));
+
 test("recorded times order artifacts, and older dates still count", () => {
   const now = new Date(2027, 0, 1, 10, 42, 5, 7);
   assert.match(timestamp(now), /^2027-01-01T10:42:05\.007[+-]\d{2}:\d{2}$/);

@@ -169,3 +169,26 @@ test("only a code review counts as the review of a change", () => withProject(({
   edit(review, /^review_type: specification\n/m, "");
   assert.equal(reviewStage().state, "done", "a review from before types were recorded still counts");
 }));
+
+test("unfinished tasks are one requirement, and validation names them", () => withProject(({ project, id, overview, execute }) => {
+  const tasks = () => overview().stages.find(({ stage }) => stage === "task_generation");
+  assert.deepEqual(tasks().missing, ["at least one completed task"]);
+  while (tasks().artifacts.length === 0) execute(overview().nextStep.command);
+  const [first] = tasks().artifacts;
+  const references = ["specification", "plan"].map((field) => `${field}=${first.references.find((reference) => reference.field === field).id}`);
+  const second = createArtifact(project, { type: "TASK", title: "Second", references }).id;
+  assert.deepEqual(tasks().missing, ["every task to be completed or cancelled (2 of 2 left)"]);
+  const { remaining } = overview();
+  execute(`codesdlc set-status ${second} cancelled`);
+  assert.deepEqual(tasks().missing, ["every task to be completed or cancelled (1 of 2 left)"]);
+  assert.equal(overview().remaining, remaining);
+
+  execute(`codesdlc set-status ${id} closed --resolution completed`);
+  const messages = validateProject(project).artifacts.issues.map(({ message }) => message).filter((message) => message.includes("every task"));
+  assert.equal(messages.length, 1);
+  assert.ok(messages[0].endsWith(`(${first.id} is todo).`), messages[0]);
+  assert.deepEqual(overview().issues, [], "shown with its stage only");
+
+  execute(`codesdlc set-status ${first.id} cancelled`);
+  assert.deepEqual(tasks().missing, ["at least one completed task"]);
+}));

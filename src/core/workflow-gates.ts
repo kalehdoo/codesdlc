@@ -154,7 +154,9 @@ function completionStages(
   changeRequest: WorkflowArtifact,
   stages: WorkflowStages,
   members: WorkflowArtifact[],
-  artifacts: WorkflowArtifact[]
+  artifacts: WorkflowArtifact[],
+  /** How to word the unfinished tasks, for a reader who sees the tasks listed or one who does not. */
+  describeTasks = (unfinished: WorkflowArtifact[], total: number) => `${unfinished.length} of ${total} left`
 ): CompletionStage[] {
   const has = (prefix: string, status: string) => members.some((artifact) => artifact.prefix === prefix && artifact.status === status);
   const check = (stage: CompletionStage["stage"], satisfied: boolean, requirement: string): CompletionStage => {
@@ -163,11 +165,10 @@ function completionStages(
   };
 
   const tasks = check("task_generation", has("TASK", "completed"), "at least one completed task");
-  for (const task of members) {
-    if (task.prefix === "TASK" && !FINISHED_TASK_STATUSES.includes(task.status)) {
-      tasks.missing.push(`every task to be completed or cancelled (${task.id} is ${task.status})`);
-    }
-  }
+  const allTasks = members.filter((artifact) => artifact.prefix === "TASK");
+  const unfinished = allTasks.filter((task) => !FINISHED_TASK_STATUSES.includes(task.status));
+  // One requirement however many tasks are left; it also covers having none completed yet.
+  if (unfinished.length > 0) tasks.missing = [`every task to be completed or cancelled (${describeTasks(unfinished, allTasks.length)})`];
   return [
     check("specification", has("SPEC", "approved"), "an approved specification"),
     check("implementation_plan", has("PLAN", "approved"), "an approved implementation plan"),
@@ -193,7 +194,8 @@ function checkCompletion(
   members: WorkflowArtifact[],
   artifacts: WorkflowArtifact[]
 ): WorkflowGateIssue[] {
-  return completionStages(changeRequest, change.stages, members, artifacts).flatMap(({ missing }) => missing.map((requirement) => ({
+  const listTasks = (unfinished: WorkflowArtifact[]) => unfinished.map(({ id, status }) => `${id} is ${status}`).join(", ");
+  return completionStages(changeRequest, change.stages, members, artifacts, listTasks).flatMap(({ missing }) => missing.map((requirement) => ({
     file: changeRequest.file,
     message: `${changeRequest.id} is closed, but its ${change.profile} profile requires ${requirement}.`
   })));
